@@ -768,6 +768,79 @@ type Engine = {
 type Toast = { id: number; kind: 'ok' | 'err' | 'info'; text: string };
 type TestResult = { id: string; name: string; status: 'PASS' | 'FAIL' | 'SKIP'; detail: string };
 
+function renderFractalVisual(mode: 'mandelbrot' | 'julia' | 'tree', w: number, h: number, t: number, seed: number): HTMLCanvasElement {
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d');
+  if (!ctx) return cv;
+  ctx.fillStyle = '#05070b';
+  ctx.fillRect(0, 0, w, h);
+  if (mode === 'tree') {
+    ctx.strokeStyle = 'rgba(120, 220, 180, 0.7)';
+    ctx.lineWidth = 1;
+    const rnd = mulberry32((seed >>> 0) ^ 0xA53);
+    const drawBranch = (x: number, y: number, len: number, ang: number, depth: number) => {
+      if (depth <= 0 || len < 2) return;
+      const x2 = x + Math.cos(ang) * len;
+      const y2 = y + Math.sin(ang) * len;
+      ctx.globalAlpha = Math.max(0.15, depth / 9);
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x2, y2); ctx.stroke();
+      const spread = 0.35 + (rnd() * 0.2);
+      const shrink = 0.72 + rnd() * 0.06;
+      drawBranch(x2, y2, len * shrink, ang - spread + t * 0.03, depth - 1);
+      drawBranch(x2, y2, len * shrink, ang + spread - t * 0.02, depth - 1);
+      if (depth > 5) drawBranch(x2, y2, len * shrink * 0.8, ang + (rnd() - 0.5) * 0.2, depth - 2);
+    };
+    drawBranch(w * 0.5, h * 0.98, h * 0.22, -Math.PI / 2, 8);
+    ctx.globalAlpha = 1;
+    return cv;
+  }
+  const img = ctx.createImageData(w, h);
+  const maxIter = 48;
+  const zoom = 1.6 + (t % 3) * 0.15;
+  const cx = mode === 'julia' ? 0 : -0.5 + Math.sin(t * 0.2) * 0.08;
+  const cy = mode === 'julia' ? 0 : Math.cos(t * 0.17) * 0.06;
+  const jx = -0.745 + Math.sin(t * 0.13) * 0.08;
+  const jy = 0.186 + Math.cos(t * 0.11) * 0.06;
+  for (let py = 0; py < h; py++) {
+    for (let px = 0; px < w; px++) {
+      let zx = (px / w - 0.5) * 3.2 / zoom + cx;
+      let zy = (py / h - 0.5) * 2.2 / zoom + cy;
+      let cRe = zx, cIm = zy;
+      if (mode === 'julia') { cRe = jx; cIm = jy; }
+      let iter = 0;
+      while (zx * zx + zy * zy <= 4 && iter < maxIter) {
+        const xt = zx * zx - zy * zy + cRe;
+        zy = 2 * zx * zy + cIm;
+        zx = xt;
+        iter++;
+      }
+      const i = (py * w + px) * 4;
+      if (iter === maxIter) {
+        img.data[i] = 8; img.data[i + 1] = 12; img.data[i + 2] = 18; img.data[i + 3] = 255;
+      } else {
+        const k = iter / maxIter;
+        const hue = (220 + k * 220 + seed % 60) % 360;
+        // simple HSL->RGB for hue, fixed s/l
+        const s = 0.7, l = 0.15 + k * 0.45;
+        const c = (1 - Math.abs(2 * l - 1)) * s;
+        const hh = hue / 60;
+        const x = c * (1 - Math.abs(hh % 2 - 1));
+        let r1 = 0, g1 = 0, b1 = 0;
+        if (hh < 1) { r1 = c; g1 = x; } else if (hh < 2) { r1 = x; g1 = c; } else if (hh < 3) { g1 = c; b1 = x; }
+        else if (hh < 4) { g1 = x; b1 = c; } else if (hh < 5) { r1 = x; b1 = c; } else { r1 = c; b1 = x; }
+        const m = l - c / 2;
+        img.data[i] = Math.round((r1 + m) * 255);
+        img.data[i + 1] = Math.round((g1 + m) * 255);
+        img.data[i + 2] = Math.round((b1 + m) * 255);
+        img.data[i + 3] = 255;
+      }
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return cv;
+}
+
 async function callApi(action: string, args: Record<string, unknown>) {
   const res = await fetch("actions", { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action, args }) });
   if (!res.ok) throw new Error(`API ${action}: HTTP ${res.status}`);
@@ -879,6 +952,11 @@ export default function App() {
   const [sweepSeedStart, setSweepSeedStart] = useState(0);
   const [sweepRunning, setSweepRunning] = useState(false);
   const [sweepResults, setSweepResults] = useState<{ seedOffset: number; patterns: number; avgSpeed: number; clusters: number }[]>([]);
+  const [fractalMode, setFractalMode] = useState<'off' | 'mandelbrot' | 'julia' | 'tree'>('off');
+  const [fractalOpacity, setFractalOpacity] = useState(0.35);
+  const [audioEnabled, setAudioEnabled] = useState(false);
+  const [audioVolume, setAudioVolume] = useState(0.15);
+  const [audioStatus, setAudioStatus] = useState('Аудіо вимкнено (потрібен жест користувача для старту).');
   const [tourOpen, setTourOpen] = useState(false);
   const [tourStep, setTourStep] = useState(0);
   const TOUR_STEPS = [
@@ -917,10 +995,16 @@ export default function App() {
   const selectedPatternRef = useRef<string | null>(null); selectedPatternRef.current = selectedPattern;
   const graphOverlayRef = useRef(false); graphOverlayRef.current = graphOverlay;
   const graphDataRef = useRef<any>(null); graphDataRef.current = graphData;
+  const fractalModeRef = useRef<typeof fractalMode>('off'); fractalModeRef.current = fractalMode;
+  const fractalOpacityRef = useRef(0.35); fractalOpacityRef.current = fractalOpacity;
   const [saveResult, setSaveResult] = useState<string>('');
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ x: number; y: number } | null>(null);
+  const fractalCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const fractalKeyRef = useRef('');
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const audioNodesRef = useRef<{ osc1?: OscillatorNode; osc2?: OscillatorNode; gain?: GainNode; filter?: BiquadFilterNode } | null>(null);
   const toastId = useRef(1);
   const testInjectRef = useRef(false);
   const integrityBadgeRef = useRef<HTMLSpanElement>(null);
@@ -1660,6 +1744,19 @@ export default function App() {
       if (acc >= 500) { setFps(Math.round(frames * 1000 / acc)); frames = 0; acc = 0; }
       if (running) stepOnce();
       ctx.fillStyle = '#07090c'; ctx.fillRect(0, 0, cv.width, cv.height);
+      const fm = fractalModeRef.current;
+      if (fm !== 'off') {
+        const tq = Math.floor(E.simStep / 20);
+        const key = `${fm}|${cv.width}x${cv.height}|${tq}|${E.pSeed}`;
+        if (fractalKeyRef.current !== key || !fractalCanvasRef.current) {
+          fractalCanvasRef.current = renderFractalVisual(fm, 240, 135, tq * 0.25, E.pSeed);
+          fractalKeyRef.current = key;
+        }
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(0.8, fractalOpacityRef.current));
+        ctx.drawImage(fractalCanvasRef.current, 0, 0, cv.width, cv.height);
+        ctx.restore();
+      }
       // сітка клітинок — тонка підказка, не карта
       const g = buildGrid();
       ctx.strokeStyle = 'rgba(56,214,168,0.06)'; ctx.lineWidth = 1;
@@ -1795,6 +1892,55 @@ export default function App() {
       toast('ok', 'Рецепт генерації імпортовано');
     } catch (e) { toast('err', `Рецепт не імпортовано: ${e instanceof Error ? e.message : String(e)}`); }
   };
+  const copyExperimentCard = async () => {
+    const E2 = eng();
+    const card = {
+      type: 'subit-particle-experiment-card',
+      version: 1,
+      presetId: dynamicPreset || '',
+      presetGen: normalizePresetGen(presetGen),
+      seeds: { pSeed: E2.pSeed, mSeed: E2.mSeed },
+      config: { boundary: E2.boundary, radius: E2.radius, mode: E2.mode, weights: { ...E2.weights } },
+      engine: { ENGINE_VERSION, PRESET_ENGINE_VERSION },
+    };
+    const json = JSON.stringify(card, null, 2);
+    try { await navigator.clipboard.writeText(json); toast('ok', 'Experiment Card скопійовано'); }
+    catch { window.prompt('Скопіюйте Experiment Card:', json); toast('info', 'Experiment Card підготовлено для копіювання'); }
+  };
+  const importExperimentCard = async () => {
+    let text = '';
+    try { text = await navigator.clipboard.readText(); } catch { text = window.prompt('Вставте JSON Experiment Card:', '') || ''; }
+    if (!text.trim()) return;
+    try {
+      const data = JSON.parse(text);
+      const presetId = String(data?.presetId || '');
+      if (!presetId || !PRESET_META[presetId]) throw new Error('невідомий presetId');
+      const g = normalizePresetGen(data?.presetGen);
+      setPresetGen(g);
+      const preset = applyPresetInternal(presetId, g);
+      const E2 = eng();
+      const cfg = data?.config || {};
+      if (cfg.boundary === 'TORUS' || cfg.boundary === 'REFLECT') E2.boundary = cfg.boundary;
+      if (Number.isFinite(Number(cfg.radius))) E2.radius = Math.max(5, Math.min(500, Number(cfg.radius)));
+      if (typeof cfg.mode === 'string' && MODES_FIXED.includes(cfg.mode)) E2.mode = cfg.mode;
+      if (cfg.weights && typeof cfg.weights === 'object') {
+        const w = cfg.weights;
+        E2.weights = {
+          wWho: Math.max(-10, Math.min(10, Number(w.wWho) || 0)),
+          wWhere: Math.max(-10, Math.min(10, Number(w.wWhere) || 0)),
+          wWhen: Math.max(-10, Math.min(10, Number(w.wWhen) || 0)),
+          wCross: Math.max(-10, Math.min(10, Number(w.wCross) || 0)),
+        };
+      }
+      if (Number.isFinite(Number(data?.seeds?.pSeed))) { const ps = Math.max(0, Math.min(4294967295, Math.floor(Number(data.seeds.pSeed)))); E2.pSeed = ps; setPSeedText(String(ps)); }
+      if (Number.isFinite(Number(data?.seeds?.mSeed))) { const ms = Math.max(0, Math.min(4294967295, Math.floor(Number(data.seeds.mSeed)))); E2.mSeed = ms; setMSeedText(String(ms)); const mr = mulberry32(ms >>> 0); E2.matrix = new Float32Array(4096); for (let i = 0; i < 4096; i++) E2.matrix[i] = validateFloat32((mr() - 0.5) * 4, 'matrix'); }
+      E2.grid = null;
+      setDynamicPreset(presetId);
+      setDynamicScore(null);
+      setUiTick(t => t + 1);
+      toast('ok', `Experiment Card імпортовано: ${preset.title}`);
+    } catch (e) { toast('err', `Experiment Card не імпортовано: ${e instanceof Error ? e.message : String(e)}`); }
+  };
   const remixPresetGen = () => {
     setPresetGen(g => {
       const base = normalizePresetGen(g);
@@ -1812,6 +1958,65 @@ export default function App() {
     });
     toast('ok', 'Рецепт генерації змінено (Remix)');
   };
+  const stopAudio = useCallback(() => {
+    try { audioNodesRef.current?.osc1?.stop(); } catch {}
+    try { audioNodesRef.current?.osc2?.stop(); } catch {}
+    try { audioCtxRef.current?.suspend(); } catch {}
+    audioNodesRef.current = null;
+    setAudioEnabled(false);
+    setAudioStatus('Аудіо вимкнено.');
+  }, []);
+  const startAudio = useCallback(async () => {
+    try {
+      const Ctx = (window.AudioContext || (window as any).webkitAudioContext);
+      if (!Ctx) throw new Error('Web Audio API недоступний');
+      let ctx = audioCtxRef.current;
+      if (!ctx) { ctx = new Ctx(); audioCtxRef.current = ctx; }
+      if (ctx.state === 'suspended') await ctx.resume();
+      try { audioNodesRef.current?.osc1?.stop(); } catch {}
+      try { audioNodesRef.current?.osc2?.stop(); } catch {}
+      const osc1 = ctx.createOscillator();
+      const osc2 = ctx.createOscillator();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
+      osc1.type = 'sine'; osc2.type = 'triangle';
+      osc1.frequency.value = 220; osc2.frequency.value = 110;
+      filter.type = 'lowpass'; filter.frequency.value = 900; filter.Q.value = 0.7;
+      gain.gain.value = Math.max(0, Math.min(0.4, audioVolume));
+      osc1.connect(filter); osc2.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+      osc1.start(); osc2.start();
+      audioNodesRef.current = { osc1, osc2, gain, filter };
+      setAudioEnabled(true);
+      setAudioStatus('Аудіо увімкнено: ambient mapping від метрик симуляції (presentation layer).');
+    } catch (e) {
+      setAudioEnabled(false);
+      setAudioStatus(`Аудіо помилка: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }, [audioVolume]);
+  const toggleAudio = useCallback(() => { if (audioEnabled) stopAudio(); else void startAudio(); }, [audioEnabled, startAudio, stopAudio]);
+  useEffect(() => {
+    if (!audioEnabled) return;
+    const id = window.setInterval(() => {
+      const nodes = audioNodesRef.current; const ctx = audioCtxRef.current;
+      if (!nodes || !ctx) return;
+      const E2 = eng();
+      let speedSum = 0;
+      for (let i = 0; i < E2.count; i++) speedSum += Math.hypot(E2.vx[i], E2.vy[i]);
+      const avgSpeed = E2.count ? speedSum / E2.count : 0;
+      const pCount = patternsRef.current.length;
+      const freq1 = 140 + Math.min(500, avgSpeed * 120) + Math.min(120, pCount * 2);
+      const freq2 = 70 + Math.min(220, avgSpeed * 50);
+      const cutoff = 500 + Math.min(2200, avgSpeed * 350 + pCount * 15);
+      const now = ctx.currentTime;
+      try { nodes.osc1?.frequency.setTargetAtTime(freq1, now, 0.08); } catch {}
+      try { nodes.osc2?.frequency.setTargetAtTime(freq2, now, 0.08); } catch {}
+      try { nodes.filter?.frequency.setTargetAtTime(cutoff, now, 0.1); } catch {}
+      try { nodes.gain?.gain.setTargetAtTime(Math.max(0, Math.min(0.4, audioVolume)), now, 0.05); } catch {}
+    }, 180);
+    return () => window.clearInterval(id);
+  }, [audioEnabled, audioVolume]);
+  useEffect(() => () => { try { audioNodesRef.current?.osc1?.stop(); } catch {} try { audioNodesRef.current?.osc2?.stop(); } catch {} try { audioCtxRef.current?.close(); } catch {} }, []);
+
   const applySettings = () => { const chk = validateParticleState(); setSettingsStatus(chk.ok ? `Налаштування застосовано · N=${eng().count} · R=${eng().radius.toFixed(1)} · ${eng().boundary} · seed=${eng().pSeed} · ENGINE ${ENGINE_VERSION}` : `Налаштування не застосовано: ${chk.violations.join('; ')}`); setUiTick(t => t + 1); };
   const resetToDefaults = () => { const E2 = eng(); E2.radius = 42; E2.maxSpeed = 3.2; E2.damping = 0.92; E2.simSpeed = 1; E2.boundary = 'TORUS'; E2.mode = 'SUBIT_CONTEXTUAL'; E2.weights = { wWho: 0.8, wWhere: 0.6, wWhen: 0.4, wCross: 0.3 }; E2.colorVariant = 0; E2.grid = null; regenerate(240, 12345, 777); setRecursiveDepth(4); setPatternDisplayThreshold(3); setExportFormat('JSON'); setExportPrefix('subit-settings'); setPresetGen({ ...DEFAULT_PRESET_GEN }); setSettingsStatus(`Скинуто до типових: N=240 · seed=12345 · R=42 · TORUS · ENGINE ${ENGINE_VERSION}`); };
   const renderSettingsPanel = () => (<div className="settings-grid">
@@ -1845,6 +2050,8 @@ export default function App() {
           <button className="btn" onClick={remixPresetGen} title="Детерміновано змінити поточний рецепт">Remix</button>
           <button className="btn" onClick={copyPresetRecipe} title="Скопіювати JSON поточного рецепта">Копіювати рецепт</button>
           <button className="btn" onClick={importPresetRecipe} title="Імпортувати рецепт з JSON/буфера">Імпортувати рецепт</button>
+          <button className="btn" onClick={copyExperimentCard} title="Скопіювати Experiment Card (preset+gen+seeds+config)">Копіювати картку</button>
+          <button className="btn" onClick={importExperimentCard} title="Імпортувати Experiment Card з JSON/буфера">Імпортувати картку</button>
           <button className="btn" onClick={() => setPresetGen({ ...DEFAULT_PRESET_GEN })}>Скинути</button>
         </div>
         <div className="small" style={{ marginTop: 6, overflowWrap: 'anywhere' }}>Активний рецепт: {PRESET_GEN_RECIPES.find(r => JSON.stringify(normalizePresetGen(presetGen)) === JSON.stringify(normalizePresetGen(r.gen)))?.label || 'Custom'} · застосовується при натисканні «Застосувати» на пресеті.</div>
@@ -2172,7 +2379,22 @@ export default function App() {
             {selectedCell && <div className="small" style={{ marginTop: 6 }}>Вибрана клітинка: {selectedCell} — порівняння між масштабами: дивіться density/entropy цієї клітинки на сусідніх рівнях у списку вище.</div>}
           </>)}
           {activeTab === 'FRACTALS' && (<>
-            <div className="lbl">Fractals · box-counting · {RECURSIVE_ENGINE_VERSION}</div>
+            <div className="lbl">Візуальний фрактальний шар · PRESENTATION / HEURISTIC</div>
+            <div className="small" style={{ marginBottom: 8 }}>Детермінований візуальний overlay (Mandelbrot/Julia/Tree). Не впливає на фізику, не створює/не знищує частинки, не змінює інваріанти рушія.</div>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+              <label className="small">Режим <select value={fractalMode} onChange={e => setFractalMode(e.target.value as any)} aria-label="Режим фрактального шару"><option value="off">off</option><option value="mandelbrot">mandelbrot</option><option value="julia">julia</option><option value="tree">tree</option></select></label>
+              <label className="small" style={{ display: 'flex', gap: 6, alignItems: 'center' }}>Opacity <input type="range" min={0} max={0.8} step={0.05} value={fractalOpacity} onChange={e => setFractalOpacity(Number(e.target.value))} aria-label="Прозорість фрактального шару" /><b>{fractalOpacity.toFixed(2)}</b></label>
+            </div>
+
+            <div className="lbl" style={{ marginTop: 12 }}>Аудіо-атмосфера · PRESENTATION / HEURISTIC</div>
+            <div className="small" style={{ marginBottom: 8 }}>Опційний Web Audio слой. Мапить метрики симуляції (avg speed, кількість патернів) на звук. Стартує лише після жесту користувача; не впливає на фізичний стан.</div>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+              <button className={audioEnabled ? 'btn btn-primary' : 'btn'} onClick={toggleAudio}>{audioEnabled ? 'Вимкнути аудіо' : 'Увімкнути аудіо'}</button>
+              <label className="small" style={{ display: 'flex', gap: 6, alignItems: 'center' }}>Гучність <input type="range" min={0} max={0.4} step={0.01} value={audioVolume} onChange={e => setAudioVolume(Number(e.target.value))} aria-label="Гучність аудіо" /><b>{audioVolume.toFixed(2)}</b></label>
+            </div>
+            <div className="small" style={{ marginTop: 6, overflowWrap: 'anywhere' }}>{audioStatus}</div>
+
+            <div className="lbl" style={{ marginTop: 14 }}>Fractals · box-counting · {RECURSIVE_ENGINE_VERSION}</div>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}><button className="btn btn-primary" onClick={runFractal}>Обчислити box-counting</button><button className="btn" onClick={() => runSkeptic('fractal')}>Це реально? Skeptic Check</button><button className="btn" onClick={() => exportJSONFile('fractal.json', { provenance: buildProvenance(snapshotId, RECURSIVE_ENGINE_VERSION, E.pSeed, E.mSeed, {}), fractal: fractalData })}>Експорт JSON</button><button className="btn" onClick={() => exportCSVFile('fractal.csv', ['source_snapshot', 'engine_version', 'analysis_version', 'dimension', 'r2'], [[snapshotId, ENGINE_VERSION, RECURSIVE_ENGINE_VERSION, fractalData?.dimension ?? '', fractalData?.r2 ?? '']])}>Експорт CSV</button><button className="btn" onClick={() => exportPNGFromCanvas(canvasRef.current, 'fractal.png')}>Експорт PNG</button></div>
             <div className="lbl">C-K Overlay · y = cos(n × x × acos(x))</div>
             <button className="btn" onClick={runCK}>Обчислити C-K кореляцію</button>
