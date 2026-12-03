@@ -423,6 +423,14 @@ function normalizePresetGen(g?: Partial<PresetGenConfig> | null): PresetGenConfi
   s.symmetry = sym.includes(s.symmetry as PresetSymmetry) ? s.symmetry as PresetSymmetry : 'none';
   return s;
 }
+const PRESET_GEN_RECIPES: { id: string; label: string; description: string; gen: PresetGenConfig }[] = [
+  { id: 'BASE', label: 'Base', description: 'Канонічна генерація без трансформацій.', gen: { ...DEFAULT_PRESET_GEN } },
+  { id: 'CALM', label: 'Calm', description: 'Менше енергії, без шуму — для стабільних спостережень.', gen: { ...DEFAULT_PRESET_GEN, velScale: 0.55, jitter: 0, seedOffset: 0 } },
+  { id: 'ENERGETIC', label: 'Energetic', description: 'Більше швидкості й легкий шум для активної динаміки.', gen: { ...DEFAULT_PRESET_GEN, velScale: 1.7, jitter: 1.5, seedOffset: 1 } },
+  { id: 'MIRRORED', label: 'Mirrored', description: 'Дзеркальна симетрія для перевірки стійкості форми.', gen: { ...DEFAULT_PRESET_GEN, symmetry: 'mirrorX', seedOffset: 2 } },
+  { id: 'RADIAL', label: 'Radial', description: 'Радіальна симетрія для центричних/хвильових мотивів.', gen: { ...DEFAULT_PRESET_GEN, symmetry: 'radial4', jitter: 0.5, seedOffset: 3 } },
+  { id: 'MUTATED', label: 'Mutated', description: 'Контрольована мутація: зсув seed/коду/кута.', gen: { ...DEFAULT_PRESET_GEN, velScale: 1.15, jitter: 2.5, angle: Math.PI / 12, codeShift: 7, seedOffset: 7 } },
+];
 function applyPresetGenTransform(particles: PresetParticle[], gen: PresetGenConfig, world: { w: number; h: number }, seed: number): PresetParticle[] {
   const g = normalizePresetGen(gen);
   if (g.velScale === 1 && g.jitter === 0 && g.angle === 0 && g.codeShift === 0 && !g.flipX && !g.flipY && g.symmetry === 'none') return particles;
@@ -1333,6 +1341,15 @@ export default function App() {
   // ---------- v0.3.2 PRESET LAB ----------
   const applyPresetInternal = useCallback((id: string, gen?: Partial<PresetGenConfig> | null) => { const preset = buildPreset(id, gen ?? presetGen); const E = eng(); E.world = { w: 800, h: 600 }; E.boundary = preset.boundary; E.radius = preset.radius; E.count = preset.n; E.x = new Float32Array(preset.n); E.y = new Float32Array(preset.n); E.vx = new Float32Array(preset.n); E.vy = new Float32Array(preset.n); E.code = new Uint8Array(preset.n); preset.particles.forEach((p, i) => { E.x[i] = validateFloat32(p.x, 'x'); E.y[i] = validateFloat32(p.y, 'y'); E.vx[i] = validateFloat32(p.vx, 'vx'); E.vy[i] = validateFloat32(p.vy, 'vy'); E.code[i] = p.code; }); const g = normalizePresetGen(gen ?? presetGen); const ms = preset.seed + 1000 + g.seedOffset; const mr = mulberry32(ms >>> 0); E.matrix = new Float32Array(4096); for (let i = 0; i < 4096; i++) E.matrix[i] = validateFloat32((mr() - 0.5) * 4, 'matrix'); E.pSeed = preset.seed; E.mSeed = ms; E.simStep = 0; E.grid = null; setPSeedText(String(preset.seed)); setMSeedText(String(ms)); return preset; }, [presetGen]);
   const applyPreset = useCallback((id: string) => { const preset = applyPresetInternal(id); setDynamicPreset(id); setDynamicScore(null); setUiTick(t => t + 1); toast('ok', `Пресет застосовано: ${preset.title} · seed ${preset.seed} · N=${preset.n}`); }, [applyPresetInternal, toast]);
+  const applyPresetWithGen = useCallback((id: string, gen: Partial<PresetGenConfig> | null, label?: string) => {
+    const g = normalizePresetGen(gen);
+    setPresetGen(g);
+    const preset = applyPresetInternal(id, g);
+    setDynamicPreset(id);
+    setDynamicScore(null);
+    setUiTick(t => t + 1);
+    toast('ok', `Пресет ${preset.title}${label ? ` · ${label}` : ''} · seed ${preset.seed} · N=${preset.n}`);
+  }, [applyPresetInternal, toast]);
   const launchAndWatch = useCallback((id: string) => { const preset = applyPresetInternal(id); setDynamicPreset(id); setDynamicScore(null); setWatchActive(true); setHistoryFrames([detectPatterns(copyForAnalysis(eng()), `WATCH-${id}-0`)]); setRunning(true); setActiveTab('UNIVERSE'); setUiTick(t => t + 1); toast('ok', `Запустити і дивитись: ${preset.title} · ключові кадри записуються`); }, [applyPresetInternal, toast]);
   const computeDynamicScore = useCallback(() => { const frames = historyFrames.length ? historyFrames : [detectPatterns(copyForAnalysis(eng()), 'DYN-0')]; const ds = dynamicScoreFor(frames.length > 1 ? frames : [...frames, detectPatterns(copyForAnalysis(eng()), 'DYN-1')]); setDynamicScore(ds); return ds; }, [historyFrames]);
   const checkPresetPrediction = useCallback((id: string) => { setPresetChecking(id); const backup = captureFullState(); try { const preset = applyPresetInternal(id, DEFAULT_PRESET_GEN); const meanSpeed = (from: number, count: number) => { const E = eng(); let s = 0; for (let i = from; i < from + count; i++) s += Math.hypot(E.vx[i], E.vy[i]); return s / count; }; let verdict = 'UNKNOWN'; let detail = '';
@@ -1705,8 +1722,43 @@ export default function App() {
     if (!ta) return; ta.select(); try { document.execCommand('copy'); toast('ok', 'JSON виділено для копіювання'); } catch { toast('err', 'Не вдалося виділити JSON'); }
   };
   const randomizeSeed = () => { const n = Math.floor(Math.random() * 4294967296); setPSeedText(String(n)); regenerate(undefined, n, undefined); setSettingsStatus(`Випадковий seed частинок: ${n} · застосовано`); };
+  const copyPresetRecipe = async () => {
+    const recipe = { type: 'subit-particle-preset-recipe', version: 1, presetGen: normalizePresetGen(presetGen) };
+    const json = JSON.stringify(recipe, null, 2);
+    try { await navigator.clipboard.writeText(json); toast('ok', 'Рецепт генерації скопійовано в буфер'); }
+    catch { window.prompt('Скопіюйте рецепт генерації:', json); toast('info', 'Рецепт підготовлено для копіювання'); }
+  };
+  const importPresetRecipe = async () => {
+    let text = '';
+    try { text = await navigator.clipboard.readText(); } catch { text = window.prompt('Вставте JSON рецепта генерації:', '') || ''; }
+    if (!text.trim()) return;
+    try {
+      const data = JSON.parse(text);
+      const raw = data?.presetGen ?? data;
+      const next = normalizePresetGen(raw);
+      setPresetGen(next);
+      toast('ok', 'Рецепт генерації імпортовано');
+    } catch (e) { toast('err', `Рецепт не імпортовано: ${e instanceof Error ? e.message : String(e)}`); }
+  };
+  const remixPresetGen = () => {
+    setPresetGen(g => {
+      const base = normalizePresetGen(g);
+      const step = (Math.abs(base.seedOffset) % 9) + 1;
+      return normalizePresetGen({
+        ...base,
+        velScale: base.velScale + (step % 2 === 0 ? 0.15 : -0.1),
+        jitter: base.jitter + (step % 3 === 0 ? 1 : 0.5),
+        angle: base.angle + (Math.PI / 24) * (step % 5),
+        codeShift: (base.codeShift + step * 3) % 64,
+        seedOffset: base.seedOffset + step,
+        flipX: step % 4 === 0 ? !base.flipX : base.flipX,
+        symmetry: base.symmetry === 'none' && step % 3 === 0 ? 'mirrorX' : base.symmetry,
+      });
+    });
+    toast('ok', 'Рецепт генерації змінено (Remix)');
+  };
   const applySettings = () => { const chk = validateParticleState(); setSettingsStatus(chk.ok ? `Налаштування застосовано · N=${eng().count} · R=${eng().radius.toFixed(1)} · ${eng().boundary} · seed=${eng().pSeed} · ENGINE ${ENGINE_VERSION}` : `Налаштування не застосовано: ${chk.violations.join('; ')}`); setUiTick(t => t + 1); };
-  const resetToDefaults = () => { const E2 = eng(); E2.radius = 42; E2.maxSpeed = 3.2; E2.damping = 0.92; E2.simSpeed = 1; E2.boundary = 'TORUS'; E2.mode = 'SUBIT_CONTEXTUAL'; E2.weights = { wWho: 0.8, wWhere: 0.6, wWhen: 0.4, wCross: 0.3 }; E2.colorVariant = 0; E2.grid = null; regenerate(240, 12345, 777); setRecursiveDepth(4); setPatternDisplayThreshold(3); setExportFormat('JSON'); setExportPrefix('subit-settings'); setSettingsStatus(`Скинуто до типових: N=240 · seed=12345 · R=42 · TORUS · ENGINE ${ENGINE_VERSION}`); };
+  const resetToDefaults = () => { const E2 = eng(); E2.radius = 42; E2.maxSpeed = 3.2; E2.damping = 0.92; E2.simSpeed = 1; E2.boundary = 'TORUS'; E2.mode = 'SUBIT_CONTEXTUAL'; E2.weights = { wWho: 0.8, wWhere: 0.6, wWhen: 0.4, wCross: 0.3 }; E2.colorVariant = 0; E2.grid = null; regenerate(240, 12345, 777); setRecursiveDepth(4); setPatternDisplayThreshold(3); setExportFormat('JSON'); setExportPrefix('subit-settings'); setPresetGen({ ...DEFAULT_PRESET_GEN }); setSettingsStatus(`Скинуто до типових: N=240 · seed=12345 · R=42 · TORUS · ENGINE ${ENGINE_VERSION}`); };
   const renderSettingsPanel = () => (<div className="settings-grid">
     <div><div className="lbl" style={{ marginTop: 0 }}>Seed · частинки</div><div className="kv"><span>Поточний seed</span><b>{E.pSeed}</b></div><input type="text" inputMode="numeric" value={pSeedText} onChange={e => setPSeedText(e.target.value)} onBlur={e => applySeed('p', e.target.value)} aria-label="Seed частинок" /><button className="btn" style={{ marginTop: 6, width: '100%' }} onClick={randomizeSeed}>🎲 Випадковий seed</button><div className="small">uint32 0..4294967295. Порожнє поле не стає 0.</div><div className="lbl">Matrix seed</div><div className="kv"><span>Поточний seed матриці</span><b>{E.mSeed}</b></div><input type="text" inputMode="numeric" value={mSeedText} onChange={e => setMSeedText(e.target.value)} onBlur={e => applySeed('m', e.target.value)} aria-label="Seed матриці" /></div>
     <div><div className="lbl" style={{ marginTop: 0 }}>N · кількість частинок</div><div className="kv"><span>Поточне значення</span><b>{E.count} (10..4000)</b></div><input type="range" min={10} max={4000} value={E.count} onChange={e => regenerate(Number(e.target.value))} aria-label="Частинки" /><div className="lbl">R · радіус взаємодії</div><div className="kv"><span>Поточне значення</span><b>{E.radius.toFixed(1)} (5..500)</b></div><input type="range" min={5} max={500} step={1} value={E.radius} onChange={e => { eng().radius = Number(e.target.value); eng().grid = null; setUiTick(t => t + 1); }} aria-label="Радіус" /></div>
@@ -1726,7 +1778,20 @@ export default function App() {
         <label className="small" style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={presetGen.flipY} onChange={e => setPresetGen(g => ({ ...g, flipY: e.target.checked }))} /> Дзеркало Y</label>
         <label className="small" style={{ display: 'flex', gap: 6, alignItems: 'center' }}>Seed offset <input type="number" min={-9999} max={9999} step={1} value={presetGen.seedOffset} onChange={e => setPresetGen(g => ({ ...g, seedOffset: Math.max(-9999, Math.min(9999, Math.round(Number(e.target.value) || 0))) }))} style={{ width: 90 }} aria-label="Seed offset пресета" /></label>
         <label className="small" style={{ display: 'flex', gap: 6, alignItems: 'center' }}>Симетрія <select value={presetGen.symmetry} onChange={e => setPresetGen(g => ({ ...g, symmetry: e.target.value as PresetGenConfig['symmetry'] }))} aria-label="Симетрія пресета"><option value="none">none</option><option value="mirrorX">mirrorX</option><option value="mirrorY">mirrorY</option><option value="radial2">radial2</option><option value="radial4">radial4</option></select></label>
-        <button className="btn" onClick={() => setPresetGen({ ...DEFAULT_PRESET_GEN })}>Скинути генерацію</button>
+      </div>
+      <div style={{ marginTop: 10 }}>
+        <div className="small" style={{ marginBottom: 6, fontWeight: 700 }}>Рецепти генерації</div>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          {PRESET_GEN_RECIPES.map(r => {
+            const active = JSON.stringify(normalizePresetGen(presetGen)) === JSON.stringify(normalizePresetGen(r.gen));
+            return <button key={r.id} className={active ? 'btn btn-primary' : 'btn'} title={r.description} onClick={() => { setPresetGen(normalizePresetGen(r.gen)); toast('ok', `Рецепт: ${r.label}`); }}>{r.label}</button>;
+          })}
+          <button className="btn" onClick={remixPresetGen} title="Детерміновано змінити поточний рецепт">Remix</button>
+          <button className="btn" onClick={copyPresetRecipe} title="Скопіювати JSON поточного рецепта">Копіювати рецепт</button>
+          <button className="btn" onClick={importPresetRecipe} title="Імпортувати рецепт з JSON/буфера">Імпортувати рецепт</button>
+          <button className="btn" onClick={() => setPresetGen({ ...DEFAULT_PRESET_GEN })}>Скинути</button>
+        </div>
+        <div className="small" style={{ marginTop: 6, overflowWrap: 'anywhere' }}>Активний рецепт: {PRESET_GEN_RECIPES.find(r => JSON.stringify(normalizePresetGen(presetGen)) === JSON.stringify(normalizePresetGen(r.gen)))?.label || 'Custom'} · застосовується при натисканні «Застосувати» на пресеті.</div>
       </div>
     </div>
     <div style={{ gridColumn: '1 / -1' }}><div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}><button className="btn btn-primary" style={{ flex: 1, minWidth: 110 }} onClick={() => setRunning(r => !r)}>{running ? '❚❚ Пауза' : '▶ Старт'}</button><button className="btn" style={{ flex: 1, minWidth: 110 }} onClick={() => { setRunning(false); stepOnce(); setUiTick(t => t + 1); }}>+1 крок</button><button className="btn" style={{ flex: 1, minWidth: 110 }} onClick={() => regenerate()}>Скинути частинки</button><button className="btn btn-primary" style={{ flex: 1, minWidth: 150 }} onClick={applySettings}>Застосувати налаштування</button></div>{settingsStatus && <div className="small" style={{ marginTop: 6, overflowWrap: 'anywhere', color: 'var(--text)' }}>{settingsStatus}</div>}<div className="small" style={{ marginTop: 4 }}>ENGINE {ENGINE_VERSION} · SCHEMA {SCHEMA_VERSION} · ONTOLOGY {ONTOLOGY_VERSION} · COLOR {COLOR_MAPPING_ID}</div></div>
@@ -1791,7 +1856,7 @@ export default function App() {
             <div style={{ fontSize: 16, fontWeight: 850, lineHeight: 1.25, overflowWrap: 'anywhere' }}>Пресети — почати звідси</div>
             <div className="small" style={{ marginTop: 4 }}>Готові детерміновані початкові умови. Натисніть «Застосувати» — той самий пресет, що й у вкладці PRESETS.</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 10 }}>
-              {PRESET_IDS.map(id => { const m = PRESET_META[id]; return (<div key={id} style={{ border: '1px solid var(--line)', borderRadius: 10, padding: 10, background: 'var(--surface)' }}><div style={{ fontWeight: 800, overflowWrap: 'anywhere' }}>{m.title} <span className="small">· {m.subtitle} · N={m.n}</span></div><div className="small" style={{ marginTop: 3, overflowWrap: 'anywhere' }}>{PRESET_ONE_LINERS[id]}</div><button className="btn btn-primary" style={{ marginTop: 8, width: '100%' }} onClick={() => applyPreset(id)}>Застосувати: {m.title}</button></div>); })}
+              {PRESET_IDS.map(id => { const m = PRESET_META[id]; return (<div key={id} style={{ border: '1px solid var(--line)', borderRadius: 10, padding: 10, background: 'var(--surface)' }}><div style={{ fontWeight: 800, overflowWrap: 'anywhere' }}>{m.title} <span className="small">· {m.subtitle} · N={m.n}</span></div><div className="small" style={{ marginTop: 3, overflowWrap: 'anywhere' }}>{PRESET_ONE_LINERS[id]}</div><button className="btn btn-primary" style={{ marginTop: 8, width: '100%' }} onClick={() => applyPreset(id)}>Застосувати: {m.title}</button><div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 6 }}>{PRESET_GEN_RECIPES.slice(0, 4).map(r => <button key={r.id} className="btn" style={{ fontSize: 10, padding: '2px 6px' }} title={r.description} onClick={() => applyPresetWithGen(id, r.gen, r.label)}>{r.label}</button>)}</div></div>); })}
             </div>
             <button className="btn" style={{ marginTop: 10, width: '100%' }} onClick={() => setActiveTab('PRESETS')}>Відкрити всі картки у вкладці PRESETS →</button>
           </div>
@@ -1963,6 +2028,11 @@ export default function App() {
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10 }}>
                   <button className="btn btn-primary" style={{ flex: 1, minWidth: 120 }} onClick={() => applyPreset(id)}>Застосувати</button>
                   <button className="btn" style={{ flex: 1, minWidth: 140 }} disabled={presetChecking === id} onClick={() => checkPresetPrediction(id)}>{presetChecking === id ? 'Перевіряється…' : 'Перевірити передбачення'}</button>
+                </div>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
+                  {PRESET_GEN_RECIPES.map(r => (
+                    <button key={r.id} className="btn" style={{ fontSize: 11, padding: '4px 8px' }} title={r.description} onClick={() => applyPresetWithGen(id, r.gen, r.label)}>{r.label}</button>
+                  ))}
                 </div>
                 {presetResults[id] && <div className="small" style={{ marginTop: 8, overflowWrap: 'anywhere', color: 'var(--text)' }}><b>Результат перевірки:</b> {presetResults[id]}</div>}
               </div>); })}
