@@ -2338,6 +2338,27 @@ export default function App() {
               <div><div className="kv"><span>Масштаб фракталів · поточний R</span><b>{E.radius.toFixed(1)}</b></div><div className="small">Box-counting у вкладці FRACTALS рахується від поточного світу {Math.round(E.world.w)}×{Math.round(E.world.h)} і R. Окремий масштаб не переписує фізику.</div><button className="btn" style={{ marginTop: 6 }} onClick={runFractal}>Обчислити box-counting</button>{fractalData && <div className="small" style={{ marginTop: 4 }}>Розмірність: {fractalData.dimension.toFixed(3)} · R² {fractalData.r2.toFixed(3)} · статус {fractalData.status}</div>}</div>
               <div><div className="kv"><span>Змінна статистики</span><b>{statsVar}</b></div><select value={statsVar} onChange={e => setStatsVar(e.target.value as any)}><option value="speed">speed</option><option value="vx">vx</option><option value="vy">vy</option><option value="x">x</option><option value="y">y</option></select><div className="small">Використовується вкладкою STATISTICS.</div></div>
             </div>
+            <div className="lbl">Атмосфера (Presentation / HEURISTIC)</div>
+            <div className="small" style={{ marginBottom: 8 }}>Візуальні та аудіо ефекти не впливають на фізику симуляції, детермінізм стану частинок або інваріанти рушія.</div>
+            <div className="settings-grid">
+              <div>
+                <div className="kv"><span>Фрактальний шар</span><b>{fractalMode}</b></div>
+                <select value={fractalMode} onChange={e => setFractalMode(e.target.value as any)} aria-label="Фрактальний шар">
+                  <option value="off">off</option><option value="mandelbrot">mandelbrot</option><option value="julia">julia</option><option value="tree">tree</option>
+                </select>
+                <div className="kv" style={{ marginTop: 6 }}><span>Opacity</span><b>{fractalOpacity.toFixed(2)}</b></div>
+                <input type="range" min={0} max={0.8} step={0.05} value={fractalOpacity} onChange={e => setFractalOpacity(Number(e.target.value))} aria-label="Прозорість фрактала" />
+              </div>
+              <div>
+                <div className="kv"><span>Аудіо</span><b>{audioEnabled ? 'увімкнено' : 'вимкнено'}</b></div>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  <button className={audioEnabled ? 'btn btn-primary' : 'btn'} onClick={toggleAudio}>{audioEnabled ? 'Вимкнути аудіо' : 'Увімкнути аудіо'}</button>
+                </div>
+                <div className="kv" style={{ marginTop: 6 }}><span>Гучність</span><b>{audioVolume.toFixed(2)}</b></div>
+                <input type="range" min={0} max={0.4} step={0.01} value={audioVolume} onChange={e => setAudioVolume(Number(e.target.value))} aria-label="Гучність аудіо" />
+                <div className="small" style={{ marginTop: 6, overflowWrap: 'anywhere' }}>{audioStatus}</div>
+              </div>
+            </div>
             <div className="lbl">Параметри експорту</div>
             <div className="settings-grid">
               <div><label className="small">Формат експорту</label><select value={exportFormat} onChange={e => setExportFormat(e.target.value as any)}><option value="JSON">JSON</option><option value="CSV">CSV</option><option value="PNG">PNG</option></select></div>
