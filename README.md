@@ -10,7 +10,9 @@
 - **Particle engine**: частинки з `x,y,vx,vy,code`, матриця взаємодій 64×64, режими взаємодії, межі світу `TORUS/REFLECT`, детерміновані seeds.
 - **SUBIT-64**: онтологія коду `WHO × WHERE × WHEN` (6 біт, 64 стани), канонічне відображення коду/кольору, легенда та контролі.
 - **Preset Lab**: детерміновані пресети початкових умов, включно з CA/GoL-inspired аналогіями.
-- **Generation Config**: параметри генерації пресета (`velScale`, `jitter`, `angle`, `codeShift`, `flipX`, `flipY`, `seedOffset`, `symmetry`) — застосовуються до початкових умов, не змінюють фізичний закон рушія.
+- **Generation Config**: параметри генерації пресета (`velScale`, `jitter`, `angle`, `codeShift`, `flipX`, `flipY`, `seedOffset`, `symmetry`, `codeLayout`) + рецепти/Remix/Seed Sweep — застосовуються до початкових умов, не змінюють фізичний закон рушія.
+- **Experiment Card**: copy/import JSON-картки (`presetId + presetGen + seeds + config + presentation`) для відтворюваного обміну експериментами.
+- **Fractal/Audio Atmosphere (PRESENTATION)**: детермінований фрактальний overlay (`mandelbrot/julia/tree`) та опційний Web Audio mapping від метрик симуляції; не впливають на фізику.
 - **Pattern/Graph/Temporal/Topology/Statistics**: аналітичні інструменти для спостереження динаміки (з явними межами достовірності).
 
 ## Швидкий старт

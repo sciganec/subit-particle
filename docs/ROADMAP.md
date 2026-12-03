@@ -44,8 +44,11 @@
 |---|---:|---|---|
 | CA/GoL-inspired presets | DONE | 9 пресетів-аналогій | Детермінізм, тести, чесні обмеження |
 | CA research synthesis | DONE | Документ з джерелами/мапінгом | Джерела, обмеження, зв’язок із кодом |
+| Experiment Card (share/import) | DONE | Картка `presetId+gen+seeds+config+presentation` | JSON copy/import, валідація, без впливу на фізику |
+| Fractal visual layer | DONE | Mandelbrot/Julia/Tree overlay, presentation-only | Не змінює фізику/інваріанти; кешований рендер |
+| Audio atmosphere layer | DONE | Опційний Web Audio mapping від метрик | Старт тільки після жесту; presentation-only |
 | Life-like rule atlas (research) | RESEARCH | B/S правила як каталог аналогій | Окремий DRAFT, без зміни фізики рушія |
-| Experiment notebook/provenance | PLANNED | Збереження експериментів із метаданими | Експорт з version/provenance |
+| Experiment notebook/provenance | IN PROGRESS | Збереження експериментів із метаданими | Експорт з version/provenance |
 | GPU/WebGL performance track | RESEARCH | Прискорення для великих N | Не змінює семантику без окремої верифікації |
 
 ## 5. Документація та реліз
@@ -57,7 +60,7 @@
 | Theory | DONE | SUBIT/CA/particle-модель, обмеження |
 | Spec/State/Preset docs | DONE | Базова специфікація проєкту |
 | Release checklist | IN PROGRESS | Перевірки перед релізом |
-| License decision | PLANNED | Додати LICENSE перед публічним релізом |
+| License decision | DONE | MIT LICENSE додано |
 
 ## 6. Найближчі кроки (Next)
 

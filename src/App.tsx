@@ -1901,6 +1901,7 @@ export default function App() {
       presetGen: normalizePresetGen(presetGen),
       seeds: { pSeed: E2.pSeed, mSeed: E2.mSeed },
       config: { boundary: E2.boundary, radius: E2.radius, mode: E2.mode, weights: { ...E2.weights } },
+      presentation: { fractalMode, fractalOpacity, audioVolume },
       engine: { ENGINE_VERSION, PRESET_ENGINE_VERSION },
     };
     const json = JSON.stringify(card, null, 2);
@@ -1934,6 +1935,10 @@ export default function App() {
       }
       if (Number.isFinite(Number(data?.seeds?.pSeed))) { const ps = Math.max(0, Math.min(4294967295, Math.floor(Number(data.seeds.pSeed)))); E2.pSeed = ps; setPSeedText(String(ps)); }
       if (Number.isFinite(Number(data?.seeds?.mSeed))) { const ms = Math.max(0, Math.min(4294967295, Math.floor(Number(data.seeds.mSeed)))); E2.mSeed = ms; setMSeedText(String(ms)); const mr = mulberry32(ms >>> 0); E2.matrix = new Float32Array(4096); for (let i = 0; i < 4096; i++) E2.matrix[i] = validateFloat32((mr() - 0.5) * 4, 'matrix'); }
+      const pres = data?.presentation || {};
+      if (['off', 'mandelbrot', 'julia', 'tree'].includes(pres.fractalMode)) setFractalMode(pres.fractalMode);
+      if (Number.isFinite(Number(pres.fractalOpacity))) setFractalOpacity(Math.max(0, Math.min(0.8, Number(pres.fractalOpacity))));
+      if (Number.isFinite(Number(pres.audioVolume))) setAudioVolume(Math.max(0, Math.min(0.4, Number(pres.audioVolume))));
       E2.grid = null;
       setDynamicPreset(presetId);
       setDynamicScore(null);
@@ -2018,7 +2023,7 @@ export default function App() {
   useEffect(() => () => { try { audioNodesRef.current?.osc1?.stop(); } catch {} try { audioNodesRef.current?.osc2?.stop(); } catch {} try { audioCtxRef.current?.close(); } catch {} }, []);
 
   const applySettings = () => { const chk = validateParticleState(); setSettingsStatus(chk.ok ? `Налаштування застосовано · N=${eng().count} · R=${eng().radius.toFixed(1)} · ${eng().boundary} · seed=${eng().pSeed} · ENGINE ${ENGINE_VERSION}` : `Налаштування не застосовано: ${chk.violations.join('; ')}`); setUiTick(t => t + 1); };
-  const resetToDefaults = () => { const E2 = eng(); E2.radius = 42; E2.maxSpeed = 3.2; E2.damping = 0.92; E2.simSpeed = 1; E2.boundary = 'TORUS'; E2.mode = 'SUBIT_CONTEXTUAL'; E2.weights = { wWho: 0.8, wWhere: 0.6, wWhen: 0.4, wCross: 0.3 }; E2.colorVariant = 0; E2.grid = null; regenerate(240, 12345, 777); setRecursiveDepth(4); setPatternDisplayThreshold(3); setExportFormat('JSON'); setExportPrefix('subit-settings'); setPresetGen({ ...DEFAULT_PRESET_GEN }); setSettingsStatus(`Скинуто до типових: N=240 · seed=12345 · R=42 · TORUS · ENGINE ${ENGINE_VERSION}`); };
+  const resetToDefaults = () => { const E2 = eng(); E2.radius = 42; E2.maxSpeed = 3.2; E2.damping = 0.92; E2.simSpeed = 1; E2.boundary = 'TORUS'; E2.mode = 'SUBIT_CONTEXTUAL'; E2.weights = { wWho: 0.8, wWhere: 0.6, wWhen: 0.4, wCross: 0.3 }; E2.colorVariant = 0; E2.grid = null; regenerate(240, 12345, 777); setRecursiveDepth(4); setPatternDisplayThreshold(3); setExportFormat('JSON'); setExportPrefix('subit-settings'); setPresetGen({ ...DEFAULT_PRESET_GEN }); setFractalMode('off'); setFractalOpacity(0.35); setAudioVolume(0.15); setSettingsStatus(`Скинуто до типових: N=240 · seed=12345 · R=42 · TORUS · ENGINE ${ENGINE_VERSION}`); };
   const renderSettingsPanel = () => (<div className="settings-grid">
     <div><div className="lbl" style={{ marginTop: 0 }}>Seed · частинки</div><div className="kv"><span>Поточний seed</span><b>{E.pSeed}</b></div><input type="text" inputMode="numeric" value={pSeedText} onChange={e => setPSeedText(e.target.value)} onBlur={e => applySeed('p', e.target.value)} aria-label="Seed частинок" /><button className="btn" style={{ marginTop: 6, width: '100%' }} onClick={randomizeSeed}>🎲 Випадковий seed</button><div className="small">uint32 0..4294967295. Порожнє поле не стає 0.</div><div className="lbl">Matrix seed</div><div className="kv"><span>Поточний seed матриці</span><b>{E.mSeed}</b></div><input type="text" inputMode="numeric" value={mSeedText} onChange={e => setMSeedText(e.target.value)} onBlur={e => applySeed('m', e.target.value)} aria-label="Seed матриці" /></div>
     <div><div className="lbl" style={{ marginTop: 0 }}>N · кількість частинок</div><div className="kv"><span>Поточне значення</span><b>{E.count} (10..4000)</b></div><input type="range" min={10} max={4000} value={E.count} onChange={e => regenerate(Number(e.target.value))} aria-label="Частинки" /><div className="lbl">R · радіус взаємодії</div><div className="kv"><span>Поточне значення</span><b>{E.radius.toFixed(1)} (5..500)</b></div><input type="range" min={5} max={500} step={1} value={E.radius} onChange={e => { eng().radius = Number(e.target.value); eng().grid = null; setUiTick(t => t + 1); }} aria-label="Радіус" /></div>
