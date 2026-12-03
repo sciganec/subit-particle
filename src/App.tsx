@@ -409,8 +409,9 @@ type PresetParticle = { x: number; y: number; vx: number; vy: number; code: numb
 type PresetGroup = { label: string; start: number; count: number; centre?: { x: number; y: number } };
 type DynamicKind = 'Колапс' | 'Зграя' | 'Хвиля' | 'Хаос' | 'Поділ' | 'Хижак' | 'Поділ + Хвиля';
 type PresetSymmetry = 'none' | 'mirrorX' | 'mirrorY' | 'radial2' | 'radial4';
-type PresetGenConfig = { velScale: number; jitter: number; angle: number; codeShift: number; flipX: boolean; flipY: boolean; seedOffset: number; symmetry: PresetSymmetry };
-const DEFAULT_PRESET_GEN: PresetGenConfig = { velScale: 1, jitter: 0, angle: 0, codeShift: 0, flipX: false, flipY: false, seedOffset: 0, symmetry: 'none' };
+type PresetCodeLayout = 'uniform' | 'by-ring' | 'by-cluster' | 'by-quadrant' | 'gradient-x' | 'gradient-y' | 'checker';
+type PresetGenConfig = { velScale: number; jitter: number; angle: number; codeShift: number; flipX: boolean; flipY: boolean; seedOffset: number; symmetry: PresetSymmetry; codeLayout: PresetCodeLayout };
+const DEFAULT_PRESET_GEN: PresetGenConfig = { velScale: 1, jitter: 0, angle: 0, codeShift: 0, flipX: false, flipY: false, seedOffset: 0, symmetry: 'none', codeLayout: 'uniform' };
 function normalizePresetGen(g?: Partial<PresetGenConfig> | null): PresetGenConfig {
   const s = { ...DEFAULT_PRESET_GEN, ...(g || {}) };
   s.velScale = Math.max(0, Math.min(3, Number.isFinite(s.velScale) ? s.velScale : 1));
@@ -421,6 +422,8 @@ function normalizePresetGen(g?: Partial<PresetGenConfig> | null): PresetGenConfi
   s.seedOffset = Math.max(-9999, Math.min(9999, Math.round(Number.isFinite(s.seedOffset) ? s.seedOffset : 0)));
   const sym: PresetSymmetry[] = ['none', 'mirrorX', 'mirrorY', 'radial2', 'radial4'];
   s.symmetry = sym.includes(s.symmetry as PresetSymmetry) ? s.symmetry as PresetSymmetry : 'none';
+  const layouts: PresetCodeLayout[] = ['uniform', 'by-ring', 'by-cluster', 'by-quadrant', 'gradient-x', 'gradient-y', 'checker'];
+  s.codeLayout = layouts.includes(s.codeLayout as PresetCodeLayout) ? s.codeLayout as PresetCodeLayout : 'uniform';
   return s;
 }
 const PRESET_GEN_RECIPES: { id: string; label: string; description: string; gen: PresetGenConfig }[] = [
@@ -430,14 +433,26 @@ const PRESET_GEN_RECIPES: { id: string; label: string; description: string; gen:
   { id: 'MIRRORED', label: 'Mirrored', description: 'Дзеркальна симетрія для перевірки стійкості форми.', gen: { ...DEFAULT_PRESET_GEN, symmetry: 'mirrorX', seedOffset: 2 } },
   { id: 'RADIAL', label: 'Radial', description: 'Радіальна симетрія для центричних/хвильових мотивів.', gen: { ...DEFAULT_PRESET_GEN, symmetry: 'radial4', jitter: 0.5, seedOffset: 3 } },
   { id: 'MUTATED', label: 'Mutated', description: 'Контрольована мутація: зсув seed/коду/кута.', gen: { ...DEFAULT_PRESET_GEN, velScale: 1.15, jitter: 2.5, angle: Math.PI / 12, codeShift: 7, seedOffset: 7 } },
+  { id: 'GRADIENT', label: 'Gradient', description: 'Градієнт SUBIT-кодів по X для дослідження code-layout ефектів.', gen: { ...DEFAULT_PRESET_GEN, codeLayout: 'gradient-x', seedOffset: 4 } },
 ];
 function applyPresetGenTransform(particles: PresetParticle[], gen: PresetGenConfig, world: { w: number; h: number }, seed: number): PresetParticle[] {
   const g = normalizePresetGen(gen);
-  if (g.velScale === 1 && g.jitter === 0 && g.angle === 0 && g.codeShift === 0 && !g.flipX && !g.flipY && g.symmetry === 'none') return particles;
+  if (g.velScale === 1 && g.jitter === 0 && g.angle === 0 && g.codeShift === 0 && !g.flipX && !g.flipY && g.symmetry === 'none' && g.codeLayout === 'uniform') return particles;
   const rnd = mulberry32(((seed ^ 0x9e3779b9) + g.seedOffset) >>> 0);
   const cx = world.w / 2, cy = world.h / 2;
   const cos = Math.cos(g.angle), sin = Math.sin(g.angle);
-  const base = particles.map(p => {
+  const n = particles.length;
+  const layoutCode = (p: PresetParticle, i: number, x: number, y: number): number => {
+    if (g.codeLayout === 'uniform') return p.code;
+    if (g.codeLayout === 'gradient-x') return Math.max(0, Math.min(63, Math.floor((x / world.w) * 64)));
+    if (g.codeLayout === 'gradient-y') return Math.max(0, Math.min(63, Math.floor((y / world.h) * 64)));
+    if (g.codeLayout === 'by-ring') { const r = Math.hypot(x - cx, y - cy); const maxR = Math.hypot(cx, cy); return Math.max(0, Math.min(63, Math.floor((r / Math.max(1e-9, maxR)) * 64))); }
+    if (g.codeLayout === 'by-quadrant') { const q = (x >= cx ? 1 : 0) + (y >= cy ? 2 : 0); const band = Math.floor((i / Math.max(1, n)) * 16); return (q * 16 + band) & 63; }
+    if (g.codeLayout === 'checker') { const cell = (Math.floor(x / 64) + Math.floor(y / 64)) % 2; const band = Math.floor((i / Math.max(1, n)) * 32); return (cell * 32 + band) & 63; }
+    if (g.codeLayout === 'by-cluster') { const band = Math.floor((i / Math.max(1, n)) * 8); const within = i % 8; return (band * 8 + within) & 63; }
+    return p.code;
+  };
+  const base = particles.map((p, i) => {
     let x = p.x, y = p.y, vx = p.vx, vy = p.vy;
     if (g.flipX) { x = world.w - x; vx = -vx; }
     if (g.flipY) { y = world.h - y; vy = -vy; }
@@ -450,11 +465,10 @@ function applyPresetGenTransform(particles: PresetParticle[], gen: PresetGenConf
     vx *= g.velScale; vy *= g.velScale;
     if (g.jitter > 0) { x += (rnd() - 0.5) * 2 * g.jitter; y += (rnd() - 0.5) * 2 * g.jitter; }
     x = presetWrap(x, world.w); y = presetWrap(y, world.h);
-    const code = (p.code + g.codeShift) & 63;
+    const code = (layoutCode(p, i, x, y) + g.codeShift) & 63;
     return { x, y, vx, vy, code };
   });
   if (g.symmetry === 'none') return base;
-  const n = base.length;
   const out = base.map(p => ({ ...p }));
   const mirrorXf = (p: PresetParticle): PresetParticle => ({ ...p, x: presetWrap(world.w - p.x, world.w), vx: -p.vx });
   const mirrorYf = (p: PresetParticle): PresetParticle => ({ ...p, y: presetWrap(world.h - p.y, world.h), vy: -p.vy });
@@ -1778,6 +1792,7 @@ export default function App() {
         <label className="small" style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={presetGen.flipY} onChange={e => setPresetGen(g => ({ ...g, flipY: e.target.checked }))} /> Дзеркало Y</label>
         <label className="small" style={{ display: 'flex', gap: 6, alignItems: 'center' }}>Seed offset <input type="number" min={-9999} max={9999} step={1} value={presetGen.seedOffset} onChange={e => setPresetGen(g => ({ ...g, seedOffset: Math.max(-9999, Math.min(9999, Math.round(Number(e.target.value) || 0))) }))} style={{ width: 90 }} aria-label="Seed offset пресета" /></label>
         <label className="small" style={{ display: 'flex', gap: 6, alignItems: 'center' }}>Симетрія <select value={presetGen.symmetry} onChange={e => setPresetGen(g => ({ ...g, symmetry: e.target.value as PresetGenConfig['symmetry'] }))} aria-label="Симетрія пресета"><option value="none">none</option><option value="mirrorX">mirrorX</option><option value="mirrorY">mirrorY</option><option value="radial2">radial2</option><option value="radial4">radial4</option></select></label>
+        <label className="small" style={{ display: 'flex', gap: 6, alignItems: 'center' }}>Розкладка кодів <select value={presetGen.codeLayout} onChange={e => setPresetGen(g => ({ ...g, codeLayout: e.target.value as PresetGenConfig['codeLayout'] }))} aria-label="Розкладка кодів пресета"><option value="uniform">uniform</option><option value="by-ring">by-ring</option><option value="by-cluster">by-cluster</option><option value="by-quadrant">by-quadrant</option><option value="gradient-x">gradient-x</option><option value="gradient-y">gradient-y</option><option value="checker">checker</option></select></label>
       </div>
       <div style={{ marginTop: 10 }}>
         <div className="small" style={{ marginBottom: 6, fontWeight: 700 }}>Рецепти генерації</div>
