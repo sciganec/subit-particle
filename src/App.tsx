@@ -873,6 +873,12 @@ export default function App() {
   const [watchActive, setWatchActive] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
   const [presetDetails, setPresetDetails] = useState<Record<string, boolean>>({});
+  const [sweepPresetId, setSweepPresetId] = useState<string>('R_PENTOMINO');
+  const [sweepCount, setSweepCount] = useState(6);
+  const [sweepSteps, setSweepSteps] = useState(120);
+  const [sweepSeedStart, setSweepSeedStart] = useState(0);
+  const [sweepRunning, setSweepRunning] = useState(false);
+  const [sweepResults, setSweepResults] = useState<{ seedOffset: number; patterns: number; avgSpeed: number; clusters: number }[]>([]);
   const [tourOpen, setTourOpen] = useState(false);
   const [tourStep, setTourStep] = useState(0);
   const TOUR_STEPS = [
@@ -1366,6 +1372,41 @@ export default function App() {
   }, [applyPresetInternal, toast]);
   const launchAndWatch = useCallback((id: string) => { const preset = applyPresetInternal(id); setDynamicPreset(id); setDynamicScore(null); setWatchActive(true); setHistoryFrames([detectPatterns(copyForAnalysis(eng()), `WATCH-${id}-0`)]); setRunning(true); setActiveTab('UNIVERSE'); setUiTick(t => t + 1); toast('ok', `Запустити і дивитись: ${preset.title} · ключові кадри записуються`); }, [applyPresetInternal, toast]);
   const computeDynamicScore = useCallback(() => { const frames = historyFrames.length ? historyFrames : [detectPatterns(copyForAnalysis(eng()), 'DYN-0')]; const ds = dynamicScoreFor(frames.length > 1 ? frames : [...frames, detectPatterns(copyForAnalysis(eng()), 'DYN-1')]); setDynamicScore(ds); return ds; }, [historyFrames]);
+  const runSeedSweep = useCallback(() => {
+    const id = sweepPresetId;
+    if (!PRESET_META[id]) { toast('err', 'Seed sweep: невідомий пресет'); return; }
+    const count = Math.max(1, Math.min(20, Math.round(sweepCount)));
+    const steps = Math.max(0, Math.min(500, Math.round(sweepSteps)));
+    const start = Math.max(-9999, Math.min(9999, Math.round(sweepSeedStart)));
+    setSweepRunning(true);
+    setRunning(false);
+    const backup = captureFullState();
+    const results: { seedOffset: number; patterns: number; avgSpeed: number; clusters: number }[] = [];
+    try {
+      for (let i = 0; i < count; i++) {
+        const seedOffset = start + i;
+        const g = normalizePresetGen({ ...presetGen, seedOffset });
+        applyPresetInternal(id, g);
+        for (let k = 0; k < steps; k++) stepOnce();
+        const E2 = eng();
+        let speedSum = 0;
+        for (let p = 0; p < E2.count; p++) speedSum += Math.hypot(E2.vx[p], E2.vy[p]);
+        const avgSpeed = E2.count ? speedSum / E2.count : 0;
+        const copy = copyForAnalysis(E2);
+        const pats = detectPatterns(copy, `SWEEP-${id}-${seedOffset}`);
+        results.push({ seedOffset, patterns: pats.length, avgSpeed: Math.round(avgSpeed * 1000) / 1000, clusters: pats.length });
+      }
+      setSweepResults(results);
+      toast('ok', `Seed sweep: ${count} варіантів · ${steps} кроків`);
+    } catch (e) {
+      toast('err', `Seed sweep: ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      restoreFullState(backup);
+      setSweepRunning(false);
+      setUiTick(t => t + 1);
+    }
+  }, [sweepPresetId, sweepCount, sweepSteps, sweepSeedStart, presetGen, applyPresetInternal, captureFullState, restoreFullState, stepOnce, toast]);
+
   const checkPresetPrediction = useCallback((id: string) => { setPresetChecking(id); const backup = captureFullState(); try { const preset = applyPresetInternal(id, DEFAULT_PRESET_GEN); const meanSpeed = (from: number, count: number) => { const E = eng(); let s = 0; for (let i = from; i < from + count; i++) s += Math.hypot(E.vx[i], E.vy[i]); return s / count; }; let verdict = 'UNKNOWN'; let detail = '';
     if (id === 'HUNGER') { for (let k = 0; k < 100; k++) stepOnce(); const E = eng(); let near = 0; const centres = preset.meta.patchCentres; for (let i = 300; i < 600; i++) { if (centres.some((c: any) => Math.hypot(E.x[i] - c.x, E.y[i] - c.y) < 60)) near++; } const expected = 300 * (5 * Math.PI * 60 * 60) / 480000; const ratio = near / expected; const pats = detectPatterns(copyForAnalysis(eng()), 'PRESET-HUNGER'); detail = `Фуражирів біля плям (r<60) після 100 кроків: ${near} · очікувано за рівномірним розподілом ${expected.toFixed(1)} · відношення ${ratio.toFixed(3)} · поріг > 1.2 · патернів ${pats.length} (Pattern Discovery, ${PATTERN_ENGINE_VERSION}).`; verdict = ratio > 1.2 ? 'SUPPORTED' : ratio < 1.0 ? 'NOT SUPPORTED' : 'UNKNOWN'; }
     else if (id === 'MULTICELLULAR') { const E = eng(); let maxVar = 0; preset.groups.slice(0, 8).forEach(g => { let mx = 0, my = 0; for (let i = g.start; i < g.start + g.count; i++) { mx += E.vx[i]; my += E.vy[i]; } mx /= g.count; my /= g.count; let v = 0; for (let i = g.start; i < g.start + g.count; i++) v += (E.vx[i] - mx) ** 2 + (E.vy[i] - my) ** 2; maxVar = Math.max(maxVar, v / g.count); }); const pats = detectPatterns(copyForAnalysis(eng()), 'PRESET-MULTI'); detail = `Макс. внутрішня дисперсія швидкостей у клітині: ${maxVar.toFixed(4)} · поріг < 0.2 · патернів ${pats.length} (Pattern Discovery).`; verdict = maxVar < 0.2 ? 'SUPPORTED' : 'NOT SUPPORTED'; }
@@ -2031,6 +2072,25 @@ export default function App() {
               <h2 style={{ fontSize: 20, fontWeight: 850, lineHeight: 1.2, margin: 0, overflowWrap: 'anywhere' }}>PRESETS — лабораторія конфігурацій</h2>
               <p className="small" style={{ margin: '8px 0 0', overflowWrap: 'anywhere' }}>Це детерміновані початкові умови для наявного рушія: не нейромережі, не GPU, не нова фізика.</p>
               <div className="small" style={{ marginTop: 6 }}>ENGINE {ENGINE_VERSION} · {PRESET_ENGINE_VERSION} · усі картки нижче розгорнуті, без акордеонів.</div>
+            </div>
+            <div style={{ border: '1px solid var(--line)', borderRadius: 12, padding: 12, marginTop: 10, background: 'var(--surface)' }}>
+              <div style={{ fontWeight: 800, fontSize: 15 }}>Seed Sweep (lite)</div>
+              <div className="small" style={{ marginTop: 4 }}>Проганяє один пресет з поточним рецептом генерації по діапазону <code>seedOffset</code>. Після завершення стан симуляції відновлюється.</div>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10, alignItems: 'center' }}>
+                <label className="small">Пресет <select value={sweepPresetId} onChange={e => setSweepPresetId(e.target.value)}>{PRESET_IDS.map(id => <option key={id} value={id}>{PRESET_META[id].title}</option>)}</select></label>
+                <label className="small">Варіантів <input type="number" min={1} max={20} value={sweepCount} onChange={e => setSweepCount(Math.max(1, Math.min(20, Number(e.target.value) || 1)))} style={{ width: 72 }} /></label>
+                <label className="small">Кроків <input type="number" min={0} max={500} value={sweepSteps} onChange={e => setSweepSteps(Math.max(0, Math.min(500, Number(e.target.value) || 0)))} style={{ width: 72 }} /></label>
+                <label className="small">Seed offset start <input type="number" min={-9999} max={9999} value={sweepSeedStart} onChange={e => setSweepSeedStart(Math.max(-9999, Math.min(9999, Math.round(Number(e.target.value) || 0))))} style={{ width: 90 }} /></label>
+                <button className="btn btn-primary" disabled={sweepRunning} onClick={runSeedSweep}>{sweepRunning ? 'Виконується…' : 'Запустити sweep'}</button>
+              </div>
+              {sweepResults.length > 0 && (
+                <div style={{ marginTop: 10, overflowX: 'auto' }}>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+                    <thead><tr><th style={{ textAlign: 'left', padding: '4px 6px', borderBottom: '1px solid var(--line)' }}>seedOffset</th><th style={{ textAlign: 'left', padding: '4px 6px', borderBottom: '1px solid var(--line)' }}>патернів</th><th style={{ textAlign: 'left', padding: '4px 6px', borderBottom: '1px solid var(--line)' }}>avg speed</th></tr></thead>
+                    <tbody>{sweepResults.map(r => <tr key={r.seedOffset}><td style={{ padding: '4px 6px', borderBottom: '1px solid var(--line)' }} className="mono">{r.seedOffset}</td><td style={{ padding: '4px 6px', borderBottom: '1px solid var(--line)' }}>{r.patterns}</td><td style={{ padding: '4px 6px', borderBottom: '1px solid var(--line)' }}>{r.avgSpeed.toFixed(3)}</td></tr>)}</tbody>
+                  </table>
+                </div>
+              )}
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 10 }}>
               {PRESET_IDS.map(id => { const m = PRESET_META[id]; return (<div key={id} style={{ border: '1px solid var(--line)', borderRadius: 12, padding: 12, background: 'var(--surface)' }}>
