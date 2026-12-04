@@ -17,7 +17,7 @@ const TEMPORAL_ENGINE_VERSION = 'temporal-v2';
 const STATISTICS_ENGINE_VERSION = 'stats-v2';
 const EXPERIMENT_SCHEMA_VERSION = 1;
 const ANALYSIS_VERSIONS = { pattern: PATTERN_ENGINE_VERSION, recursive: RECURSIVE_ENGINE_VERSION, graph: GRAPH_ENGINE_VERSION, topology: TOPOLOGY_ENGINE_VERSION, temporal: TEMPORAL_ENGINE_VERSION, statistics: STATISTICS_ENGINE_VERSION };
-const TABS = ['UNIVERSE', 'PRESETS', 'SETTINGS', 'PATTERNS', 'SCALES', 'FRACTALS', 'TOPOLOGY', 'GRAPHS', 'TIME', 'STATISTICS', 'CHALLENGES', 'HYPOTHESES', 'EXPERIMENTS', 'EXPLORER', 'MAPS', 'NUMBERS', 'GALLERY', 'RULES'] as const;
+const TABS = ['UNIVERSE', 'PRESETS', 'CA', 'SETTINGS', 'PATTERNS', 'SCALES', 'FRACTALS', 'TOPOLOGY', 'GRAPHS', 'TIME', 'STATISTICS', 'CHALLENGES', 'HYPOTHESES', 'EXPERIMENTS', 'EXPLORER', 'MAPS', 'NUMBERS', 'GALLERY', 'RULES'] as const;
 type TabId = typeof TABS[number];
 const COMPATIBLE_ENGINE_VERSIONS = ['0.2.0', '0.3.0', '0.3.1', '0.3.2', '0.3.3', '0.3.4'];
 const MIN_PARTICLES = 10;
@@ -841,6 +841,144 @@ function renderFractalVisual(mode: 'mandelbrot' | 'julia' | 'tree', w: number, h
   return cv;
 }
 
+// ---------- CA / Game of Life (separate from particle physics) ----------
+type CAMode = 'finite-torus' | 'finite-bounded' | 'infinite';
+type CARule = { birth: Set<number>; survive: Set<number>; raw: string };
+type CACell = { x: number; y: number };
+type CAPattern = { name: string; cat: string; rle?: string; cells?: CACell[]; rule?: string; desc?: string };
+
+function parseCARule(raw: string): CARule {
+  const s = (raw || 'B3/S23').toUpperCase().replace(/\s+/g, '');
+  let b = new Set<number>(), sv = new Set<number>();
+  const m = s.match(/^B([0-8]*)\/S([0-8]*)$/) || s.match(/^S([0-8]*)\/B([0-8]*)$/);
+  if (m) {
+    if (s.startsWith('B')) { for (const c of m[1]) b.add(+c); for (const c of m[2]) sv.add(+c); }
+    else { for (const c of m[2]) b.add(+c); for (const c of m[1]) sv.add(+c); }
+  } else { b = new Set([3]); sv = new Set([2, 3]); }
+  return { birth: b, survive: sv, raw: `B${[...b].sort().join('')}/S${[...sv].sort().join('')}` };
+}
+
+function parseRLE(rle: string): CACell[] {
+  const lines = rle.replace(/\r/g, '').split('\n').filter(l => !l.startsWith('#') && !l.startsWith('x'));
+  const body = lines.join('');
+  const cells: CACell[] = [];
+  let x = 0, y = 0, n = 0;
+  for (let i = 0; i < body.length; i++) {
+    const ch = body[i];
+    if (ch >= '0' && ch <= '9') { n = n * 10 + (+ch); continue; }
+    const count = n || 1; n = 0;
+    if (ch === 'b') { x += count; }
+    else if (ch === 'o') { for (let k = 0; k < count; k++) cells.push({ x: x++, y }); }
+    else if (ch === '$') { y += count; x = 0; }
+    else if (ch === '!') break;
+  }
+  return cells;
+}
+
+function caCellsToSet(cells: CACell[], ox = 0, oy = 0): Set<string> {
+  const s = new Set<string>();
+  for (const c of cells) s.add(`${c.x + ox},${c.y + oy}`);
+  return s;
+}
+function caSetToCells(s: Set<string>): CACell[] {
+  const out: CACell[] = [];
+  for (const k of s) { const [x, y] = k.split(',').map(Number); out.push({ x, y }); }
+  return out;
+}
+function caNormalize(cells: CACell[]): CACell[] {
+  if (!cells.length) return [];
+  let minX = Infinity, minY = Infinity;
+  for (const c of cells) { if (c.x < minX) minX = c.x; if (c.y < minY) minY = c.y; }
+  return cells.map(c => ({ x: c.x - minX, y: c.y - minY })).sort((a, b) => a.y - b.y || a.x - b.x);
+}
+
+function caStep(live: Set<string>, rule: CARule, mode: CAMode, w: number, h: number): Set<string> {
+  const counts = new Map<string, number>();
+  const add = (x: number, y: number) => {
+    let nx = x, ny = y;
+    if (mode === 'finite-torus') { nx = ((x % w) + w) % w; ny = ((y % h) + h) % h; }
+    else if (mode === 'finite-bounded') { if (x < 0 || x >= w || y < 0 || y >= h) return; }
+    const k = `${nx},${ny}`;
+    counts.set(k, (counts.get(k) || 0) + 1);
+  };
+  for (const key of live) {
+    const [x, y] = key.split(',').map(Number);
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      if (dx === 0 && dy === 0) continue;
+      add(x + dx, y + dy);
+    }
+  }
+  const next = new Set<string>();
+  for (const [k, n] of counts) {
+    const alive = live.has(k);
+    if (alive ? rule.survive.has(n) : rule.birth.has(n)) next.add(k);
+  }
+  // For finite modes, ensure we didn't include out-of-bounds (torus wraps in add, bounded filters in add)
+  return next;
+}
+
+const CA_PATTERNS: CAPattern[] = [
+  // Still lifes
+  { name: 'Block', cat: 'Still life', rle: '2o$2o!' },
+  { name: 'Beehive', cat: 'Still life', rle: 'b2o$o2bo$b2o!' },
+  { name: 'Loaf', cat: 'Still life', rle: 'b2o$o2bo$bobo$2bo!' },
+  { name: 'Boat', cat: 'Still life', rle: '2o$obo$bo!' },
+  { name: 'Tub', cat: 'Still life', rle: 'bo$obo$bo!' },
+  { name: 'Ship', cat: 'Still life', rle: '2o$obo$b2o!' },
+  { name: 'Pond', cat: 'Still life', rle: 'b2o$o2bo$o2bo$b2o!' },
+  // Oscillators
+  { name: 'Blinker', cat: 'Oscillator', rle: '3o!' },
+  { name: 'Toad', cat: 'Oscillator', rle: 'b3o$3o!' },
+  { name: 'Beacon', cat: 'Oscillator', rle: '2o$2o$2b2o$2b2o!' },
+  { name: 'Pulsar', cat: 'Oscillator', rle: '2b3o3b3o2b2$o4bobo4bo$o4bobo4bo$o4bobo4bo$2b3o3b3o2b2$2b3o3b3o2b$o4bobo4bo$o4bobo4bo$o4bobo4bo2$2b3o3b3o!' },
+  { name: 'Pentadecathlon', cat: 'Oscillator', rle: '2bo4bo2b$2ob4ob2o$2bo4bo!' },
+  { name: 'Clock', cat: 'Oscillator', rle: '2bo$obo$bobo$bo!' },
+  { name: 'Figure eight', cat: 'Oscillator', rle: '3o$3o$3o$3b3o$3b3o$3b3o!' },
+  // Spaceships
+  { name: 'Glider', cat: 'Spaceship', rle: 'bo$2bo$3o!' },
+  { name: 'LWSS', cat: 'Spaceship', rle: 'bo2bo$o$o3bo$4o!' },
+  { name: 'MWSS', cat: 'Spaceship', rle: '3bo$bo3bo$o$o4bo$5o!' },
+  { name: 'HWSS', cat: 'Spaceship', rle: '3b2o$bo4bo$o$o5bo$6o!' },
+  // Guns / generators
+  { name: 'Gosper glider gun', cat: 'Gun', rle: '24bo$22bobo$12b2o6b2o12b2o$11bo3bo4b2o12b2o$2o8bo5bo3b2o$2o8bo3bob2o4bobo$10bo5bo7bo$11bo3bo$12b2o!' },
+  { name: 'Simkin glider gun', cat: 'Gun', rle: '2o5b2o$2o5b2o2$4b2o$4b2o5$22b2ob2o$21bo5bo$21bo6bo2b2o$21b3o3bo3b2o$26bo!' },
+  // Methuselahs
+  { name: 'R-pentomino', cat: 'Methuselah', rle: 'b2o$2o$bo!' },
+  { name: 'Diehard', cat: 'Methuselah', rle: '6bo$2o$bo3b3o!' },
+  { name: 'Acorn', cat: 'Methuselah', rle: 'bo$3bo$2o2b3o!' },
+  { name: 'Thunderbird', cat: 'Methuselah', rle: '3o2$bo$bo$bo!' },
+  // Wicks / agars / misc
+  { name: 'Ants', cat: 'Wick', rle: '2o3b2o3b2o3b2o3b2o$2b2o3b2o3b2o3b2o3b2o$2b2o3b2o3b2o3b2o3b2o$2o3b2o3b2o3b2o3b2o!' },
+  { name: 'Glider duplicator', cat: 'Constructor', rle: '2b2o$2b2o2$24b2o$23bo2bo$24b2o$20b2o$19bobo$12b2o7bo$12b2o6b2o2$13bo$12bobo$11bo3bo$11bo2bobo$9b2o3bo2bo$9b2o4b2o2$7b2o$6bobo$6bo$5b2o!' },
+  // Metacell-ish / large constructions (compact representatives)
+  { name: 'OTCA metapixel (small seed)', cat: 'Metacell', desc: 'Спрощене метаклітинне ядро (демо). Повний OTCA metapixel дуже великий; використовуйте RLE import.', rle: '5b3o5b$4bo3bo4b$3bo5bo3b$3bo5bo3b$3bo5bo3b$4bo3bo4b$5b3o5b2$5b3o5b$4bo3bo4b$3bo5bo3b$3bo5bo3b$3bo5bo3b$4bo3bo4b$5b3o5b!' },
+  { name: 'Bricks (p2 agar)', cat: 'Agar', rle: '2b4o2b$o4bo$o4bo$2b4o!' },
+  // Rule examples
+  { name: 'HighLife replicator', cat: 'Other rule', rule: 'B36/S23', rle: '2b3o$bo2bo$o3bo$o2bo$3o!' },
+  { name: 'Seeds explosion', cat: 'Other rule', rule: 'B2/S', rle: '2o!' },
+  { name: 'Day & Night spaceship', cat: 'Other rule', rule: 'B3678/S34678', rle: '3o$bo2b3o$bo3bobo$2bo3bo!' },
+  { name: 'Life without Death maze', cat: 'Other rule', rule: 'B3/S012345678', rle: 'b3o$bo2bo$o3bo$bo2bo$b3o!' },
+  // More still lifes / oscillators
+  { name: 'Bee-hat', cat: 'Still life', rle: 'b2o$o2bo$b2ob2o$3bobo$3bobo$4bo!' },
+  { name: 'Eater 1', cat: 'Still life', rle: '2o$obo$2bo$2b2o!' },
+  { name: 'Kok\'s galaxy', cat: 'Oscillator', rle: '2obobob2o$o2bobo2bo$o5bo2bo$6b2o2$2b2o$bo5bo$o2bo2bo$o2bobo2bo$2obobob2o!' },
+  { name: 'Queen bee shuttle', cat: 'Oscillator', rle: '9bo$7bobo$6bobo$2o3bo2bo11b2o$2o4bobo11b2o$7bobo$9bo!' },
+  { name: 'Twin bees shuttle', cat: 'Oscillator', rle: '17bo$2o15bobo7b2o$2o17bo7b2o$17b3o4$17b3o$2o17bo$2o15bobo$17bo!' },
+  { name: 'Unix', cat: 'Oscillator', rle: 'b2o$2bo$bobo$2bobo$3b2o$6bo$5bobo$5bo!' },
+  // More spaceships
+  { name: 'Glider (SE)', cat: 'Spaceship', rle: '3o$2bo$bo!' },
+  { name: 'Loafer', cat: 'Spaceship', rle: 'b2o2bob2o$o2bo2b2o$bobo$2bo$8bo$6b3o$5bo$6bo$7b2o!' },
+  { name: 'Copperhead', cat: 'Spaceship', rle: 'b2o2b2o$3b2o$3b2o$obo2bobo$o6bo2$o6bo$b2o2b2o$2b4o2$3b2o$3b2o!' },
+  // Puffers / rakes / breeders
+  { name: 'Puffer 1 (engine)', cat: 'Puffer', rle: 'b3o11b3o$o2bo10bo2bo$3bo13bo$3bo13bo$2bo15bo!' },
+  { name: 'Backrake 1 (small)', cat: 'Rake', rle: '5bo10bo$4b3o8b3o$3b2obo7bob2o$2b3o11b3o$b2o15b2o$2o17b2o!' },
+  { name: 'Gosper glider gun (compact ref)', cat: 'Gun', rle: '24bo$22bobo$12b2o6b2o12b2o$11bo3bo4b2o12b2o$2o8bo5bo3b2o$2o8bo3bob2o4bobo$10bo5bo7bo$11bo3bo$12b2o!' },
+  // Large / metacell / builder examples
+  { name: 'Breeder 1 (core)', cat: 'Breeder', desc: 'Компактне ядро; повні breeder-конструкції великі — імпортуйте RLE для повної версії.', rle: '9bo$8bobo$7bo3bo$7bo3bo$7bo3bo$8bobo$9bo2$2o$2o!' },
+  { name: 'Metacell (OTCA-like seed)', cat: 'Metacell', desc: 'Демо-ядро метаклітини. Для справжніх OTCA metapixels використовуйте RLE import з великих бібліотек.', rle: '11b2o11b$10bo2bo10b$9bo4bo9b$9bo4bo9b$9bo4bo9b$10bo2bo10b$11b2o11b2$11b2o11b$10bo2bo10b$9bo4bo9b$9bo4bo9b$9bo4bo9b$10bo2bo10b$11b2o11b!' },
+  { name: '2-engine Cordership (seed)', cat: 'Spaceship', desc: 'Спрощене seed-представлення; повні corderships великі.', rle: '3b2o$2b4o$2b2ob2o$4b2o!' },
+];
+
 async function callApi(action: string, args: Record<string, unknown>) {
   const res = await fetch("actions", { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action, args }) });
   if (!res.ok) throw new Error(`API ${action}: HTTP ${res.status}`);
@@ -957,6 +1095,25 @@ export default function App() {
   const [audioEnabled, setAudioEnabled] = useState(false);
   const [audioVolume, setAudioVolume] = useState(0.15);
   const [audioStatus, setAudioStatus] = useState('Аудіо вимкнено (потрібен жест користувача для старту).');
+  // CA / Game of Life lab (separate from particle physics)
+  const [caCells, setCaCells] = useState<Set<string>>(() => caCellsToSet(parseRLE('bo$2bo$3o!'), 2, 2));
+  const [caRuleText, setCaRuleText] = useState('B3/S23');
+  const [caMode, setCaMode] = useState<CAMode>('finite-torus');
+  const [caW, setCaW] = useState(64);
+  const [caH, setCaH] = useState(64);
+  const [caRunning, setCaRunning] = useState(false);
+  const [caGen, setCaGen] = useState(0);
+  const [caSpeed, setCaSpeed] = useState(8);
+  const [caPatternName, setCaPatternName] = useState('Glider');
+  const [caRleInput, setCaRleInput] = useState('bo$2bo$3o!');
+  const [caStatus, setCaStatus] = useState('CA lab: окремо від фізики частинок.');
+  const [caDraw, setCaDraw] = useState(true);
+  const caCanvasRef = useRef<HTMLCanvasElement>(null);
+  const caWrapRef = useRef<HTMLDivElement>(null);
+  const caLastStepRef = useRef(0);
+  const caCellsRef = useRef<Set<string>>(new Set());
+  caCellsRef.current = caCells;
+  const caViewRef = useRef({ minX: 0, minY: 0, cell: 8, ox: 0, oy: 0, gw: 1, gh: 1 });
   const [tourOpen, setTourOpen] = useState(false);
   const [tourStep, setTourStep] = useState(0);
   const TOUR_STEPS = [
@@ -2022,6 +2179,154 @@ export default function App() {
   }, [audioEnabled, audioVolume]);
   useEffect(() => () => { try { audioNodesRef.current?.osc1?.stop(); } catch {} try { audioNodesRef.current?.osc2?.stop(); } catch {} try { audioCtxRef.current?.close(); } catch {} }, []);
 
+  // ---------- CA / Life lab ----------
+  const caRule = useMemo(() => parseCARule(caRuleText), [caRuleText]);
+  const caStepOnce = useCallback(() => {
+    setCaCells(prev => {
+      const next = caStep(prev, caRule, caMode, caW, caH);
+      return next;
+    });
+    setCaGen(g => g + 1);
+  }, [caRule, caMode, caW, caH]);
+  const caClear = useCallback(() => { setCaCells(new Set()); setCaGen(0); setCaStatus('CA: поле очищено.'); }, []);
+  const caRandomize = useCallback(() => {
+    const w = Math.max(1, Math.min(500, caW)), h = Math.max(1, Math.min(500, caH));
+    const s = new Set<string>();
+    const rnd = mulberry32((Date.now() >>> 0) ^ 0xCA11);
+    const total = w * h;
+    const density = total > 20000 ? 0.15 : 0.25;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (rnd() < density) s.add(`${x},${y}`);
+    setCaCells(s); setCaGen(0); setCaStatus(`CA: випадкове заповнення ${w}×${h}, density≈${density}.`);
+  }, [caW, caH]);
+  const caLoadPattern = useCallback((p: CAPattern) => {
+    const cells = p.cells ? p.cells : parseRLE(p.rle || '');
+    const norm = caNormalize(cells);
+    if (p.rule) setCaRuleText(p.rule);
+    setCaPatternName(p.name);
+    setCaRleInput(p.rle || '');
+    // place centered in finite grid, or at origin in infinite
+    let ox = 0, oy = 0;
+    if (caMode !== 'infinite') { ox = Math.max(0, Math.floor((caW - (Math.max(0, ...norm.map(c => c.x)) + 1)) / 2)); oy = Math.max(0, Math.floor((caH - (Math.max(0, ...norm.map(c => c.y)) + 1)) / 2)); }
+    setCaCells(caCellsToSet(norm, ox, oy));
+    setCaGen(0);
+    setCaStatus(`CA: завантажено патерн "${p.name}"${p.rule ? ` · rule ${p.rule}` : ''}.`);
+  }, [caMode, caW, caH]);
+  const caApplyRLE = useCallback(() => {
+    try {
+      const cells = caNormalize(parseRLE(caRleInput));
+      let ox = 0, oy = 0;
+      if (caMode !== 'infinite') { ox = Math.max(0, Math.floor((caW - (Math.max(0, ...cells.map(c => c.x)) + 1)) / 2)); oy = Math.max(0, Math.floor((caH - (Math.max(0, ...cells.map(c => c.y)) + 1)) / 2)); }
+      setCaCells(caCellsToSet(cells, ox, oy)); setCaGen(0);
+      setCaStatus(`CA: RLE застосовано (${cells.length} клітинок).`);
+    } catch (e) { setCaStatus(`CA: помилка RLE: ${e instanceof Error ? e.message : String(e)}`); }
+  }, [caRleInput, caMode, caW, caH]);
+  const caExportRLE = useCallback(() => {
+    const cells = caNormalize(caSetToCells(caCellsRef.current));
+    if (!cells.length) { setCaStatus('CA: немає живих клітинок для експорту.'); return; }
+    const maxX = Math.max(...cells.map(c => c.x));
+    const maxY = Math.max(...cells.map(c => c.y));
+    const grid = Array.from({ length: maxY + 1 }, () => Array(maxX + 1).fill('b'));
+    for (const c of cells) if (c.y >= 0 && c.x >= 0) grid[c.y][c.x] = 'o';
+    let rle = `x = ${maxX + 1}, y = ${maxY + 1}, rule = ${caRule.raw}\n`;
+    for (let y = 0; y < grid.length; y++) {
+      let line = '', run = 1;
+      for (let x = 1; x <= grid[y].length; x++) {
+        const prev = grid[y][x - 1], cur = x < grid[y].length ? grid[y][x] : null;
+        if (cur === prev) run++; else { line += (run > 1 ? String(run) : '') + prev; run = 1; }
+      }
+      line = line.replace(/b+$/, '');
+      rle += line + (y === grid.length - 1 ? '!' : '$');
+    }
+    setCaRleInput(rle);
+    navigator.clipboard?.writeText(rle).catch(() => {});
+    setCaStatus(`CA: RLE експортовано (${cells.length} клітинок).`);
+  }, [caRule]);
+  const caToggleAtEvent = useCallback((ev: React.PointerEvent<HTMLCanvasElement>) => {
+    const cv = caCanvasRef.current; if (!cv) return;
+    const rect = cv.getBoundingClientRect();
+    const dpr = cv.width / Math.max(1, rect.width);
+    const px = (ev.clientX - rect.left) * dpr;
+    const py = (ev.clientY - rect.top) * dpr;
+    const v = caViewRef.current;
+    const gx = Math.floor((px - v.ox) / v.cell) + v.minX;
+    const gy = Math.floor((py - v.oy) / v.cell) + v.minY;
+    if (caMode !== 'infinite') {
+      if (gx < 0 || gx >= caW || gy < 0 || gy >= caH) return;
+    }
+    const k = `${gx},${gy}`;
+    setCaCells(prev => {
+      const next = new Set(prev);
+      if (next.has(k)) next.delete(k); else next.add(k);
+      return next;
+    });
+    setCaStatus(`CA: toggle (${gx}, ${gy}).`);
+  }, [caMode, caW, caH]);
+
+  useEffect(() => {
+    if (!caRunning) return;
+    let raf = 0; let last = performance.now();
+    const tick = (now: number) => {
+      raf = requestAnimationFrame(tick);
+      const interval = 1000 / Math.max(1, Math.min(60, caSpeed));
+      if (now - last < interval) return;
+      last = now;
+      caStepOnce();
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [caRunning, caSpeed, caStepOnce]);
+
+  useEffect(() => {
+    if (activeTab !== 'CA') return;
+    const cv = caCanvasRef.current; const wrap = caWrapRef.current;
+    if (!cv || !wrap) return;
+    const ctx = cv.getContext('2d'); if (!ctx) return;
+    const draw = () => {
+      const wpx = Math.max(10, Math.floor(wrap.clientWidth));
+      const hpx = Math.max(10, Math.floor(wrap.clientHeight));
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      if (cv.width !== wpx * dpr || cv.height !== hpx * dpr) { cv.width = wpx * dpr; cv.height = hpx * dpr; }
+      ctx.fillStyle = '#0b0f14'; ctx.fillRect(0, 0, cv.width, cv.height);
+      const cells = caCellsRef.current;
+      const mode = caMode;
+      let minX = 0, minY = 0, maxX = caW - 1, maxY = caH - 1;
+      if (mode === 'infinite') {
+        if (cells.size) {
+          minX = Infinity; minY = Infinity; maxX = -Infinity; maxY = -Infinity;
+          for (const k of cells) { const [x, y] = k.split(',').map(Number); if (x < minX) minX = x; if (y < minY) minY = y; if (x > maxX) maxX = x; if (y > maxY) maxY = y; }
+          const pad = 10;
+          minX -= pad; minY -= pad; maxX += pad; maxY += pad;
+        } else { minX = -32; minY = -32; maxX = 32; maxY = 32; }
+      }
+      const gw = Math.max(1, maxX - minX + 1);
+      const gh = Math.max(1, maxY - minY + 1);
+      const cell = Math.max(1, Math.floor(Math.min(cv.width / gw, cv.height / gh)));
+      const ox = Math.floor((cv.width - gw * cell) / 2);
+      const oy = Math.floor((cv.height - gh * cell) / 2);
+      caViewRef.current = { minX, minY, cell, ox, oy, gw, gh };
+      // grid
+      ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+      if (cell >= 4) {
+        for (let x = 0; x <= gw; x++) { ctx.beginPath(); ctx.moveTo(ox + x * cell, oy); ctx.lineTo(ox + x * cell, oy + gh * cell); ctx.stroke(); }
+        for (let y = 0; y <= gh; y++) { ctx.beginPath(); ctx.moveTo(ox, oy + y * cell); ctx.lineTo(ox + gw * cell, oy + y * cell); ctx.stroke(); }
+      }
+      ctx.fillStyle = '#7cf0c2';
+      for (const k of cells) {
+        const [x, y] = k.split(',').map(Number);
+        if (mode !== 'infinite') {
+          if (x < 0 || x >= caW || y < 0 || y >= caH) continue;
+        }
+        const dx = x - minX, dy = y - minY;
+        if (dx < 0 || dy < 0 || dx >= gw || dy >= gh) continue;
+        ctx.fillRect(ox + dx * cell + 1, oy + dy * cell + 1, Math.max(1, cell - 1), Math.max(1, cell - 1));
+      }
+    };
+    draw();
+    const ro = new ResizeObserver(draw);
+    ro.observe(wrap);
+    return () => ro.disconnect();
+  }, [activeTab, caCells, caMode, caW, caH]);
+
   const applySettings = () => { const chk = validateParticleState(); setSettingsStatus(chk.ok ? `Налаштування застосовано · N=${eng().count} · R=${eng().radius.toFixed(1)} · ${eng().boundary} · seed=${eng().pSeed} · ENGINE ${ENGINE_VERSION}` : `Налаштування не застосовано: ${chk.violations.join('; ')}`); setUiTick(t => t + 1); };
   const resetToDefaults = () => { const E2 = eng(); E2.radius = 42; E2.maxSpeed = 3.2; E2.damping = 0.92; E2.simSpeed = 1; E2.boundary = 'TORUS'; E2.mode = 'SUBIT_CONTEXTUAL'; E2.weights = { wWho: 0.8, wWhere: 0.6, wWhen: 0.4, wCross: 0.3 }; E2.colorVariant = 0; E2.grid = null; regenerate(240, 12345, 777); setRecursiveDepth(4); setPatternDisplayThreshold(3); setExportFormat('JSON'); setExportPrefix('subit-settings'); setPresetGen({ ...DEFAULT_PRESET_GEN }); setFractalMode('off'); setFractalOpacity(0.35); setAudioVolume(0.15); setSettingsStatus(`Скинуто до типових: N=240 · seed=12345 · R=42 · TORUS · ENGINE ${ENGINE_VERSION}`); };
   const renderSettingsPanel = () => (<div className="settings-grid">
@@ -2324,6 +2629,77 @@ export default function App() {
                 {presetResults[id] && <div className="small" style={{ marginTop: 8, overflowWrap: 'anywhere', color: 'var(--text)' }}><b>Результат перевірки:</b> {presetResults[id]}</div>}
               </div>); })}
             </div>
+          </>)}
+          {activeTab === 'CA' && (<>
+            <div style={{ border: '2px solid var(--accent)', borderRadius: 12, padding: 12, background: 'var(--surface-2)' }}>
+              <h2 style={{ fontSize: 20, fontWeight: 850, lineHeight: 1.2, margin: 0, overflowWrap: 'anywhere' }}>CA / Game of Life Lab</h2>
+              <p className="small" style={{ margin: '8px 0 0', overflowWrap: 'anywhere' }}>Окремий режим клітинних автоматів (не частинковий рушій). Приклади натхнення: <code>copy.sh/life</code>, <code>rulehunt.org</code>. Це експериментальний інструмент (presentation/analysis), фізику SUBIT-PARTICLE не змінює.</p>
+              <div className="small" style={{ marginTop: 6 }}>{caStatus}</div>
+            </div>
+            <div className="settings-grid" style={{ marginTop: 10 }}>
+              <div>
+                <div className="lbl">Режим поля</div>
+                <select value={caMode} onChange={e => setCaMode(e.target.value as CAMode)} aria-label="Режим CA">
+                  <option value="finite-torus">finite-torus (тор, склеєні краї)</option>
+                  <option value="finite-bounded">finite-bounded (краї блокують)</option>
+                  <option value="infinite">infinite (нескінченна площина, sparse)</option>
+                </select>
+                <div className="lbl">Розмір (для finite)</div>
+                <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                  <label className="small">W <input type="number" min={1} max={2000} value={caW} onChange={e => setCaW(Math.max(1, Math.min(2000, Number(e.target.value) || 1)))} style={{ width: 80 }} /></label>
+                  <label className="small">H <input type="number" min={1} max={2000} value={caH} onChange={e => setCaH(Math.max(1, Math.min(2000, Number(e.target.value) || 1)))} style={{ width: 80 }} /></label>
+                </div>
+                <div className="small">“Infinity×∞”: оберіть <b>infinite</b>. Для великих finite користуйтесь розумними W×H.</div>
+                <div className="lbl">Правило (B/S)</div>
+                <input type="text" value={caRuleText} onChange={e => setCaRuleText(e.target.value)} aria-label="Правило CA" placeholder="B3/S23" />
+                <div className="small">Приклади: B3/S23 (Life), B36/S23 (HighLife), B2/S (Seeds), B3678/S34678 (Day&Night).</div>
+              </div>
+              <div>
+                <div className="lbl">Керування</div>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  <button className={caRunning ? 'btn btn-primary' : 'btn'} onClick={() => setCaRunning(r => !r)}>{caRunning ? '⏸ Пауза' : '▶ Запуск'}</button>
+                  <button className="btn" onClick={() => { setCaRunning(false); caStepOnce(); }}>+1 крок</button>
+                  <button className="btn" onClick={caClear}>Очистити</button>
+                  <button className="btn" onClick={caRandomize}>Random</button>
+                </div>
+                <div className="kv" style={{ marginTop: 8 }}><span>Покоління</span><b>{caGen}</b></div>
+                <div className="kv"><span>Живих клітинок</span><b>{caCells.size}</b></div>
+                <label className="small">Швидкість (кроків/с) <b>{caSpeed}</b></label>
+                <input type="range" min={1} max={30} step={1} value={caSpeed} onChange={e => setCaSpeed(Number(e.target.value))} aria-label="Швидкість CA" />
+                <div style={{ marginTop: 8 }}>
+                  <button className="btn" onClick={caExportRLE}>Експорт RLE + копіювати</button>
+                </div>
+              </div>
+            </div>
+            <div className="lbl">Візуалізація (CA canvas)</div>
+            <div ref={caWrapRef} style={{ position: 'relative', height: 360, borderRadius: 12, border: '1px solid var(--line)', overflow: 'hidden', background: '#0b0f14' }}>
+              <canvas ref={caCanvasRef} onPointerDown={caToggleAtEvent} style={{ width: '100%', height: '100%', display: 'block', cursor: 'crosshair', touchAction: 'none' }} aria-label="CA grid canvas" />
+            </div>
+            <div className="small">Порада: для infinite режиму панорамування/zoom поки не реалізовано — патерни розміщуються від початку/по центру для finite.</div>
+            <div className="lbl">Готові патерни</div>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
+              {['Still life', 'Oscillator', 'Spaceship', 'Gun', 'Methuselah', 'Constructor', 'Wick', 'Agar', 'Other rule', 'Metacell'].map(cat => (
+                <span key={cat} className="badge" style={{ fontSize: 10 }}>{cat}</span>
+              ))}
+            </div>
+            <div style={{ maxHeight: 220, overflowY: 'auto', border: '1px solid var(--line)', borderRadius: 10, padding: 8 }}>
+              {CA_PATTERNS.map(p => (
+                <div key={p.name} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '4px 0', borderBottom: '1px solid var(--line)' }}>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 12, fontWeight: 700, overflowWrap: 'anywhere' }}>{p.name}</div>
+                    <div className="small">{p.cat}{p.rule ? ` · rule ${p.rule}` : ''}{p.desc ? ` · ${p.desc}` : ''}</div>
+                  </div>
+                  <button className="btn" style={{ flexShrink: 0 }} onClick={() => caLoadPattern(p)}>Завантажити</button>
+                </div>
+              ))}
+            </div>
+            <div className="lbl">RLE / Конструктор (простий)</div>
+            <textarea value={caRleInput} onChange={e => setCaRleInput(e.target.value)} rows={5} style={{ width: '100%', fontFamily: 'monospace', fontSize: 12 }} aria-label="RLE input" />
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
+              <button className="btn btn-primary" onClick={caApplyRLE}>Застосувати RLE</button>
+              <button className="btn" onClick={() => { navigator.clipboard?.readText().then(t => { setCaRleInput(t); setCaStatus('CA: RLE вставлено з буфера.'); }).catch(() => setCaStatus('CA: не вдалося прочитати буфер.')); }}>Вставити RLE з буфера</button>
+            </div>
+            <div className="small" style={{ marginTop: 6 }}>Конструктор: клікайте по canvas, щоб перемикати клітинки (alive/dead). Також можна завантажувати готові патерни або вставляти/редагувати RLE. Вибраний патерн: <b>{caPatternName}</b>.</div>
           </>)}
           {activeTab === 'SETTINGS' && (<>
             <div style={{ border: '2px solid var(--accent-2)', borderRadius: 12, padding: 12, background: 'var(--surface-2)' }}>
