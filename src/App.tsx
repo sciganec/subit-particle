@@ -1071,6 +1071,13 @@ const CA_PATTERNS: CAPattern[] = [
   { name: '2-engine Cordership (seed)', cat: 'Spaceship', desc: 'Спрощене seed-представлення; повні corderships великі.', rle: '3b2o$2b4o$2b2ob2o$4b2o!' },
 ];
 
+type CAChallenge = { id: string; name: string; text: string; rule: string; mode: CAMode; w: number; h: number; pattern: string; targetGen: number; kind: 'survive-pop' | 'extinct-by'; minPop?: number; };
+const CA_CHALLENGES: CAChallenge[] = [
+  { id: 'glider-40', name: 'Glider survival', text: 'Запусти Glider у торі 30x30 і збережи популяцію >= 5 до покоління 40.', rule: 'B3/S23', mode: 'finite-torus', w: 30, h: 30, pattern: 'Glider', targetGen: 40, kind: 'survive-pop', minPop: 5 },
+  { id: 'acorn-80', name: 'Acorn bloom', text: 'Acorn у bounded 80x80: досягни популяцію >= 30 до покоління 80.', rule: 'B3/S23', mode: 'finite-bounded', w: 80, h: 80, pattern: 'Acorn', targetGen: 80, kind: 'survive-pop', minPop: 30 },
+  { id: 'diehard-140', name: 'Diehard fadeout', text: 'Diehard у bounded 60x60: очікуй вимирання (pop==0) не пізніше покоління 140.', rule: 'B3/S23', mode: 'finite-bounded', w: 60, h: 60, pattern: 'Diehard', targetGen: 140, kind: 'extinct-by' },
+];
+
 async function callApi(action: string, args: Record<string, unknown>) {
   const res = await fetch("actions", { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action, args }) });
   if (!res.ok) throw new Error(`API ${action}: HTTP ${res.status}`);
@@ -1213,9 +1220,13 @@ export default function App() {
   const [caPatternFilter, setCaPatternFilter] = useState('');
   const [caRandomDensity, setCaRandomDensity] = useState(0.25);
   const [caCursor, setCaCursor] = useState<{ x: number; y: number } | null>(null);
-  const [caStats, setCaStats] = useState({ births: 0, deaths: 0, pop: 0, minX: 0, maxX: 0, minY: 0, maxY: 0 });
+  const [caStats, setCaStats] = useState({ births: 0, deaths: 0, pop: 0, minX: 0, maxX: 0, minY: 0, maxY: 0, cx: 0, cy: 0, density: 0 });
+  const [caPopHistory, setCaPopHistory] = useState<number[]>([]);
+  const [caStability, setCaStability] = useState('n/a');
+  const [caChallenge, setCaChallenge] = useState<{ id: string; name: string; text: string; status: string; targetGen: number; kind: CAChallenge['kind']; minPop?: number } | null>(null);
   const caUndoRef = useRef<{ cells: Set<string>; gen: number }[]>([]);
   const caRedoRef = useRef<{ cells: Set<string>; gen: number }[]>([]);
+  const caHashRef = useRef<string[]>([]);
   const caPanDragRef = useRef<{ x: number; y: number; camX: number; camY: number } | null>(null);
   const [tourOpen, setTourOpen] = useState(false);
   const [tourStep, setTourStep] = useState(0);
@@ -2418,9 +2429,41 @@ export default function App() {
     for (const k of next) if (!prev.has(k)) births++;
     for (const k of prev) if (!next.has(k)) deaths++;
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-    for (const k of next) { const [x, y] = k.split(',').map(Number); if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y; }
+    let sx = 0, sy = 0;
+    for (const k of next) { const [x, y] = k.split(',').map(Number); if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y; sx += x; sy += y; }
     if (!next.size) { minX = 0; minY = 0; maxX = 0; maxY = 0; }
-    setCaStats({ births, deaths, pop: next.size, minX, maxX, minY, maxY });
+    const pop = next.size;
+    const area = pop ? (Math.max(1, (maxX - minX + 1)) * Math.max(1, (maxY - minY + 1))) : 1;
+    const cx = pop ? sx / pop : 0;
+    const cy = pop ? sy / pop : 0;
+    const density = pop / area;
+    setCaStats({ births, deaths, pop, minX, maxX, minY, maxY, cx, cy, density });
+    setCaPopHistory(h => {
+      const nh = h.length > 240 ? h.slice(h.length - 240) : h.slice();
+      nh.push(pop);
+      return nh;
+    });
+    // lightweight stability hint
+    const sig = `${pop}|${births}|${deaths}|${minX},${minY},${maxX},${maxY}`;
+    const hr = caHashRef.current;
+    hr.push(sig);
+    if (hr.length > 60) hr.shift();
+    let hint = 'evolving';
+    if (pop === 0) hint = 'extinct';
+    else if (births === 0 && deaths === 0) hint = 'stable (still life)';
+    else {
+      const last = hr.slice(-20);
+      const freq = new Map<string, number>();
+      for (const s of last) freq.set(s, (freq.get(s) || 0) + 1);
+      const maxFreq = Math.max(...freq.values());
+      if (maxFreq >= 3) hint = 'possible oscillator/loop';
+      else if (last.length >= 8) {
+        const pops = last.map(s => Number(s.split('|')[0]));
+        const drift = Math.abs(pops[pops.length - 1] - pops[0]);
+        hint = drift > Math.max(10, pops[0] * 0.3) ? 'growing/chaotic' : 'evolving';
+      }
+    }
+    setCaStability(hint);
   }, []);
   const caSetCellsTracked = useCallback((updater: (prev: Set<string>) => Set<string>, resetGen?: number) => {
     setCaCells(prev => {
@@ -2474,7 +2517,7 @@ export default function App() {
     setCaGen(g => g + steps);
     setCaStatus(`CA: виконано ${steps} крок(ів).`);
   }, [caRule, caMode, caW, caH, caPushUndo, caGen, caComputeStats]);
-  const caClear = useCallback(() => { caPushUndo(caCellsRef.current, caGen); setCaCells(new Set()); setCaGen(0); setCaStats({ births: 0, deaths: caCellsRef.current.size, pop: 0, minX: 0, maxX: 0, minY: 0, maxY: 0 }); setCaStatus('CA: поле очищено.'); }, [caPushUndo, caGen]);
+  const caClear = useCallback(() => { caPushUndo(caCellsRef.current, caGen); setCaCells(new Set()); setCaGen(0); setCaStats({ births: 0, deaths: caCellsRef.current.size, pop: 0, minX: 0, maxX: 0, minY: 0, maxY: 0, cx: 0, cy: 0, density: 0 }); setCaPopHistory([]); setCaStability('extinct'); caHashRef.current = []; setCaChallenge(null); setCaStatus('CA: поле очищено.'); }, [caPushUndo, caGen]);
   const caRandomize = useCallback(() => {
     caPushUndo(caCellsRef.current, caGen);
     const w = caMode === 'infinite' ? Math.max(1, Math.min(500, caW || 64)) : Math.max(1, Math.min(2000, caW));
@@ -2486,7 +2529,8 @@ export default function App() {
     const oy = caMode === 'infinite' ? -Math.floor(h / 2) : 0;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (rnd() < density) s.add(`${x + ox},${y + oy}`);
     caComputeStats(caCellsRef.current, s);
-    setCaCells(s); setCaGen(0); setCaStatus(`CA: випадкове заповнення ${w}×${h}, density=${density.toFixed(2)}${caMode === 'infinite' ? ' (центровано навколо 0,0)' : ''}.`);
+    setCaCells(s); setCaGen(0); setCaPopHistory([]); caHashRef.current = []; setCaStability('evolving'); setCaChallenge(null);
+    setCaStatus(`CA: випадкове заповнення ${w}×${h}, density=${density.toFixed(2)}${caMode === 'infinite' ? ' (центровано навколо 0,0)' : ''}.`);
   }, [caW, caH, caMode, caRandomDensity, caPushUndo, caGen, caComputeStats]);
   const caLoadPattern = useCallback((p: CAPattern) => {
     caPushUndo(caCellsRef.current, caGen);
@@ -2500,7 +2544,7 @@ export default function App() {
     if (caMode !== 'infinite') { ox = Math.max(0, Math.floor((caW - (Math.max(0, ...norm.map(c => c.x)) + 1)) / 2)); oy = Math.max(0, Math.floor((caH - (Math.max(0, ...norm.map(c => c.y)) + 1)) / 2)); }
     const placed = caCellsToSet(norm, ox, oy);
     caComputeStats(caCellsRef.current, placed);
-    setCaCells(placed); setCaGen(0);
+    setCaCells(placed); setCaGen(0); setCaPopHistory([placed.size]); caHashRef.current = []; setCaStability('loaded'); setCaChallenge(null);
     // fit view to placed pattern
     if (caMode === 'infinite') {
       if (norm.length) {
@@ -2513,6 +2557,52 @@ export default function App() {
     }
     setCaStatus(`CA: завантажено патерн "${p.name}"${p.rule ? ` · rule ${p.rule}` : ''}.`);
   }, [caMode, caW, caH, caPushUndo, caGen, caComputeStats]);
+
+  const caStartChallenge = useCallback((ch: CAChallenge) => {
+    const p = CA_PATTERNS.find(pp => pp.name === ch.pattern);
+    if (!p) { setCaStatus(`CA: challenge pattern "${ch.pattern}" ?? ????????.`); return; }
+    setCaRunning(false);
+    setCaMode(ch.mode);
+    setCaW(ch.w); setCaH(ch.h);
+    setCaRuleText(ch.rule);
+    const cells = caNormalize(p.cells ? p.cells : parseRLE(p.rle || ''));
+    let ox = 0, oy = 0;
+    if (ch.mode !== 'infinite') { ox = Math.max(0, Math.floor((ch.w - (Math.max(0, ...cells.map(c => c.x), 0) + 1)) / 2)); oy = Math.max(0, Math.floor((ch.h - (Math.max(0, ...cells.map(c => c.y), 0) + 1)) / 2)); }
+    const placed = caCellsToSet(cells, ox, oy);
+    caPushUndo(caCellsRef.current, caGen);
+    setCaCells(placed);
+    setCaGen(0);
+    setCaPatternName(p.name);
+    setCaRleInput(p.rle || '');
+    caComputeStats(caCellsRef.current, placed);
+    setCaPopHistory([placed.size]);
+    caHashRef.current = [];
+    setCaStability('loaded');
+    setCaChallenge({ id: ch.id, name: ch.name, text: ch.text, status: 'running', targetGen: ch.targetGen, kind: ch.kind, minPop: ch.minPop });
+    setCaCam({ x: ch.w / 2, y: ch.h / 2 });
+    setCaZoom(Math.max(2, Math.min(16, Math.floor(520 / Math.max(ch.w, ch.h)))));
+    setCaStatus(`CA challenge: ${ch.name} (target gen ${ch.targetGen}).`);
+  }, [caPushUndo, caGen, caComputeStats]);
+
+  useEffect(() => {
+    if (!caChallenge) return;
+    if (caChallenge.status !== 'running') return;
+    const pop = caStats.pop;
+    const gen = caGen;
+    let nextStatus: string | null = null;
+    if (caChallenge.kind === 'survive-pop') {
+      if (pop === 0) nextStatus = 'failed (extinct)';
+      else if (gen >= caChallenge.targetGen) nextStatus = pop >= (caChallenge.minPop ?? 1) ? 'success' : `failed (pop ${pop})`;
+    } else if (caChallenge.kind === 'extinct-by') {
+      if (pop === 0) nextStatus = `success (extinct at gen ${gen})`;
+      else if (gen >= caChallenge.targetGen) nextStatus = `failed (still alive, pop ${pop})`;
+    }
+    if (nextStatus && nextStatus !== caChallenge.status) {
+      setCaChallenge(c => c ? { ...c, status: nextStatus! } : c);
+      if (nextStatus.startsWith('success') || nextStatus.startsWith('failed')) setCaRunning(false);
+    }
+  }, [caChallenge, caStats.pop, caGen]);
+
   const caApplyRLE = useCallback(() => {
     try {
       caPushUndo(caCellsRef.current, caGen);
@@ -2521,7 +2611,7 @@ export default function App() {
       if (caMode !== 'infinite') { ox = Math.max(0, Math.floor((caW - (Math.max(0, ...cells.map(c => c.x)) + 1)) / 2)); oy = Math.max(0, Math.floor((caH - (Math.max(0, ...cells.map(c => c.y)) + 1)) / 2)); }
       const placed = caCellsToSet(cells, ox, oy);
       caComputeStats(caCellsRef.current, placed);
-      setCaCells(placed); setCaGen(0);
+      setCaCells(placed); setCaGen(0); setCaPopHistory([placed.size]); caHashRef.current = []; setCaStability('loaded'); setCaChallenge(null);
       if (caMode === 'infinite' && cells.length) {
         const minX = Math.min(...cells.map(c => c.x + ox)); const maxX = Math.max(...cells.map(c => c.x + ox));
         const minY = Math.min(...cells.map(c => c.y + oy)); const maxY = Math.max(...cells.map(c => c.y + oy));
@@ -3110,6 +3200,32 @@ export default function App() {
                 <div className="kv"><span>Births / Deaths (last step)</span><b>{caStats.births} / {caStats.deaths}</b></div>
                 <div className="kv"><span>BBox</span><b>{caCells.size ? `${caStats.minX},${caStats.minY} → ${caStats.maxX},${caStats.maxY}` : '—'}</b></div>
                 <div className="kv"><span>Курсор</span><b>{caCursor ? `${caCursor.x}, ${caCursor.y}` : '—'}</b></div>
+                <div className="kv"><span>Density / Center</span><b>{caStats.density.toFixed(3)} · ({caStats.cx.toFixed(1)}, {caStats.cy.toFixed(1)})</b></div>
+                <div className="kv"><span>Stability hint</span><b>{caStability}</b></div>
+                <div className="small" style={{ marginTop: 6 }}>Population history</div>
+                <svg width="100%" height="48" viewBox="0 0 240 48" preserveAspectRatio="none" style={{ background: '#0b0f14', border: '1px solid var(--line)', borderRadius: 6 }}>
+                  {(() => {
+                    const h = caPopHistory.slice(-120);
+                    if (h.length < 2) return null;
+                    const max = Math.max(1, ...h);
+                    const pts = h.map((v, i) => `${(i / (h.length - 1)) * 240},${48 - (v / max) * 44 - 2}`).join(' ');
+                    return <polyline points={pts} fill="none" stroke="#7cf0c2" strokeWidth="1.5" />;
+                  })()}
+                </svg>
+                <div className="small" style={{ marginTop: 8, fontWeight: 700 }}>CA Challenge (deterministic, local)</div>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
+                  {CA_CHALLENGES.map(ch => (
+                    <button key={ch.id} className={caChallenge?.id === ch.id ? 'btn btn-primary' : 'btn'} onClick={() => caStartChallenge(ch)} title={ch.text}>{ch.name}</button>
+                  ))}
+                  {caChallenge && <button className="btn" onClick={() => setCaChallenge(null)}>Clear challenge</button>}
+                </div>
+                {caChallenge && (
+                  <div className="small" style={{ marginTop: 6, padding: '6px 8px', border: '1px solid var(--line)', borderRadius: 8, background: '#0b0f14' }}>
+                    <div><b>{caChallenge.name}</b> · target gen {caChallenge.targetGen}</div>
+                    <div style={{ opacity: 0.9 }}>{caChallenge.text}</div>
+                    <div style={{ marginTop: 4 }}>Status: <b style={{ color: caChallenge.status.startsWith('success') ? '#7cf0c2' : caChallenge.status.startsWith('failed') ? '#ff9a9a' : '#ffd37c' }}>{caChallenge.status}</b></div>
+                  </div>
+                )}
                 <label className="small">Швидкість (кроків/с) <b>{caSpeed}</b></label>
                 <input type="range" min={1} max={60} step={1} value={caSpeed} onChange={e => setCaSpeed(Number(e.target.value))} aria-label="Швидкість CA" />
                 <div style={{ marginTop: 8, display: 'flex', gap: 6, flexWrap: 'wrap' }}>
