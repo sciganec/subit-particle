@@ -1,0 +1,186 @@
+<canvas id="canvas" aria-label="Симуляція частинок"></canvas>
+<div id="hud"><button id="integrityBadge" type="button" aria-label="Відкрити перевірку цілісності"><i></i><span id="integrityText">INTEGRITY …</span></button><div id="hudLine"></div></div>
+<button id="ui-toggle" type="button" aria-label="Сховати або показати інтерфейс"></button>
+<div id="toast" role="status"></div>
+
+<nav id="dock" aria-label="Швидке керування">
+  <button class="dk primary" id="dk-play" type="button"></button>
+  <button class="dk" id="dk-step" type="button" aria-label="3 кроки"></button>
+  <button class="dk" id="dk-reset" type="button" aria-label="Скинути частинки"></button>
+  <button class="dk" id="dk-tool" type="button"></button>
+  <button class="dk" id="dk-gear" type="button" aria-label="Налаштування"></button>
+</nav>
+
+<aside id="sheet" aria-label="Налаштування">
+  <div id="grab" role="separator" aria-label="Потягніть, щоб змінити висоту"><i></i></div>
+  <div id="tabbar">
+    <div id="tabs" role="tablist">
+      <button class="tabbtn" role="tab" data-tab="sim" type="button">Сим</button>
+      <button class="tabbtn" role="tab" data-tab="phys" type="button">Фізика</button>
+      <button class="tabbtn" role="tab" data-tab="field" type="button">Поле</button>
+      <button class="tabbtn" role="tab" data-tab="look" type="button">Вигляд</button>
+      <button class="tabbtn" role="tab" data-tab="data" type="button">Дані</button>
+      <button class="tabbtn" role="tab" data-tab="check" type="button">Цілісність</button>
+    </div>
+    <button class="tbtn" id="sh-play" type="button"></button>
+    <button class="tbtn" id="sh-close" type="button" aria-label="Закрити"></button>
+  </div>
+  <div id="sheet-body">
+
+    <section class="tab" data-tab="sim">
+      <div class="title">SUBIT-PARTICLE</div>
+      <div class="ver">v0.3.0 · Colonies · міст до репозиторію v0.3.4</div>
+      <h2>Рушій</h2>
+      <div class="row"><label>Взаємодія</label><div class="seg" id="seg-engine"><button type="button" data-v="FIELD">Бактерії</button><button type="button" data-v="PAIR">Парні сили</button></div></div>
+      <div class="note" id="status-line"></div>
+      <div class="note"><b>Бактерії</b>: клітини, що рухаються самі, стрибками змінюють напрямок, тягнуться до сигналу, який виділяють самі, до їжі, вирівнюються із сусідами й сповільнюються в тисняві — так виростають колонії, дуги й краплі. Штам — 14 генів; SUBIT-код зміщує гени: 64 штами. <b>Парні сили</b>: класична матриця 64×64.</div>
+      <h2 id="h-fieldpresets">Пресети: колонії</h2>
+      <div class="chips" id="presets-field"></div>
+      <h2 id="h-pairpresets">Пресети: парні сили</h2>
+      <div class="chips" id="presets"></div>
+      <div class="note">Пресет проходить ту саму сувору валідацію й перегенерує частинки з поточним seed.</div>
+      <h2>Симуляція</h2>
+      <div class="row"><label for="s-count">Частинки</label><input type="range" id="s-count" step="10"><span class="val" id="v-count"></span></div>
+      <div class="row"><label for="s-simspeed">Швидкість часу</label><input type="range" id="s-simspeed" step="0.01"><span class="val" id="v-simspeed"></span></div>
+      <div class="row"><label>Межі</label><div class="seg" id="seg-boundary"><button type="button" data-v="TORUS">TORUS</button><button type="button" data-v="REFLECT">REFLECT</button></div></div>
+      <h2>Seed</h2>
+      <div class="row"><label for="s-pseed">Частинки</label><input type="text" id="s-pseed" inputmode="numeric" autocomplete="off"><button class="btn small" id="btn-pseed" type="button" aria-label="Новий particle seed">↻</button></div>
+      <div class="row"><label for="s-mseed">Матриця</label><input type="text" id="s-mseed" inputmode="numeric" autocomplete="off"><button class="btn small" id="btn-mseed" type="button" aria-label="Новий matrix seed">↻</button></div>
+      <div class="note">Seed: ціле число від 0 до 4294967295. Інше значення відхиляється, а не перетворюється.</div>
+    </section>
+
+    <section class="tab" data-tab="phys">
+      <h2>Фізика</h2>
+      <div class="row"><label for="s-radius">Радіус</label><input type="range" id="s-radius" step="1"><span class="val" id="v-radius"></span></div>
+      <div class="row"><label for="s-damping">Damping</label><input type="range" id="s-damping" step="0.001"><span class="val" id="v-damping"></span></div>
+      <div class="row"><label for="s-maxspeed">Макс. швидкість</label><input type="range" id="s-maxspeed" step="0.05"><span class="val" id="v-maxspeed"></span></div>
+      <h2>Взаємодії SUBIT</h2>
+      <div class="row"><label for="s-mode">Режим</label>
+        <select id="s-mode">
+          <option value="SUBIT_CONTEXTUAL">SUBIT CONTEXTUAL</option><option value="SYMMETRIC">SYMMETRIC</option>
+          <option value="ASYMMETRIC">ASYMMETRIC</option><option value="RANDOM">RANDOM</option><option value="NEUTRAL">NEUTRAL</option>
+        </select></div>
+      <div class="row"><label for="s-wwho">Вага WHO</label><input type="range" id="s-wwho" step="0.1"><span class="val" id="v-wwho"></span></div>
+      <div class="row"><label for="s-wwhere">Вага WHERE</label><input type="range" id="s-wwhere" step="0.1"><span class="val" id="v-wwhere"></span></div>
+      <div class="row"><label for="s-wwhen">Вага WHEN</label><input type="range" id="s-wwhen" step="0.1"><span class="val" id="v-wwhen"></span></div>
+      <div class="row"><label for="s-wcross">Вага CROSS</label><input type="range" id="s-wcross" step="0.1"><span class="val" id="v-wcross"></span></div>
+      <canvas id="matrixPreview" width="64" height="64"></canvas>
+      <div class="note"><span style="color:#6aa8ff">від'ємний</span> · <span style="color:#ee9a55">додатний</span> · нульовий. Діапазон коефіцієнта: [−10, +10]. Ваги діють лише в режимі CONTEXTUAL.</div>
+    </section>
+
+    <section class="tab" data-tab="field">
+      <h2>Штам (геном)</h2>
+      <div class="stats"><div><span class="k">Походження</span><span class="v" id="g-info">–</span></div></div>
+      <div class="btn-row">
+        <button class="btn" id="btn-g-new" type="button">Новий</button>
+        <button class="btn" id="btn-g-mut" type="button">Мутувати</button>
+        <button class="btn" id="btn-g-back" type="button">Назад</button>
+        <button class="btn" id="btn-g-copy" type="button">Копіювати</button>
+        <button class="btn" id="btn-g-paste" type="button">Вставити</button>
+        <button class="btn" id="btn-g-clear" type="button">Очистити поле</button>
+      </div>
+      <div class="row"><label for="s-mut">Сила мутації</label><input type="range" id="s-mut"><span class="val" id="v-mut"></span></div>
+      <div class="row"><label for="s-sseed">Seed видів</label><input type="text" id="s-sseed" inputmode="numeric" autocomplete="off"><button class="btn small" id="btn-sseed" type="button" aria-label="Новий seed видів">↻</button></div>
+      <h2>Галерея кандидатів</h2>
+      <div class="row"><div class="seg" id="seg-gal"><button type="button" data-v="mut">Мутації</button><button type="button" data-v="cross">Схрещення</button><button type="button" data-v="new">Нові</button></div></div>
+      <div class="gal" id="gal"></div>
+      <div class="btn-row"><button class="btn" id="btn-gal" type="button">Оновити галерею</button></div>
+      <div class="note">Кожна мініатюра — окрема чашка Петрі з 260 кроків. Торкніться, щоб прийняти штам. Штам — 14 генів (логіти); відтворюється з seed.</div>
+      <h2>Рух</h2><div id="fg-move"></div>
+      <h2>Сигнал (хемотаксис)</h2><div id="fg-sig"></div>
+      <h2>Контакт і щільність</h2><div id="fg-int"></div>
+      <h2>Їжа та штами</h2><div id="fg-food"></div>
+      <div class="note">Слайдери показують базовий штам; «Розбіжність штамів» керує тим, наскільки SUBIT-код (WHO/WHERE/WHEN) зсуває гени кожної клітини. Радіус контакту — у вкладці «Фізика» (радіус взаємодії), швидкість — максимальна швидкість.</div>
+    </section>
+
+    <section class="tab" data-tab="look">
+      <h2>Колір</h2>
+      <div class="row"><label for="s-color">Режим</label><select id="s-color"></select></div>
+      <div class="note">Лише вигляд: фізика й Snapshot від кольору не залежать (T31, X03).</div>
+      <h2>Агар і світіння</h2>
+      <label class="sw"><span>Світіння клітин (адитивне змішування)</span><input type="checkbox" id="c-glow"></label>
+      <label class="sw"><span>Агар: їжа й сигнал (за замовчуванням вимкнено)</span><input type="checkbox" id="c-fieldlayer"></label>
+      <label class="sw"><span>Показувати частинки</span><input type="checkbox" id="c-fieldparts"></label>
+      <div class="row"><label for="s-fieldgain">Яскравість</label><input type="range" id="s-fieldgain" step="0.1"><span class="val" id="v-fieldgain"></span></div>
+      <h2>Частинки</h2>
+      <div class="row"><label for="s-size">Розмір</label><input type="range" id="s-size" step="0.1"><span class="val" id="v-size"></span></div>
+      <div class="row"><label for="s-trail">Шлейф</label><input type="range" id="s-trail" step="0.01"><span class="val" id="v-trail"></span></div>
+      <label class="sw"><span>Вектори швидкості</span><input type="checkbox" id="c-vectors"></label>
+      <label class="sw"><span>Сітка просторового індексу</span><input type="checkbox" id="c-grid"></label>
+      <h2>Дотик</h2>
+      <div class="row"><label>Інструмент</label><div class="seg" id="seg-tool"><button type="button" data-v="off">Вимк</button><button type="button" data-v="push">Відштовх.</button><button type="button" data-v="pull">Притяг.</button><button type="button" data-v="swirl">Вихор</button><button type="button" data-v="draw">Потік</button></div></div>
+      <div class="row"><label for="s-toolr">Радіус</label><input type="range" id="s-toolr" step="5"><span class="val" id="v-toolr"></span></div>
+      <div class="row"><label for="s-tools">Сила</label><input type="range" id="s-tools" step="0.5"><span class="val" id="v-tools"></span></div>
+      <label class="sw"><span>Кільце інструмента</span><input type="checkbox" id="c-ring"></label>
+      <div class="note">Поштовх одразу обмежується maxSpeed, тому стан лишається коректним без наступного кроку.</div>
+      <h2>Екран</h2>
+      <label class="sw"><span>HUD у кутку</span><input type="checkbox" id="c-hud"></label>
+      <label class="sw"><span>Висока роздільність (2×)</span><input type="checkbox" id="c-hires"></label>
+      <label class="sw"><span>Економія батареї (30 к/с)</span><input type="checkbox" id="c-saver"></label>
+      <h2>SUBIT-64 <span class="tag" id="cmap-version"></span></h2>
+      <div class="legend" id="legend"></div>
+      <div class="note warn" id="cmap-note"></div>
+    </section>
+
+    <section class="tab" data-tab="data">
+      <h2>Експеримент</h2>
+      <div class="btn-row">
+        <button class="btn" id="btn-save-config" type="button">Зберегти Config</button>
+        <button class="btn" id="btn-save-snapshot" type="button">Зберегти Snapshot</button>
+        <button class="btn" id="btn-load" type="button">Відкрити файл</button>
+        <button class="btn" id="btn-paste" type="button">Вставити JSON</button>
+        <button class="btn" id="btn-card-copy" type="button">Копіювати Experiment Card</button>
+        <button class="btn" id="btn-card-paste" type="button">Вставити картку</button>
+      </div>
+      <input type="file" id="file-input" accept=".json,application/json" style="display:none">
+      <div class="note"><strong>Політика.</strong> Завантаження: <code>VALIDATE → PREPARE → COMMIT</code>, при помилці <code>ROLLBACK</code>. Без мовчазного clamp: значення поза діапазоном, невідомі режими, рядкові числа, неповні блоки і невірний <code>state_hash</code> дають відмову з кодом <code>E_*</code>. Якщо світ Snapshot відрізняється від поточного, застосовується атомарне анізотропне масштабування.</div>
+      <h2>Діагностика</h2>
+      <div class="stats">
+        <div><span class="k">FPS</span><span class="v" id="d-fps">–</span></div>
+        <div><span class="k">Частинок</span><span class="v" id="d-count">–</span></div>
+        <div><span class="k">Час кроку</span><span class="v" id="d-step">–</span></div>
+        <div><span class="k">sim_step</span><span class="v" id="d-simstep">–</span></div>
+        <div><span class="k">Сер. швидкість</span><span class="v" id="d-vavg">–</span></div>
+        <div><span class="k">Сітка cols×rows</span><span class="v" id="d-grid">–</span></div>
+        <div><span class="k">Світ</span><span class="v" id="d-world">–</span></div>
+        <div><span class="k">Рушій</span><span class="v" id="d-engine">–</span></div>
+        <div><span class="k">Поле</span><span class="v" id="d-field">–</span></div>
+        <div><span class="k">Геном</span><span class="v" id="d-genome">–</span></div>
+        <div><span class="k">Порядок (вирівнювання)</span><span class="v" id="d-order">–</span></div>
+        <div><span class="k">Ентропія зайнятості</span><span class="v" id="d-occ">–</span></div>
+        <div><span class="k">H(WHO/WHERE/WHEN)</span><span class="v" id="d-hw">–</span></div>
+        <div><span class="k">H(SUBIT-64)</span><span class="v" id="d-hsubit">–</span></div>
+      </div>
+      <canvas id="spark" aria-label="Історія: порядок і ентропія"></canvas>
+      <h2>Реєстр метрик</h2><div id="obs-list"></div>
+      <div class="note"><span style="color:#5cc8c0">порядок</span> · <span style="color:#e6b455">ентропія зайнятості</span> — вимірювання без оцінки: «цікавість» поки не визначена (див. SUBIT-LIFE).</div>
+    </section>
+
+    <section class="tab" data-tab="check">
+      <h2>Цілісність <span class="tag" id="gate-tag">–</span></h2>
+      <div class="stats">
+        <div><span class="k">Інваріанти (live)</span><span class="v" id="d-integrity">–</span></div>
+        <div><span class="k">Хеш стану (FNV-1a)</span><span class="v" id="d-hash">–</span></div>
+        <div><span class="k">Макс. швидкість</span><span class="v" id="d-vmax">–</span></div>
+      </div>
+      <div class="btn-row">
+        <button class="btn primary" id="btn-selftest" type="button">Запустити тести</button>
+        <button class="btn" id="btn-check" type="button">Перевірити зараз</button>
+      </div>
+      <div class="note">Монітор перевіряє скінченність, межі світу, maxSpeed і довжину масивів кожні 30 кроків. Порушення зупиняє симуляцію й показує індекс частинки, а не виправляється мовчки.</div>
+    </section>
+  </div>
+</aside>
+
+<div class="overlay" id="test-overlay"><div class="sheetbox" id="test-sheet"></div></div>
+<div class="overlay" id="json-overlay"><div class="sheetbox">
+  <h3 id="json-title">JSON</h3><div class="sub" id="json-sub"></div>
+  <textarea id="json-text" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea>
+  <div class="btn-row">
+    <button class="btn" id="json-copy" type="button">Копіювати</button>
+    <button class="btn" id="json-file" type="button">Файл…</button>
+    <button class="btn primary" id="json-apply" type="button">Застосувати</button>
+    <button class="btn" id="json-close" type="button">Закрити</button>
+  </div>
+</div></div>
+
