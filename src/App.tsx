@@ -928,7 +928,7 @@ function renderFractalVisual(mode: 'mandelbrot' | 'julia' | 'tree', w: number, h
 type CAMode = 'finite-torus' | 'finite-bounded' | 'infinite';
 type CARule = { birth: Set<number>; survive: Set<number>; raw: string };
 type CACell = { x: number; y: number };
-type CAPattern = { name: string; cat: string; rle?: string; cells?: CACell[]; rule?: string; desc?: string };
+type CAPattern = { name: string; cat: string; rle?: string; cells?: CACell[]; rule?: string; desc?: string; source?: string; tags?: string[] };
 
 function parseCARule(raw: string): CARule {
   const s = (raw || 'B3/S23').toUpperCase().replace(/\s+/g, '');
@@ -941,6 +941,14 @@ function parseCARule(raw: string): CARule {
   return { birth: b, survive: sv, raw: `B${[...b].sort().join('')}/S${[...sv].sort().join('')}` };
 }
 
+function parseRLEMeta(rle: string): { x?: number; y?: number; rule?: string } {
+  const line = (rle || '').replace(/\r/g, '').split('\n').find(l => l.trim().toLowerCase().startsWith('x'));
+  if (!line) return {};
+  const x = Number(line.match(/x\s*=\s*(\d+)/i)?.[1]);
+  const y = Number(line.match(/y\s*=\s*(\d+)/i)?.[1]);
+  const rule = line.match(/rule\s*=\s*([^,\n]+)/i)?.[1]?.trim();
+  return { x: Number.isFinite(x) ? x : undefined, y: Number.isFinite(y) ? y : undefined, rule: rule || undefined };
+}
 function parseRLE(rle: string): CACell[] {
   const lines = rle.replace(/\r/g, '').split('\n').filter(l => !l.startsWith('#') && !l.startsWith('x'));
   const body = lines.join('');
@@ -2396,6 +2404,7 @@ export default function App() {
 
   // ---------- CA / Life lab ----------
   const caRule = useMemo(() => parseCARule(caRuleText), [caRuleText]);
+  const caRleMeta = useMemo(() => parseRLEMeta(caRleInput), [caRleInput]);
   const caSnapshot = useCallback((cells: Set<string>, gen: number) => ({ cells: new Set(cells), gen }), []);
   const caPushUndo = useCallback((cells?: Set<string>, gen?: number) => {
     const snap = caSnapshot(cells ?? caCellsRef.current, gen ?? caGen);
@@ -3129,6 +3138,7 @@ export default function App() {
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8, alignItems: 'center' }}>
               <input type="text" value={caPatternFilter} onChange={e => setCaPatternFilter(e.target.value)} placeholder="Пошук патерна / категорії..." aria-label="Фільтр патернів CA" style={{ maxWidth: 320 }} />
               <span className="small">Показано: {CA_PATTERNS.filter(p => { const q = caPatternFilter.trim().toLowerCase(); return !q || p.name.toLowerCase().includes(q) || p.cat.toLowerCase().includes(q) || (p.rule||'').toLowerCase().includes(q); }).length}/{CA_PATTERNS.length}</span>
+              <button className="btn" onClick={() => { const list = CA_PATTERNS.filter(p => { const q = caPatternFilter.trim().toLowerCase(); return !q || p.name.toLowerCase().includes(q) || p.cat.toLowerCase().includes(q) || (p.rule||'').toLowerCase().includes(q) || (p.desc||'').toLowerCase().includes(q); }); const p = list[Math.floor(Math.random()*list.length)] || CA_PATTERNS[0]; caLoadPattern(p); window.setTimeout(() => caFit(), 0); }}>🎲 Random pattern</button>
             </div>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
               {['', 'Still life', 'Oscillator', 'Spaceship', 'Gun', 'Methuselah', 'Constructor', 'Wick', 'Agar', 'Puffer', 'Rake', 'Breeder', 'Other rule', 'Metacell'].map(cat => (
@@ -3141,12 +3151,14 @@ export default function App() {
                   <div style={{ minWidth: 0 }}>
                     <div style={{ fontSize: 12, fontWeight: 700, overflowWrap: 'anywhere' }}>{p.name}</div>
                     <div className="small">{p.cat}{p.rule ? ` · rule ${p.rule}` : ''}{p.desc ? ` · ${p.desc}` : ''}</div>
+                    <div className="small" style={{ opacity: 0.85 }}>source: {p.source || 'builtin/curated'}{p.tags?.length ? ` · tags: ${p.tags.join(', ')}` : ''}</div>
                   </div>
                   <button className="btn" style={{ flexShrink: 0 }} onClick={() => { caLoadPattern(p); window.setTimeout(() => caFit(), 0); }}>Завантажити</button>
                 </div>
               ))}
             </div>
             <div className="lbl">RLE / Конструктор (простий)</div>
+            <div className="small" style={{ marginBottom: 6 }}>RLE header: {caRleMeta.x ? `x=${caRleMeta.x}` : 'x=?'} {caRleMeta.y ? `y=${caRleMeta.y}` : 'y=?'} · rule={caRleMeta.rule || caRule.raw} · chars={caRleInput.length}</div>
             <textarea
               value={caRleInput}
               onChange={e => setCaRleInput(e.target.value)}
@@ -3164,6 +3176,7 @@ export default function App() {
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
               <button className="btn btn-primary" onClick={caApplyRLE}>Застосувати RLE</button>
               <button className="btn" onClick={() => { navigator.clipboard?.readText().then(t => { setCaRleInput(t); setCaStatus('CA: RLE вставлено з буфера.'); }).catch(() => setCaStatus('CA: не вдалося прочитати буфер.')); }}>Вставити RLE з буфера</button>
+              <button className="btn" onClick={async () => { try { const t = await navigator.clipboard.readText(); setCaRleInput(t); setTimeout(() => { /* apply after state set */ }, 0); const cells = caNormalize(parseRLE(t)); let ox = 0, oy = 0; if (caMode !== 'infinite') { ox = Math.max(0, Math.floor((caW - (Math.max(0, ...cells.map(c => c.x)) + 1)) / 2)); oy = Math.max(0, Math.floor((caH - (Math.max(0, ...cells.map(c => c.y)) + 1)) / 2)); } caPushUndo(caCellsRef.current, caGen); const placed = caCellsToSet(cells, ox, oy); caComputeStats(caCellsRef.current, placed); setCaCells(placed); setCaGen(0); setCaStatus(`CA: RLE вставлено і застосовано (${cells.length} клітинок).`); } catch (e) { setCaStatus(`CA: paste/apply помилка: ${e instanceof Error ? e.message : String(e)}`); } }}>Paste & Apply</button>
               <label className="btn" style={{ cursor: 'pointer' }}>
                 Імпорт .rle файлу
                 <input type="file" accept=".rle,.txt,.cells,text/plain" style={{ display: 'none' }} onChange={e => {
