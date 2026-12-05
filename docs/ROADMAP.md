@@ -47,7 +47,7 @@
 | Experiment Card (share/import) | DONE | Картка `presetId+gen+seeds+config+presentation` | JSON copy/import, валідація, без впливу на фізику |
 | Fractal visual layer | DONE | Mandelbrot/Julia/Tree overlay, presentation-only | Не змінює фізику/інваріанти; кешований рендер |
 | Audio atmosphere layer | DONE | Опційний Web Audio mapping від метрик | Старт тільки після жесту; presentation-only |
-| CA / Game of Life lab | IN PROGRESS | Окремий Life-like CA: finite-torus/bounded/infinite, RLE, конструктор, патерни | Не колапсує з particle physics; розширити бібліотеку/UX |
+| CA / Game of Life lab | IN PROGRESS | Окремий Life-like CA: finite-torus/bounded/infinite, RLE, Draw/Erase/Pan, pan/zoom/fit, rule presets, fast-forward, бібліотека з фільтром | Не колапсує з particle physics; далі — більші curated RLE/метаклітини, hash-life/perf для великих симуляцій |
 | Life-like rule atlas (research) | RESEARCH | B/S правила як каталог аналогій | Окремий DRAFT, без зміни фізики рушія |
 | Experiment notebook/provenance | IN PROGRESS | Збереження експериментів із метаданими | Експорт з version/provenance |
 | GPU/WebGL performance track | RESEARCH | Прискорення для великих N | Не змінює семантику без окремої верифікації |
