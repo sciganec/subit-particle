@@ -407,7 +407,7 @@ function presetPositions(kind: string, count: number, W: number, H: number, seed
 // Коди беруться з CANONICAL_SUBIT_64; колір ніколи не впливає на фізику. Світ для всіх: W=800, H=600, boundary TORUS, якщо не вказано інакше.
 type PresetParticle = { x: number; y: number; vx: number; vy: number; code: number };
 type PresetGroup = { label: string; start: number; count: number; centre?: { x: number; y: number } };
-type DynamicKind = 'Колапс' | 'Зграя' | 'Хвиля' | 'Хаос' | 'Поділ' | 'Хижак' | 'Поділ + Хвиля';
+type DynamicKind = 'Колапс' | 'Зграя' | 'Хвиля' | 'Хаос' | 'Поділ' | 'Хижак' | 'Поділ + Хвиля' | 'Вихор' | 'Пульсація' | 'Галактика' | 'Зіткнення';
 type PresetSymmetry = 'none' | 'mirrorX' | 'mirrorY' | 'radial2' | 'radial4';
 type PresetCodeLayout = 'uniform' | 'by-ring' | 'by-cluster' | 'by-quadrant' | 'gradient-x' | 'gradient-y' | 'checker';
 type PresetGenConfig = { velScale: number; jitter: number; angle: number; codeShift: number; flipX: boolean; flipY: boolean; seedOffset: number; symmetry: PresetSymmetry; codeLayout: PresetCodeLayout };
@@ -519,6 +519,10 @@ const PRESET_META: Record<string, { title: string; subtitle: string; motif: stri
   HIGHLIFE_REPLICATOR: { title: 'HIGHLIFE REPLICATOR', subtitle: 'Реплікатор HighLife', motif: 'Аналогія до реплікатора в HighLife (B36/S23): маленька структура породжує копії. У SUBIT-PARTICLE немає створення частинок — лише два підцентри з outward drift як аналог поділу.', definition: 'seed 32007 · N=520 · TORUS, R=30 · 2 реплікаторні ядра по 60 (r=14) з outward vx ±1.0 · 400 фон, швидкість 0.15.', observe: 'Чи два ядра розходяться і зберігають локальну ідентичність.', prediction: 'Відстань між центрами двох ядер зростає після 60 кроків.', seed: 32007, n: 520, radius: 30, boundary: 'TORUS', dynamicType: 'Поділ', complexity: 4, timeline: ['t=0 · два близькі ядра', 't=60 · розходження', 't=200 · взаємодія з фоном'] },
   SEEDS_BURST: { title: 'SEEDS BURST', subtitle: 'Вибух Seeds', motif: 'Аналогія до Seeds (B2/S), де патерни часто вибухово ростуть; у particle-моделі це компактне ядро з сильним outward імпульсом. Немає birth/death правил.', definition: 'seed 32008 · N=500 · TORUS, R=26 · 140 ядро r=18 outward 2.2 · 360 фон, швидкість 0.1.', observe: 'Швидке розширення радіуса ядра і змішування з фоном.', prediction: 'Середній радіус ядра на t=40 більший, ніж на t=0, мінімум у 1.5 рази.', seed: 32008, n: 500, radius: 26, boundary: 'TORUS', dynamicType: 'Колапс', complexity: 4, timeline: ['t=0 · щільне ядро', 't=40 · вибухове розширення', 't=200 · дифузія у фоні'] },
   DAY_NIGHT_MIRROR: { title: 'DAY & NIGHT MIRROR', subtitle: 'Симетрія Day & Night', motif: 'Аналогія до Day & Night (B3678/S34678) — правила з on/off симетрією. Тут симетрія реалізована як два дзеркальні кластери з протилежними фазами швидкостей.', definition: 'seed 32009 · N=512 · REFLECT, R=30 · два дзеркальні кластери по 176 у дисках r=55 (x=240/560,y=300), тангенціальні швидкості протилежного знаку 0.9 · 160 центр. міст r=40.', observe: 'Чи зберігається дзеркальна симетрія кластерів і як поводиться міст.', prediction: 'Різниця середніх |y-300| лівого і правого кластерів < 25 на t=0 і < 60 після 60 кроків.', seed: 32009, n: 512, radius: 30, boundary: 'REFLECT', dynamicType: 'Хвиля', complexity: 4, timeline: ['t=0 · два дзеркальні кластери', 't=60 · закручування з протилежною фазою', 't=200 · відбиття і змішування мосту'] },
+  VORTEX_PAIR: { title: 'VORTEX PAIR', subtitle: 'Пара вихорів', motif: 'Два контр-обертові вихори (аналог dipole/vortex pair у потоках) створюють shear, змішування і нестійкі філаменти. Детермінована початкова умова для наявного рушія.', definition: 'seed 41001 · N=720 · TORUS, R=34 · два диски r=90 (x=260/540,y=300) по 280 частинок з тангенціальними швидкостями ±1.2, 160 фонових частинок.', observe: 'Взаємодія двох вихорів, обмін частинками, утворення джетів/філаментів.', prediction: 'На t=0 середня кутова швидкість лівого вихора має протилежний знак до правого; після 60 кроків змішування зростає (середня відстань до власного центру більша).', seed: 41001, n: 720, radius: 34, boundary: 'TORUS', dynamicType: 'Вихор', complexity: 4, timeline: ['t=0 · два компактні вихори', 't=60 · shear і обмін частинками', 't=200 · складне змішування/філаменти'] },
+  PULSAR_BLOOM: { title: 'PULSAR BLOOM', subtitle: 'Пульсуюче цвітіння', motif: 'Кільця з чергуванням напрямків швидкостей створюють дихання/пульсацію (натхнено осциляторами й хвилями).', definition: 'seed 41002 · N=640 · TORUS, R=28 · 4 кільця (r=60,110,170,240) по 120 частинок + 160 ядро r=25; чергування радіальних швидкостей ±0.9.', observe: 'Періодичні стискання/розширення кілець, інтерференція хвиль.', prediction: 'Середній радіус внутрішнього кільця коливається: відрізняється на t=0 і t=40 щонайменше на 8.', seed: 41002, n: 640, radius: 28, boundary: 'TORUS', dynamicType: 'Пульсація', complexity: 4, timeline: ['t=0 · концентричні кільця', 't=40 · стискання/розширення', 't=200 · хвильова інтерференція'] },
+  SPIRAL_GALAXY: { title: 'SPIRAL GALAXY', subtitle: 'Спіральна галактика', motif: 'Одна спіральна структура з рукавами та диференційним обертанням (динамічна, багата на shear).', definition: 'seed 41003 · N=900 · TORUS, R=30 · спіральний диск r<=220, 700 частинок з тангенціальною швидкістю ~0.9 + 200 halo.', observe: 'Збереження/перекручування рукавів, утворення щільних вузлів.', prediction: 'Середня |тангенціальна швидкість| > 0.5 на t=0; центр мас лишається біля (400,300) після 60 кроків (TORUS).', seed: 41003, n: 900, radius: 30, boundary: 'TORUS', dynamicType: 'Галактика', complexity: 5, timeline: ['t=0 · спіральні рукави', 't=60 · диференційне обертання', 't=200 · вузли та філаменти'] },
+  SWARM_CROSSFIRE: { title: 'SWARM CROSSFIRE', subtitle: 'Перехресні зграї', motif: 'Кілька зграй рухаються назустріч під різними кутами — зіткнення, турбулентність, реорганізація.', definition: 'seed 41004 · N=800 · TORUS, R=32 · 5 зграй по 120 частинок у різних кутах + 200 фон; швидкості 1.1.', observe: 'Зіткнення зграй, тимчасові вихори, переформування кластерів.', prediction: 'На t=0 є щонайменше 4 кластери з різними напрямками; після 80 кроків середня міжкластерна відстань змінюється > 40.', seed: 41004, n: 800, radius: 32, boundary: 'TORUS', dynamicType: 'Зіткнення', complexity: 4, timeline: ['t=0 · розділені зграї', 't=80 · перехресні зіткнення', 't=200 · реорганізація/хаос'] },
 };
 function buildPreset(id: string, gen?: Partial<PresetGenConfig> | null): SimPreset {
   const meta = PRESET_META[id]; if (!meta) throw new Error(`Preset: невідомий id ${id}`);
@@ -711,6 +715,81 @@ function buildPreset(id: string, gen?: Partial<PresetGenConfig> | null): SimPres
     for (let i = 0; i < 160; i++) { const d = presetDisc(rnd, 400, 300, 40); push({ x: d.x, y: d.y, vx: (rnd() - 0.5) * 0.2, vy: (rnd() - 0.5) * 0.2, code: Math.floor(rnd() * 64) }); }
     groups.push({ label: 'міст', start: startBr, count: 160, centre: bridgeC });
     metaExtra = { left, right };
+  } else if (id === 'VORTEX_PAIR') {
+    const left = { x: 260, y: 300 }, right = { x: 540, y: 300 }; centres.push(left, right);
+    [left, right].forEach((cc, k) => {
+      const start = particles.length; const sign = k === 0 ? 1 : -1;
+      for (let i = 0; i < 280; i++) {
+        const d = presetDisc(rnd, cc.x, cc.y, 90);
+        const dx = d.x - cc.x, dy = d.y - cc.y; const dl = Math.hypot(dx, dy) || 1;
+        const tangential = 1.2 * (0.4 + 0.6 * (1 - Math.min(1, dl / 90)));
+        push({ x: d.x, y: d.y, vx: (-dy / dl) * tangential * sign + (rnd() - 0.5) * 0.08, vy: (dx / dl) * tangential * sign + (rnd() - 0.5) * 0.08, code: (k * 21 + Math.floor(rnd() * 16)) % 64 });
+      }
+      groups.push({ label: k === 0 ? 'вихор лівий (CCW)' : 'вихор правий (CW)', start, count: 280, centre: cc });
+    });
+    const startB = particles.length;
+    for (let i = 0; i < 160; i++) { const v = presetRandomDir(rnd, 0.15); push({ x: rnd() * 800, y: rnd() * 600, vx: v.vx, vy: v.vy, code: Math.floor(rnd() * 64) }); }
+    groups.push({ label: 'фон', start: startB, count: 160 });
+    metaExtra = { left, right };
+  } else if (id === 'PULSAR_BLOOM') {
+    const c = { x: 400, y: 300 }; centres.push(c);
+    const startCore = particles.length;
+    for (let i = 0; i < 160; i++) { const d = presetDisc(rnd, c.x, c.y, 25); push({ x: d.x, y: d.y, vx: (rnd() - 0.5) * 0.2, vy: (rnd() - 0.5) * 0.2, code: 63 }); }
+    groups.push({ label: 'ядро', start: startCore, count: 160, centre: c });
+    const radii = [60, 110, 170, 240];
+    radii.forEach((R, k) => {
+      const start = particles.length; const dir = k % 2 === 0 ? 1 : -1;
+      for (let i = 0; i < 120; i++) {
+        const a = (i / 120) * Math.PI * 2 + (rnd() - 0.5) * 0.01;
+        const rr = R + (rnd() - 0.5) * 5;
+        push({ x: presetWrap(c.x + Math.cos(a) * rr, 800), y: presetWrap(c.y + Math.sin(a) * rr, 600), vx: Math.cos(a) * 0.9 * dir, vy: Math.sin(a) * 0.9 * dir, code: (k * 9) % 64 });
+      }
+      groups.push({ label: `кільце R=${R}`, start, count: 120, centre: c });
+    });
+    metaExtra = { centre: c, radii };
+  } else if (id === 'SPIRAL_GALAXY') {
+    const c = { x: 400, y: 300 }; centres.push(c);
+    const startDisk = particles.length;
+    for (let i = 0; i < 700; i++) {
+      const r = Math.sqrt(rnd()) * 220;
+      const arm = i % 2 === 0 ? 0 : Math.PI;
+      const a = arm + r * 0.03 + (rnd() - 0.5) * 0.5;
+      const x = presetWrap(c.x + Math.cos(a) * r, 800);
+      const y = presetWrap(c.y + Math.sin(a) * r, 600);
+      const dx = x - c.x, dy = y - c.y; const dl = Math.hypot(dx, dy) || 1;
+      const speed = 0.35 + 0.8 * (1 - Math.min(1, r / 240));
+      push({ x, y, vx: (-dy / dl) * speed + (rnd() - 0.5) * 0.06, vy: (dx / dl) * speed + (rnd() - 0.5) * 0.06, code: (Math.floor(r / 12) + (i % 2) * 7) % 64 });
+    }
+    groups.push({ label: 'диск/рукави', start: startDisk, count: 700, centre: c });
+    const startHalo = particles.length;
+    for (let i = 0; i < 200; i++) {
+      const a = rnd() * Math.PI * 2; const r = 180 + rnd() * 140;
+      const x = presetWrap(c.x + Math.cos(a) * r, 800); const y = presetWrap(c.y + Math.sin(a) * r, 600);
+      const dx = x - c.x, dy = y - c.y; const dl = Math.hypot(dx, dy) || 1;
+      push({ x, y, vx: (-dy / dl) * 0.25 + (rnd() - 0.5) * 0.1, vy: (dx / dl) * 0.25 + (rnd() - 0.5) * 0.1, code: Math.floor(rnd() * 64) });
+    }
+    groups.push({ label: 'гало', start: startHalo, count: 200, centre: c });
+    metaExtra = { centre: c };
+  } else if (id === 'SWARM_CROSSFIRE') {
+    const swarms = [
+      { x: 120, y: 120, ang: Math.PI / 4 },
+      { x: 680, y: 120, ang: (3 * Math.PI) / 4 },
+      { x: 120, y: 480, ang: -Math.PI / 4 },
+      { x: 680, y: 480, ang: (-3 * Math.PI) / 4 },
+      { x: 400, y: 60, ang: Math.PI / 2 },
+    ];
+    swarms.forEach((s, k) => {
+      const start = particles.length; centres.push({ x: s.x, y: s.y });
+      for (let i = 0; i < 120; i++) {
+        const d = presetDisc(rnd, s.x, s.y, 38);
+        push({ x: d.x, y: d.y, vx: Math.cos(s.ang) * 1.1 + (rnd() - 0.5) * 0.18, vy: Math.sin(s.ang) * 1.1 + (rnd() - 0.5) * 0.18, code: (k * 13) % 64 });
+      }
+      groups.push({ label: `зграя ${k + 1}`, start, count: 120, centre: { x: s.x, y: s.y } });
+    });
+    const startB = particles.length;
+    for (let i = 0; i < 200; i++) { const v = presetRandomDir(rnd, 0.2); push({ x: rnd() * 800, y: rnd() * 600, vx: v.vx, vy: v.vy, code: Math.floor(rnd() * 64) }); }
+    groups.push({ label: 'фон', start: startB, count: 200 });
+    metaExtra = { swarms: swarms.map(s => ({ x: s.x, y: s.y })) };
   }
   if (particles.length !== meta.n) throw new Error(`Preset ${id}: N=${particles.length} ≠ ${meta.n}`);
   const g = normalizePresetGen(gen);
@@ -752,6 +831,10 @@ const PRESET_ONE_LINERS: Record<string, string> = {
   HIGHLIFE_REPLICATOR: 'Два HighLife-подібні ядра розходяться як аналог реплікації.',
   SEEDS_BURST: 'Компактне Seeds-подібне ядро з вибуховим розширенням.',
   DAY_NIGHT_MIRROR: 'Два дзеркальні Day&Night-кластери з протилежною фазою.',
+  VORTEX_PAIR: 'Два контрвихори з протилежним обертанням і багатим змішуванням.',
+  PULSAR_BLOOM: 'Кільця, що дихають: пульсація, стискання і хвильові фронти.',
+  SPIRAL_GALAXY: 'Одна спіральна галактика з рукавами, зсувом і обертанням.',
+  SWARM_CROSSFIRE: 'Кілька зграй перетинаються під кутами — зіткнення і реорганізація.',
 };
 
 type Boundary = 'TORUS' | 'REFLECT';
@@ -1077,7 +1160,7 @@ export default function App() {
   const [presetInfo, setPresetInfo] = useState('');
   const [presetResults, setPresetResults] = useState<Record<string, string>>({});
   const [presetChecking, setPresetChecking] = useState<string | null>(null);
-  const [presetFilter, setPresetFilter] = useState('Всі');
+  const [presetFilter, setPresetFilter] = useState('');
   const [presetSort, setPresetSort] = useState<'complexity' | 'name'>('complexity');
   const [presetGen, setPresetGen] = useState<PresetGenConfig>({ ...DEFAULT_PRESET_GEN });
   const [dynamicScore, setDynamicScore] = useState<{ score: number; clustersDelta: number; entropyDelta: number; splits: number; merges: number } | null>(null);
@@ -2553,6 +2636,7 @@ export default function App() {
           <button className="btn" onClick={importPresetRecipe} title="Імпортувати рецепт з JSON/буфера">Імпортувати рецепт</button>
           <button className="btn" onClick={copyExperimentCard} title="Скопіювати Experiment Card (preset+gen+seeds+config)">Копіювати картку</button>
           <button className="btn" onClick={importExperimentCard} title="Імпортувати Experiment Card з JSON/буфера">Імпортувати картку</button>
+          <button className="btn" onClick={() => { const ids = PRESET_IDS; const pick = ids[Math.floor(Math.random() * ids.length)]; applyPreset(pick); }} title="Застосувати випадковий пресет">🎲 Random preset</button>
           <button className="btn" onClick={copyShareUrl} title="Скопіювати URL з поточним станом (preset/gen/seeds/config)">Copy Share URL</button>
           <button className="btn" onClick={() => setPresetGen({ ...DEFAULT_PRESET_GEN })}>Скинути</button>
         </div>
@@ -2813,16 +2897,28 @@ export default function App() {
                 </div>
               )}
             </div>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10, alignItems: 'center' }}>
+              <input type="text" value={presetFilter} onChange={e => setPresetFilter(e.target.value)} placeholder="Пошук пресета / типу динаміки..." aria-label="Фільтр пресетів" style={{ maxWidth: 340 }} />
+              <button className={presetFilter === '' ? 'btn btn-primary' : 'btn'} onClick={() => setPresetFilter('')}>Усі</button>
+              <button className={presetFilter === '__dynamic__' ? 'btn btn-primary' : 'btn'} onClick={() => setPresetFilter('__dynamic__')}>Динамічні</button>
+              <button className="btn" onClick={() => { const ids = PRESET_IDS; const pick = ids[Math.floor(Math.random() * ids.length)]; applyPreset(pick); setActiveTab('UNIVERSE'); }}>🎲 Random preset</button>
+              <span className="small">Показано: {PRESET_IDS.filter(id => { const m = PRESET_META[id]; const q = presetFilter.trim().toLowerCase(); if (!q) return true; if (q === '__dynamic__') return ['Вихор','Пульсація','Галактика','Зіткнення','Зграя','Хвиля','Колапс','Поділ','Хаос'].includes(m.dynamicType || ''); return id.toLowerCase().includes(q) || m.title.toLowerCase().includes(q) || m.subtitle.toLowerCase().includes(q) || (m.dynamicType||'').toLowerCase().includes(q) || (PRESET_ONE_LINERS[id]||'').toLowerCase().includes(q); }).length}/{PRESET_IDS.length}</span>
+            </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 10 }}>
-              {PRESET_IDS.map(id => { const m = PRESET_META[id]; return (<div key={id} style={{ border: '1px solid var(--line)', borderRadius: 12, padding: 12, background: 'var(--surface)' }}>
-                <div style={{ fontSize: 16, fontWeight: 850, lineHeight: 1.25, overflowWrap: 'anywhere' }}>{m.title}</div>
+              {PRESET_IDS.filter(id => { const m = PRESET_META[id]; const q = presetFilter.trim().toLowerCase(); if (!q) return true; if (q === '__dynamic__') return ['Вихор','Пульсація','Галактика','Зіткнення','Зграя','Хвиля','Колапс','Поділ','Хаос'].includes(m.dynamicType || ''); return id.toLowerCase().includes(q) || m.title.toLowerCase().includes(q) || m.subtitle.toLowerCase().includes(q) || (m.dynamicType||'').toLowerCase().includes(q) || (PRESET_ONE_LINERS[id]||'').toLowerCase().includes(q) || (m.motif||'').toLowerCase().includes(q); }).map(id => { const m = PRESET_META[id]; const active = dynamicPreset === id; return (<div key={id} style={{ border: active ? '2px solid var(--accent)' : '1px solid var(--line)', borderRadius: 12, padding: 12, background: 'var(--surface)' }}>
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <div style={{ fontSize: 16, fontWeight: 850, lineHeight: 1.25, overflowWrap: 'anywhere' }}>{m.title}</div>
+                  {active && <span className="badge" style={{ background: 'var(--accent)', color: '#001' }}>ACTIVE</span>}
+                  <span className="badge">{m.dynamicType || '—'}</span>
+                  <span className="badge">C{m.complexity ?? '?'}</span>
+                </div>
                 <div className="small" style={{ marginTop: 2, overflowWrap: 'anywhere' }}>{m.subtitle} · {PRESET_ONE_LINERS[id]}</div>
                 <div className="kv"><span>N / seed / R</span><b>{m.n} / {m.seed} / {m.radius}</b></div>
                 <div className="small" style={{ overflowWrap: 'anywhere' }}><b>Визначення:</b> {m.definition}</div>
                 <div className="small" style={{ marginTop: 6, overflowWrap: 'anywhere' }}><b>Спостерігати:</b> {m.observe}</div>
                 <div className="small" style={{ marginTop: 6, overflowWrap: 'anywhere' }}><b>Передбачення:</b> {m.prediction}</div>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10 }}>
-                  <button className="btn btn-primary" style={{ flex: 1, minWidth: 120 }} onClick={() => applyPreset(id)}>Застосувати</button>
+                  <button className="btn btn-primary" style={{ flex: 1, minWidth: 120 }} onClick={() => applyPreset(id)}>{active ? 'Перезапустити' : 'Застосувати'}</button>
                   <button className="btn" style={{ flex: 1, minWidth: 140 }} disabled={presetChecking === id} onClick={() => checkPresetPrediction(id)}>{presetChecking === id ? 'Перевіряється…' : 'Перевірити передбачення'}</button>
                 </div>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>

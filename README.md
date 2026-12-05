@@ -9,7 +9,7 @@
 
 - **Particle engine**: частинки з `x,y,vx,vy,code`, матриця взаємодій 64×64, режими взаємодії, межі світу `TORUS/REFLECT`, детерміновані seeds.
 - **SUBIT-64**: онтологія коду `WHO × WHERE × WHEN` (6 біт, 64 стани), канонічне відображення коду/кольору, легенда та контролі.
-- **Preset Lab**: детерміновані пресети початкових умов, включно з CA/GoL-inspired аналогіями.
+- **Preset Lab**: 22 детерміновані пресети початкових умов (вкл. CA/GoL-inspired аналогії) з багатою динамікою, пошуком/фільтром, Random preset, рецептами генерації та перевіркою передбачень.
 - **Generation Config**: параметри генерації пресета (`velScale`, `jitter`, `angle`, `codeShift`, `flipX`, `flipY`, `seedOffset`, `symmetry`, `codeLayout`) + рецепти/Remix/Seed Sweep — застосовуються до початкових умов, не змінюють фізичний закон рушія.
 - **CA / Game of Life Lab**: окремий розділ клітинних автоматів (Life-like B/S), режими `finite-torus / finite-bounded / infinite`, налаштування розміру поля, конструктор (Draw/Erase/Pan + drag), pan/zoom/fit, rule presets + B/S input, fast-forward (+1/+10/+100), RLE import/export (з guard для великих патернів), бібліотека патернів з пошуком/фільтром.
 - **Experiment Card**: copy/import JSON-картки (`presetId + presetGen + seeds + config + presentation`) для відтворюваного обміну експериментами.
