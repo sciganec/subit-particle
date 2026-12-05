@@ -3,7 +3,7 @@ import './index.css';
 
 // SUBIT-PARTICLE v0.3.4 — DYNAMIC PRESETS + UX
 // P0 color / Betti1 / Klein / Temporal · P1 heuristic-v1 / recursive / box-counting / stats · P2 hypotheses+experiments · Preset Lab · 132 tests
-const ENGINE_VERSION = '0.3.4';
+const ENGINE_VERSION = '0.4.0';
 const PRESET_ENGINE_VERSION = 'preset-v2';
 const SCHEMA_VERSION = 1;
 const ONTOLOGY_VERSION = 'SUBIT-64';
