@@ -1095,6 +1095,7 @@ export default function App() {
   const [audioEnabled, setAudioEnabled] = useState(false);
   const [audioVolume, setAudioVolume] = useState(0.15);
   const [audioStatus, setAudioStatus] = useState('Аудіо вимкнено (потрібен жест користувача для старту).');
+  const [debugMode, setDebugMode] = useState(() => new URLSearchParams(window.location.search).has('debug'));
   // CA / Game of Life lab (separate from particle physics)
   const [caCells, setCaCells] = useState<Set<string>>(() => caCellsToSet(parseRLE('bo$2bo$3o!'), 2, 2));
   const [caRuleText, setCaRuleText] = useState('B3/S23');
@@ -1971,6 +1972,52 @@ export default function App() {
 
   // ?test=1 — автозапуск
   useEffect(() => { if (window.location.search.includes('test=1')) { const id = window.setTimeout(() => runAllTests(), 600); return () => window.clearTimeout(id); } }, [runAllTests]);
+  useEffect(() => {
+    const sp = new URLSearchParams(window.location.search);
+    if ([...sp.keys()].length === 0) return;
+    try {
+      const tab = sp.get('tab');
+      if (tab && (TABS as readonly string[]).includes(tab)) setActiveTab(tab as any);
+      const fr = sp.get('fractal');
+      if (fr === 'mandelbrot' || fr === 'julia' || fr === 'tree' || fr === 'off') setFractalMode(fr);
+      const fop = Number(sp.get('fopacity'));
+      if (Number.isFinite(fop)) setFractalOpacity(Math.max(0, Math.min(0.8, fop)));
+      const presetId = sp.get('preset');
+      const g: any = {
+        velScale: sp.has('g_vel') ? Number(sp.get('g_vel')) : undefined,
+        jitter: sp.has('g_jitter') ? Number(sp.get('g_jitter')) : undefined,
+        angle: sp.has('g_angle') ? Number(sp.get('g_angle')) : undefined,
+        codeShift: sp.has('g_shift') ? Number(sp.get('g_shift')) : undefined,
+        flipX: sp.has('g_flipx') ? sp.get('g_flipx') === '1' : undefined,
+        flipY: sp.has('g_flipy') ? sp.get('g_flipy') === '1' : undefined,
+        seedOffset: sp.has('g_seedoff') ? Number(sp.get('g_seedoff')) : undefined,
+        symmetry: sp.get('g_sym') || undefined,
+        codeLayout: sp.get('g_layout') || undefined,
+      };
+      const hasGen = Object.values(g).some(v => v !== undefined && v !== null && v !== '');
+      if (presetId && PRESET_META[presetId]) {
+        applyPresetWithGen(presetId, hasGen ? g : { ...DEFAULT_PRESET_GEN }, hasGen ? 'URL' : undefined);
+      } else if (hasGen) {
+        setPresetGen(normalizePresetGen(g));
+      }
+      const E2 = eng();
+      const boundary = sp.get('boundary');
+      if (boundary === 'TORUS' || boundary === 'REFLECT') E2.boundary = boundary;
+      const radius = Number(sp.get('radius'));
+      if (Number.isFinite(radius) && sp.has('radius')) E2.radius = Math.max(5, Math.min(500, radius));
+      const mode = sp.get('mode');
+      if (mode && MODES_FIXED.includes(mode)) E2.mode = mode;
+      const pseed = Number(sp.get('pseed'));
+      if (Number.isFinite(pseed) && sp.has('pseed')) { const ps = Math.max(0, Math.min(4294967295, Math.floor(pseed))); E2.pSeed = ps; setPSeedText(String(ps)); }
+      const mseed = Number(sp.get('mseed'));
+      if (Number.isFinite(mseed) && sp.has('mseed')) { const ms = Math.max(0, Math.min(4294967295, Math.floor(mseed))); E2.mSeed = ms; setMSeedText(String(ms)); const mr = mulberry32(ms >>> 0); E2.matrix = new Float32Array(4096); for (let i = 0; i < 4096; i++) E2.matrix[i] = validateFloat32((mr() - 0.5) * 4, 'matrix'); }
+      E2.grid = null;
+      setUiTick(t => t + 1);
+    } catch (e) {
+      console.warn('URL init failed', e);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Matrix preview
   const matrixRef = useRef<HTMLCanvasElement>(null);
@@ -2049,6 +2096,36 @@ export default function App() {
       toast('ok', 'Рецепт генерації імпортовано');
     } catch (e) { toast('err', `Рецепт не імпортовано: ${e instanceof Error ? e.message : String(e)}`); }
   };
+  const buildShareUrl = useCallback(() => {
+    const E2 = eng();
+    const url = new URL(window.location.href);
+    url.search = '';
+    if (dynamicPreset) url.searchParams.set('preset', dynamicPreset);
+    url.searchParams.set('pseed', String(E2.pSeed));
+    url.searchParams.set('mseed', String(E2.mSeed));
+    url.searchParams.set('boundary', E2.boundary);
+    url.searchParams.set('radius', String(E2.radius));
+    url.searchParams.set('mode', E2.mode);
+    url.searchParams.set('tab', activeTab);
+    url.searchParams.set('fractal', fractalMode);
+    url.searchParams.set('fopacity', String(fractalOpacity));
+    const g = normalizePresetGen(presetGen);
+    url.searchParams.set('g_vel', String(g.velScale));
+    url.searchParams.set('g_jitter', String(g.jitter));
+    url.searchParams.set('g_angle', String(g.angle));
+    url.searchParams.set('g_shift', String(g.codeShift));
+    url.searchParams.set('g_flipx', g.flipX ? '1' : '0');
+    url.searchParams.set('g_flipy', g.flipY ? '1' : '0');
+    url.searchParams.set('g_seedoff', String(g.seedOffset));
+    url.searchParams.set('g_sym', g.symmetry);
+    url.searchParams.set('g_layout', g.codeLayout);
+    return url.toString();
+  }, [activeTab, dynamicPreset, fractalMode, fractalOpacity, presetGen]);
+  const copyShareUrl = useCallback(async () => {
+    const url = buildShareUrl();
+    try { await navigator.clipboard.writeText(url); toast('ok', 'Share URL скопійовано'); }
+    catch { window.prompt('Скопіюйте URL:', url); toast('info', 'Share URL підготовлено'); }
+  }, [buildShareUrl, toast]);
   const copyExperimentCard = async () => {
     const E2 = eng();
     const card = {
@@ -2362,6 +2439,7 @@ export default function App() {
           <button className="btn" onClick={importPresetRecipe} title="Імпортувати рецепт з JSON/буфера">Імпортувати рецепт</button>
           <button className="btn" onClick={copyExperimentCard} title="Скопіювати Experiment Card (preset+gen+seeds+config)">Копіювати картку</button>
           <button className="btn" onClick={importExperimentCard} title="Імпортувати Experiment Card з JSON/буфера">Імпортувати картку</button>
+          <button className="btn" onClick={copyShareUrl} title="Скопіювати URL з поточним станом (preset/gen/seeds/config)">Copy Share URL</button>
           <button className="btn" onClick={() => setPresetGen({ ...DEFAULT_PRESET_GEN })}>Скинути</button>
         </div>
         <div className="small" style={{ marginTop: 6, overflowWrap: 'anywhere' }}>Активний рецепт: {PRESET_GEN_RECIPES.find(r => JSON.stringify(normalizePresetGen(presetGen)) === JSON.stringify(normalizePresetGen(r.gen)))?.label || 'Custom'} · застосовується при натисканні «Застосувати» на пресеті.</div>
@@ -2403,7 +2481,19 @@ export default function App() {
             <span className="chip mono">FPS {fps}</span>
             <span className="chip mono">{E.boundary} · R={E.radius.toFixed(1)}</span>
             <span className="chip">Клік / драг — perturbation · радіус 120</span>
+            <button className="chip" onClick={() => setDebugMode(v => !v)} style={{ cursor: 'pointer' }}>{debugMode ? 'debug: on' : 'debug'}</button>
           </div>
+          {debugMode && (
+            <div style={{ position: 'absolute', left: 10, top: 10, background: 'rgba(0,0,0,0.72)', color: '#d7ffe9', padding: '8px 10px', borderRadius: 8, fontSize: 11, lineHeight: 1.5, fontFamily: 'monospace', maxWidth: 360, zIndex: 25 }}>
+              <div>ENGINE {ENGINE_VERSION} · SCHEMA {SCHEMA_VERSION}</div>
+              <div>PRESET {PRESET_ENGINE_VERSION} · PATTERN {PATTERN_ENGINE_VERSION}</div>
+              <div>step={E.simStep} N={E.count} fps={fps} running={String(running)}</div>
+              <div>mode={E.mode} boundary={E.boundary} R={E.radius.toFixed(2)}</div>
+              <div>pSeed={E.pSeed} mSeed={E.mSeed}</div>
+              <div>preset={dynamicPreset || '(none)'} tab={activeTab}</div>
+              <div>fractal={fractalMode} audio={audioEnabled ? 'on' : 'off'}</div>
+            </div>
+          )}
           <div style={{ position: 'absolute', right: 10, bottom: 10 }}><span className="chip" style={{ color: integrityOk ? 'var(--ok)' : 'var(--danger)' }}>{integrityOk ? '● інваріанти OK' : '● порушення — пауза'}</span></div>
         </div>
 

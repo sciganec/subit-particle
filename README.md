@@ -13,6 +13,7 @@
 - **Generation Config**: параметри генерації пресета (`velScale`, `jitter`, `angle`, `codeShift`, `flipX`, `flipY`, `seedOffset`, `symmetry`, `codeLayout`) + рецепти/Remix/Seed Sweep — застосовуються до початкових умов, не змінюють фізичний закон рушія.
 - **CA / Game of Life Lab**: окремий розділ клітинних автоматів (Life-like B/S), режими `finite-torus / finite-bounded / infinite`, налаштування розміру поля, конструктор кліком по canvas, RLE import/export, бібліотека готових патернів.
 - **Experiment Card**: copy/import JSON-картки (`presetId + presetGen + seeds + config + presentation`) для відтворюваного обміну експериментами.
+- **Share URL / Debug**: `Copy Share URL` для відтворюваного стану через URL params; `?debug` або toggle `debug` для overlay зі станом рушія.
 - **Fractal/Audio Atmosphere (PRESENTATION)**: детермінований фрактальний overlay (`mandelbrot/julia/tree`) та опційний Web Audio mapping від метрик симуляції; не впливають на фізику.
 - **Pattern/Graph/Temporal/Topology/Statistics**: аналітичні інструменти для спостереження динаміки (з явними межами достовірності).
 
