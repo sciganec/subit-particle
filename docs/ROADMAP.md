@@ -52,6 +52,17 @@
 | Experiment notebook/provenance | IN PROGRESS | Збереження експериментів із метаданими | Експорт з version/provenance |
 | GPU/WebGL performance track | RESEARCH | Прискорення для великих N | Не змінює семантику без окремої верифікації |
 
+## 5. CA Lab Roadmap (active, досвід Golly/LifeViewer/copy.sh/RuleHunt)
+
+> Межа: CA lab лишається окремим від particle-physics. Жодна CA-фіча не змінює інваріанти SUBIT-PARTICLE.
+
+| Milestone | Статус | Scope | Критерій готовності |
+|---|---:|---|---|
+| M1. Editor observability | DONE | Координати курсора, undo/redo (обмежений стек), population/births/deaths/bbox stats, Copy CA Share URL (rule/mode/size/RLE/view), drag&drop `.rle` | Працює у finite+infinite, build PASS, без зміни physics |
+| M2. Pattern workflow | PLANNED | Метадані патернів (source/tags/size), превʼю RLE header перед import, curated packs, paste-from-clipboard polish | Імпорт/каталог зрозумілі, без фрізів на великих RLE |
+| M3. Analysis & challenges | PLANNED | Population sparkline, density/center drift, period/stability hints, CA challenge cards (seed/rule/target) | Метрики presentation/analysis only, детермінований replay |
+| M4. Performance | RESEARCH | Оптимізація sparse key/step, chunked simulation, межа для великих полів | Великі патерни не блокують UI; семантика правил збережена |
+
 ## 5. Документація та реліз
 
 | Елемент | Статус | Опис |

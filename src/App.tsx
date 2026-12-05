@@ -1204,6 +1204,10 @@ export default function App() {
   const [caCam, setCaCam] = useState({ x: 0, y: 0 });
   const [caPatternFilter, setCaPatternFilter] = useState('');
   const [caRandomDensity, setCaRandomDensity] = useState(0.25);
+  const [caCursor, setCaCursor] = useState<{ x: number; y: number } | null>(null);
+  const [caStats, setCaStats] = useState({ births: 0, deaths: 0, pop: 0, minX: 0, maxX: 0, minY: 0, maxY: 0 });
+  const caUndoRef = useRef<{ cells: Set<string>; gen: number }[]>([]);
+  const caRedoRef = useRef<{ cells: Set<string>; gen: number }[]>([]);
   const caPanDragRef = useRef<{ x: number; y: number; camX: number; camY: number } | null>(null);
   const [tourOpen, setTourOpen] = useState(false);
   const [tourStep, setTourStep] = useState(0);
@@ -2101,6 +2105,30 @@ export default function App() {
       if (Number.isFinite(pseed) && sp.has('pseed')) { const ps = Math.max(0, Math.min(4294967295, Math.floor(pseed))); E2.pSeed = ps; setPSeedText(String(ps)); }
       const mseed = Number(sp.get('mseed'));
       if (Number.isFinite(mseed) && sp.has('mseed')) { const ms = Math.max(0, Math.min(4294967295, Math.floor(mseed))); E2.mSeed = ms; setMSeedText(String(ms)); const mr = mulberry32(ms >>> 0); E2.matrix = new Float32Array(4096); for (let i = 0; i < 4096; i++) E2.matrix[i] = validateFloat32((mr() - 0.5) * 4, 'matrix'); }
+      // CA params
+      const carule = sp.get('carule');
+      if (carule) setCaRuleText(carule);
+      const camode = sp.get('camode');
+      if (camode === 'finite-torus' || camode === 'finite-bounded' || camode === 'infinite') setCaMode(camode);
+      const caw = Number(sp.get('caw')); if (sp.has('caw') && Number.isFinite(caw)) setCaW(Math.max(1, Math.min(2000, Math.floor(caw))));
+      const cah = Number(sp.get('cah')); if (sp.has('cah') && Number.isFinite(cah)) setCaH(Math.max(1, Math.min(2000, Math.floor(cah))));
+      const caz = Number(sp.get('caz')); if (sp.has('caz') && Number.isFinite(caz)) setCaZoom(Math.max(1, Math.min(40, caz)));
+      const cax = Number(sp.get('cax')); const cay = Number(sp.get('cay'));
+      if (sp.has('cax') && sp.has('cay') && Number.isFinite(cax) && Number.isFinite(cay)) setCaCam({ x: cax, y: cay });
+      const carle = sp.get('carle');
+      if (carle) {
+        try {
+          const cells = caNormalize(parseRLE(carle));
+          let ox = 0, oy = 0;
+          const mode = (camode as any) || 'finite-torus';
+          const W = sp.has('caw') ? Math.max(1, Math.min(2000, Math.floor(caw))) : 64;
+          const H = sp.has('cah') ? Math.max(1, Math.min(2000, Math.floor(cah))) : 64;
+          if (mode !== 'infinite') { ox = Math.max(0, Math.floor((W - (Math.max(0, ...cells.map(c => c.x)) + 1)) / 2)); oy = Math.max(0, Math.floor((H - (Math.max(0, ...cells.map(c => c.y)) + 1)) / 2)); }
+          setCaCells(caCellsToSet(cells, ox, oy));
+          setCaGen(0);
+          setCaRleInput(carle);
+        } catch (e) { console.warn('CA URL RLE failed', e); }
+      }
       E2.grid = null;
       setUiTick(t => t + 1);
     } catch (e) {
@@ -2209,8 +2237,28 @@ export default function App() {
     url.searchParams.set('g_seedoff', String(g.seedOffset));
     url.searchParams.set('g_sym', g.symmetry);
     url.searchParams.set('g_layout', g.codeLayout);
+    // CA state (compact) — only when CA tab or has CA cells
+    if (activeTab === 'CA' || caCellsRef.current.size > 0) {
+      const caRuleRaw = parseCARule(caRuleText).raw;
+      url.searchParams.set('carule', caRuleRaw);
+      url.searchParams.set('camode', caMode);
+      url.searchParams.set('caw', String(caW));
+      url.searchParams.set('cah', String(caH));
+      url.searchParams.set('caz', String(Math.round(caZoom * 100) / 100));
+      url.searchParams.set('cax', String(Math.round(caCam.x * 100) / 100));
+      url.searchParams.set('cay', String(Math.round(caCam.y * 100) / 100));
+      const cells = caNormalize(caSetToCells(caCellsRef.current));
+      if (cells.length > 0 && cells.length <= 4000) {
+        const maxX = Math.max(...cells.map(c => c.x)); const maxY = Math.max(...cells.map(c => c.y));
+        const grid = Array.from({ length: maxY + 1 }, () => Array(maxX + 1).fill('b'));
+        for (const c of cells) if (c.y >= 0 && c.x >= 0) grid[c.y][c.x] = 'o';
+        let rle = `x=${maxX + 1},y=${maxY + 1},r=${caRuleRaw}$`;
+        for (let y = 0; y < grid.length; y++) { let line = '', run = 1; for (let x = 1; x <= grid[y].length; x++) { const prev = grid[y][x - 1], cur = x < grid[y].length ? grid[y][x] : null; if (cur === prev) run++; else { line += (run > 1 ? String(run) : '') + prev; run = 1; } } line = line.replace(/b+$/, ''); rle += line + (y === grid.length - 1 ? '!' : '$'); }
+        if (rle.length < 6000) url.searchParams.set('carle', rle);
+      }
+    }
     return url.toString();
-  }, [activeTab, dynamicPreset, fractalMode, fractalOpacity, presetGen]);
+  }, [activeTab, dynamicPreset, fractalMode, fractalOpacity, presetGen, caRuleText, caMode, caW, caH, caZoom, caCam]);
   const copyShareUrl = useCallback(async () => {
     const url = buildShareUrl();
     try { await navigator.clipboard.writeText(url); toast('ok', 'Share URL скопійовано'); }
@@ -2348,26 +2396,78 @@ export default function App() {
 
   // ---------- CA / Life lab ----------
   const caRule = useMemo(() => parseCARule(caRuleText), [caRuleText]);
+  const caSnapshot = useCallback((cells: Set<string>, gen: number) => ({ cells: new Set(cells), gen }), []);
+  const caPushUndo = useCallback((cells?: Set<string>, gen?: number) => {
+    const snap = caSnapshot(cells ?? caCellsRef.current, gen ?? caGen);
+    const stack = caUndoRef.current;
+    stack.push(snap);
+    if (stack.length > 80) stack.shift();
+    caRedoRef.current = [];
+  }, [caSnapshot, caGen]);
+  const caComputeStats = useCallback((prev: Set<string>, next: Set<string>) => {
+    let births = 0, deaths = 0;
+    for (const k of next) if (!prev.has(k)) births++;
+    for (const k of prev) if (!next.has(k)) deaths++;
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const k of next) { const [x, y] = k.split(',').map(Number); if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y; }
+    if (!next.size) { minX = 0; minY = 0; maxX = 0; maxY = 0; }
+    setCaStats({ births, deaths, pop: next.size, minX, maxX, minY, maxY });
+  }, []);
+  const caSetCellsTracked = useCallback((updater: (prev: Set<string>) => Set<string>, resetGen?: number) => {
+    setCaCells(prev => {
+      const next = updater(prev);
+      if (resetGen !== undefined) setCaGen(resetGen);
+      caComputeStats(prev, next);
+      return next;
+    });
+  }, [caComputeStats]);
+  const caUndo = useCallback(() => {
+    const stack = caUndoRef.current;
+    if (!stack.length) { setCaStatus('CA: undo порожній.'); return; }
+    const cur = caSnapshot(caCellsRef.current, caGen);
+    caRedoRef.current.push(cur);
+    const snap = stack.pop()!;
+    setCaCells(new Set(snap.cells));
+    setCaGen(snap.gen);
+    caComputeStats(cur.cells, snap.cells);
+    setCaStatus(`CA: undo (gen ${snap.gen}, pop ${snap.cells.size}).`);
+  }, [caGen, caSnapshot, caComputeStats]);
+  const caRedo = useCallback(() => {
+    const stack = caRedoRef.current;
+    if (!stack.length) { setCaStatus('CA: redo порожній.'); return; }
+    const cur = caSnapshot(caCellsRef.current, caGen);
+    caUndoRef.current.push(cur);
+    const snap = stack.pop()!;
+    setCaCells(new Set(snap.cells));
+    setCaGen(snap.gen);
+    caComputeStats(cur.cells, snap.cells);
+    setCaStatus(`CA: redo (gen ${snap.gen}, pop ${snap.cells.size}).`);
+  }, [caGen, caSnapshot, caComputeStats]);
   const caStepOnce = useCallback(() => {
+    caPushUndo(caCellsRef.current, caGen);
     setCaCells(prev => {
       const next = caStep(prev, caRule, caMode, caW, caH);
+      caComputeStats(prev, next);
       return next;
     });
     setCaGen(g => g + 1);
-  }, [caRule, caMode, caW, caH]);
+  }, [caRule, caMode, caW, caH, caPushUndo, caGen, caComputeStats]);
   const caRunSteps = useCallback((n: number) => {
     const steps = Math.max(1, Math.min(10000, Math.floor(n)));
     setCaRunning(false);
+    caPushUndo(caCellsRef.current, caGen);
     setCaCells(prev => {
       let cur = prev;
       for (let i = 0; i < steps; i++) cur = caStep(cur, caRule, caMode, caW, caH);
+      caComputeStats(prev, cur);
       return cur;
     });
     setCaGen(g => g + steps);
     setCaStatus(`CA: виконано ${steps} крок(ів).`);
-  }, [caRule, caMode, caW, caH]);
-  const caClear = useCallback(() => { setCaCells(new Set()); setCaGen(0); setCaStatus('CA: поле очищено.'); }, []);
+  }, [caRule, caMode, caW, caH, caPushUndo, caGen, caComputeStats]);
+  const caClear = useCallback(() => { caPushUndo(caCellsRef.current, caGen); setCaCells(new Set()); setCaGen(0); setCaStats({ births: 0, deaths: caCellsRef.current.size, pop: 0, minX: 0, maxX: 0, minY: 0, maxY: 0 }); setCaStatus('CA: поле очищено.'); }, [caPushUndo, caGen]);
   const caRandomize = useCallback(() => {
+    caPushUndo(caCellsRef.current, caGen);
     const w = caMode === 'infinite' ? Math.max(1, Math.min(500, caW || 64)) : Math.max(1, Math.min(2000, caW));
     const h = caMode === 'infinite' ? Math.max(1, Math.min(500, caH || 64)) : Math.max(1, Math.min(2000, caH));
     const s = new Set<string>();
@@ -2376,9 +2476,11 @@ export default function App() {
     const ox = caMode === 'infinite' ? -Math.floor(w / 2) : 0;
     const oy = caMode === 'infinite' ? -Math.floor(h / 2) : 0;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (rnd() < density) s.add(`${x + ox},${y + oy}`);
+    caComputeStats(caCellsRef.current, s);
     setCaCells(s); setCaGen(0); setCaStatus(`CA: випадкове заповнення ${w}×${h}, density=${density.toFixed(2)}${caMode === 'infinite' ? ' (центровано навколо 0,0)' : ''}.`);
-  }, [caW, caH, caMode, caRandomDensity]);
+  }, [caW, caH, caMode, caRandomDensity, caPushUndo, caGen, caComputeStats]);
   const caLoadPattern = useCallback((p: CAPattern) => {
+    caPushUndo(caCellsRef.current, caGen);
     const cells = p.cells ? p.cells : parseRLE(p.rle || '');
     const norm = caNormalize(cells);
     if (p.rule) setCaRuleText(p.rule);
@@ -2388,6 +2490,7 @@ export default function App() {
     let ox = 0, oy = 0;
     if (caMode !== 'infinite') { ox = Math.max(0, Math.floor((caW - (Math.max(0, ...norm.map(c => c.x)) + 1)) / 2)); oy = Math.max(0, Math.floor((caH - (Math.max(0, ...norm.map(c => c.y)) + 1)) / 2)); }
     const placed = caCellsToSet(norm, ox, oy);
+    caComputeStats(caCellsRef.current, placed);
     setCaCells(placed); setCaGen(0);
     // fit view to placed pattern
     if (caMode === 'infinite') {
@@ -2400,13 +2503,16 @@ export default function App() {
       setCaCam({ x: caW / 2, y: caH / 2 });
     }
     setCaStatus(`CA: завантажено патерн "${p.name}"${p.rule ? ` · rule ${p.rule}` : ''}.`);
-  }, [caMode, caW, caH]);
+  }, [caMode, caW, caH, caPushUndo, caGen, caComputeStats]);
   const caApplyRLE = useCallback(() => {
     try {
+      caPushUndo(caCellsRef.current, caGen);
       const cells = caNormalize(parseRLE(caRleInput));
       let ox = 0, oy = 0;
       if (caMode !== 'infinite') { ox = Math.max(0, Math.floor((caW - (Math.max(0, ...cells.map(c => c.x)) + 1)) / 2)); oy = Math.max(0, Math.floor((caH - (Math.max(0, ...cells.map(c => c.y)) + 1)) / 2)); }
-      setCaCells(caCellsToSet(cells, ox, oy)); setCaGen(0);
+      const placed = caCellsToSet(cells, ox, oy);
+      caComputeStats(caCellsRef.current, placed);
+      setCaCells(placed); setCaGen(0);
       if (caMode === 'infinite' && cells.length) {
         const minX = Math.min(...cells.map(c => c.x + ox)); const maxX = Math.max(...cells.map(c => c.x + ox));
         const minY = Math.min(...cells.map(c => c.y + oy)); const maxY = Math.max(...cells.map(c => c.y + oy));
@@ -2414,7 +2520,7 @@ export default function App() {
       }
       setCaStatus(`CA: RLE застосовано (${cells.length} клітинок).`);
     } catch (e) { setCaStatus(`CA: помилка RLE: ${e instanceof Error ? e.message : String(e)}`); }
-  }, [caRleInput, caMode, caW, caH]);
+  }, [caRleInput, caMode, caW, caH, caPushUndo, caGen, caComputeStats]);
   const caExportRLE = useCallback(() => {
     const cells = caNormalize(caSetToCells(caCellsRef.current));
     if (!cells.length) { setCaStatus('CA: немає живих клітинок для експорту.'); return; }
@@ -2455,6 +2561,11 @@ export default function App() {
     setCaCells(prev => {
       const next = new Set(prev);
       if (alive) next.add(k); else next.delete(k);
+      // lightweight stats update (manual edit)
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      for (const kk of next) { const [x, y] = kk.split(',').map(Number); if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y; }
+      if (!next.size) { minX = 0; minY = 0; maxX = 0; maxY = 0; }
+      setCaStats(s => ({ ...s, pop: next.size, minX, maxX, minY, maxY }));
       return next;
     });
   }, [caMode, caW, caH]);
@@ -2465,6 +2576,7 @@ export default function App() {
       (ev.target as HTMLElement).setPointerCapture?.(ev.pointerId);
       return;
     }
+    caPushUndo(caCellsRef.current, caGen);
     const k = `${pos.gx},${pos.gy}`;
     const alive = caCellsRef.current.has(k);
     const makeAlive = caTool === 'draw' ? !alive : false;
@@ -2474,8 +2586,10 @@ export default function App() {
     caPanDragRef.current = { x: ev.clientX, y: ev.clientY, camX: caCam.x, camY: caCam.y, paint: caTool === 'erase' ? 'erase' : (makeAlive ? 'draw' : 'erase') } as any;
     (ev.target as HTMLElement).setPointerCapture?.(ev.pointerId);
     setCaStatus(`CA: ${caTool} (${pos.gx}, ${pos.gy}).`);
-  }, [caPointerToCell, caTool, caCam, caSetCell]);
+  }, [caPointerToCell, caTool, caCam, caSetCell, caPushUndo, caGen]);
   const caOnPointerMove = useCallback((ev: React.PointerEvent<HTMLCanvasElement>) => {
+    const pos = caPointerToCell(ev);
+    if (pos) setCaCursor({ x: pos.gx, y: pos.gy });
     const drag = caPanDragRef.current as any;
     if (!drag || ev.buttons === 0) return;
     if (caTool === 'pan' || ev.buttons === 4) {
@@ -2484,7 +2598,7 @@ export default function App() {
       setCaCam({ x: drag.camX - dx, y: drag.camY - dy });
       return;
     }
-    const pos = caPointerToCell(ev); if (!pos) return;
+    if (!pos) return;
     if (drag.paint === 'draw') caSetCell(pos.gx, pos.gy, true);
     else if (drag.paint === 'erase') caSetCell(pos.gx, pos.gy, false);
   }, [caTool, caPointerToCell, caSetCell]);
@@ -2974,6 +3088,8 @@ export default function App() {
                   <button className="btn" onClick={() => caRunSteps(10)}>+10</button>
                   <button className="btn" onClick={() => caRunSteps(100)}>+100</button>
                   <button className="btn" onClick={caClear}>Очистити</button>
+                  <button className="btn" onClick={caUndo}>Undo</button>
+                  <button className="btn" onClick={caRedo}>Redo</button>
                 </div>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6, alignItems: 'center' }}>
                   <button className="btn" onClick={caRandomize}>Random</button>
@@ -2982,10 +3098,14 @@ export default function App() {
                 </div>
                 <div className="kv" style={{ marginTop: 8 }}><span>Покоління</span><b>{caGen}</b></div>
                 <div className="kv"><span>Живих клітинок</span><b>{caCells.size}</b></div>
+                <div className="kv"><span>Births / Deaths (last step)</span><b>{caStats.births} / {caStats.deaths}</b></div>
+                <div className="kv"><span>BBox</span><b>{caCells.size ? `${caStats.minX},${caStats.minY} → ${caStats.maxX},${caStats.maxY}` : '—'}</b></div>
+                <div className="kv"><span>Курсор</span><b>{caCursor ? `${caCursor.x}, ${caCursor.y}` : '—'}</b></div>
                 <label className="small">Швидкість (кроків/с) <b>{caSpeed}</b></label>
                 <input type="range" min={1} max={60} step={1} value={caSpeed} onChange={e => setCaSpeed(Number(e.target.value))} aria-label="Швидкість CA" />
                 <div style={{ marginTop: 8, display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                   <button className="btn" onClick={caExportRLE}>Експорт RLE + копіювати</button>
+                  <button className="btn" onClick={copyShareUrl} title="URL включає стан particle + CA (rule/mode/size/RLE/view)">Copy Share URL</button>
                 </div>
               </div>
             </div>
@@ -3002,7 +3122,7 @@ export default function App() {
               <span className="small">cam ({caCam.x.toFixed(1)}, {caCam.y.toFixed(1)})</span>
             </div>
             <div ref={caWrapRef} style={{ position: 'relative', height: 420, borderRadius: 12, border: '1px solid var(--line)', overflow: 'hidden', background: '#0b0f14' }}>
-              <canvas ref={caCanvasRef} onPointerDown={caOnPointerDown} onPointerMove={caOnPointerMove} onPointerUp={caOnPointerUp} onPointerLeave={caOnPointerUp} onWheel={caOnWheel} style={{ width: '100%', height: '100%', display: 'block', cursor: caTool === 'pan' ? 'grab' : 'crosshair', touchAction: 'none' }} aria-label="CA grid canvas" />
+              <canvas ref={caCanvasRef} onPointerDown={caOnPointerDown} onPointerMove={caOnPointerMove} onPointerUp={caOnPointerUp} onPointerLeave={(e) => { caOnPointerUp(); setCaCursor(null); }} onWheel={caOnWheel} style={{ width: '100%', height: '100%', display: 'block', cursor: caTool === 'pan' ? 'grab' : 'crosshair', touchAction: 'none' }} aria-label="CA grid canvas" />
             </div>
             <div className="small">Клік/drag — малювання або стирання (залежно від інструмента). Pan — перетягування виду. Колесо миші — zoom. Працює і для finite, і для infinite режиму.</div>
             <div className="lbl">Готові патерни</div>
@@ -3027,11 +3147,33 @@ export default function App() {
               ))}
             </div>
             <div className="lbl">RLE / Конструктор (простий)</div>
-            <textarea value={caRleInput} onChange={e => setCaRleInput(e.target.value)} rows={5} style={{ width: '100%', fontFamily: 'monospace', fontSize: 12 }} aria-label="RLE input" />
+            <textarea
+              value={caRleInput}
+              onChange={e => setCaRleInput(e.target.value)}
+              rows={5}
+              style={{ width: '100%', fontFamily: 'monospace', fontSize: 12 }}
+              aria-label="RLE input"
+              onDragOver={e => { e.preventDefault(); }}
+              onDrop={e => {
+                e.preventDefault();
+                const f = e.dataTransfer.files?.[0];
+                if (!f) return;
+                f.text().then(text => { setCaRleInput(text); setCaStatus(`CA: RLE файл завантажено (${f.name}).`); }).catch(() => setCaStatus('CA: не вдалося прочитати файл.'));
+              }}
+            />
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
               <button className="btn btn-primary" onClick={caApplyRLE}>Застосувати RLE</button>
               <button className="btn" onClick={() => { navigator.clipboard?.readText().then(t => { setCaRleInput(t); setCaStatus('CA: RLE вставлено з буфера.'); }).catch(() => setCaStatus('CA: не вдалося прочитати буфер.')); }}>Вставити RLE з буфера</button>
+              <label className="btn" style={{ cursor: 'pointer' }}>
+                Імпорт .rle файлу
+                <input type="file" accept=".rle,.txt,.cells,text/plain" style={{ display: 'none' }} onChange={e => {
+                  const f = e.target.files?.[0]; if (!f) return;
+                  f.text().then(text => { setCaRleInput(text); setCaStatus(`CA: файл імпортовано (${f.name}, ${text.length} chars).`); }).catch(() => setCaStatus('CA: не вдалося прочитати файл.'));
+                  e.currentTarget.value = '';
+                }} />
+              </label>
             </div>
+            <div className="small" style={{ marginTop: 4 }}>Можна перетягнути `.rle` файл на поле RLE. Великі патерни можуть бути обрізані guard-лімітом.</div>
             <div className="small" style={{ marginTop: 6 }}>Конструктор: оберіть інструмент Draw/Erase/Pan, малюйте по canvas (drag підтримується), використовуйте wheel-zoom/Fit, або завантажуйте патерни / вставляйте RLE. Вибраний патерн: <b>{caPatternName}</b>. Режим: <b>{caMode}</b>{caMode !== 'infinite' ? ` · поле ${caW}×${caH}` : ' · нескінченна площина'}.</div>
           </>)}
           {activeTab === 'SETTINGS' && (<>
