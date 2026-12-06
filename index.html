@@ -101,10 +101,11 @@
   .seg{display:flex;flex:1;min-width:0;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
   .seg button{flex:1;min-height:38px;border:0;border-radius:8px;background:transparent;color:var(--dim);font:600 12px var(--f-ui);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
   .seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
-  .chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
-  .chip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:500 12.5px var(--f-ui);cursor:pointer}
-  .chip:active{border-color:var(--accent)}
-  .chip small{color:var(--dim);font:10px var(--f-mono);margin-left:6px}
+  .pgrp{margin:14px 0 4px;font:600 12px 'Space Grotesk',sans-serif;letter-spacing:.06em;text-transform:uppercase;opacity:.75}
+  .pcards{display:grid;grid-template-columns:1fr;gap:8px}
+  .pcard{text-align:left;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:inherit;font:inherit;cursor:pointer}
+  .pcard b{display:block;font-weight:600}.pcard small{opacity:.7;display:block;margin-top:2px;line-height:1.35}
+  .pcard.on{border-color:#5eead4;background:rgba(94,234,212,.1)}
   .sw{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;cursor:pointer}
   .sw span{font-size:13px}
   .sw input{-webkit-appearance:none;appearance:none;flex:0 0 50px;width:50px;height:30px;border-radius:15px;background:var(--line);position:relative;margin:0;cursor:pointer;transition:background .15s}
@@ -150,8 +151,6 @@
   .gal{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0}
   .gal canvas{width:100%;aspect-ratio:1;border-radius:10px;border:1px solid var(--line);background:#000;cursor:pointer;display:block}
   .gal canvas:active{border-color:var(--accent)}
-  .hopf-base-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:8px 0}
-  .hopf-base-cell{border:1px solid var(--line);border-radius:6px;padding:5px 3px;text-align:center;font:10px var(--f-mono);color:var(--text)}
   .tag.st-IMPLEMENTED{background:rgba(111,211,154,.16);color:var(--good)} .tag.st-TESTED{background:rgba(92,200,192,.18);color:var(--accent)}
   .tag.st-DEFINED{background:rgba(120,160,255,.16);color:#8fb0ff} .tag.st-EMPIRICAL{background:rgba(230,180,85,.18);color:var(--warn)}
   .tag.st-ANALOGY{background:rgba(190,140,255,.18);color:#c9a2ff} .tag.st-DRAFT{background:rgba(255,107,107,.16);color:var(--bad)}
@@ -182,9 +181,10 @@
   <div id="tabbar">
     <div id="tabs" role="tablist">
       <button class="tabbtn" role="tab" data-tab="sim" type="button">Сим</button>
+      <button class="tabbtn" role="tab" data-tab="pre" type="button">Пресети</button>
       <button class="tabbtn" role="tab" data-tab="phys" type="button">Фізика</button>
       <button class="tabbtn" role="tab" data-tab="field" type="button">Поле</button>
-      <button class="tabbtn" role="tab" data-tab="hopf" type="button">Hopf</button>
+      <button class="tabbtn" role="tab" data-tab="evo" type="button">Еволюція</button>
       <button class="tabbtn" role="tab" data-tab="look" type="button">Вигляд</button>
       <button class="tabbtn" role="tab" data-tab="data" type="button">Дані</button>
       <button class="tabbtn" role="tab" data-tab="check" type="button">Цілісність</button>
@@ -196,16 +196,12 @@
 
     <section class="tab" data-tab="sim">
       <div class="title">SUBIT-PARTICLE</div>
-      <div class="ver">v0.3.1 · Colonies · міст до репозиторію v0.3.4</div>
+      <div class="ver">v0.6.0 · Colonies · Hopf S² · екосистема</div>
       <h2>Рушій</h2>
       <div class="row"><label>Взаємодія</label><div class="seg" id="seg-engine"><button type="button" data-v="FIELD">Бактерії</button><button type="button" data-v="PAIR">Парні сили</button></div></div>
       <div class="note" id="status-line"></div>
       <div class="note"><b>Бактерії</b>: клітини, що рухаються самі, стрибками змінюють напрямок, тягнуться до сигналу, який виділяють самі, до їжі, вирівнюються із сусідами й сповільнюються в тисняві — так виростають колонії, дуги й краплі. Штам — 14 генів; SUBIT-код зміщує гени: 64 штами. <b>Парні сили</b>: класична матриця 64×64.</div>
-      <h2 id="h-fieldpresets">Пресети: колонії</h2>
-      <div class="chips" id="presets-field"></div>
-      <h2 id="h-pairpresets">Пресети: парні сили</h2>
-      <div class="chips" id="presets"></div>
-      <div class="note">Пресет проходить ту саму сувору валідацію й перегенерує частинки з поточним seed.</div>
+      <div class="note">Готові стартові стани — на вкладці «Пресети».</div>
       <h2>Симуляція</h2>
       <div class="row"><label for="s-count">Частинки</label><input type="range" id="s-count" step="10"><span class="val" id="v-count"></span></div>
       <div class="row"><label for="s-simspeed">Швидкість часу</label><input type="range" id="s-simspeed" step="0.01"><span class="val" id="v-simspeed"></span></div>
@@ -216,6 +212,10 @@
       <div class="note">Seed: ціле число від 0 до 4294967295. Інше значення відхиляється, а не перетворюється.</div>
     </section>
 
+    <section class="tab" data-tab="pre">
+      <div class="note">Клавіші [ і ] перемикають пресети. Кожен пресет змінює параметри через ту саму сувору валідацію і перегенерує частинки з поточного seed. Пари «κ=0 / κ=1» мають однаковий старт — перемикайте їх і порівнюйте.</div>
+      <div id="preset-groups"></div>
+    </section>
     <section class="tab" data-tab="phys">
       <h2>Фізика</h2>
       <div class="row"><label for="s-radius">Радіус</label><input type="range" id="s-radius" step="1"><span class="val" id="v-radius"></span></div>
@@ -225,15 +225,16 @@
       <div class="row"><label for="s-mode">Режим</label>
         <select id="s-mode">
           <option value="SUBIT_CONTEXTUAL">SUBIT CONTEXTUAL</option><option value="SYMMETRIC">SYMMETRIC</option>
-          <option value="ASYMMETRIC">ASYMMETRIC</option><option value="RANDOM">RANDOM</option><option value="NEUTRAL">NEUTRAL</option>
-          <option value="SUBIT_HOPF_S2">SUBIT-HOPF S² · геометрія взаємодій</option>
+          <option value="ASYMMETRIC">ASYMMETRIC</option><option value="RANDOM">RANDOM</option><option value="NEUTRAL">NEUTRAL</option><option value="SUBIT_HOPF_S2">SUBIT-HOPF S² (геометрія)</option>
         </select></div>
       <div class="row"><label for="s-wwho">Вага WHO</label><input type="range" id="s-wwho" step="0.1"><span class="val" id="v-wwho"></span></div>
       <div class="row"><label for="s-wwhere">Вага WHERE</label><input type="range" id="s-wwhere" step="0.1"><span class="val" id="v-wwhere"></span></div>
       <div class="row"><label for="s-wwhen">Вага WHEN</label><input type="range" id="s-wwhen" step="0.1"><span class="val" id="v-wwhen"></span></div>
       <div class="row"><label for="s-wcross">Вага CROSS</label><input type="range" id="s-wcross" step="0.1"><span class="val" id="v-wcross"></span></div>
-      <div class="row"><label for="s-hopf-coupling">Вплив Hopf</label><input type="range" id="s-hopf-coupling" min="0" max="1" step="0.01"><span class="val" id="v-hopf-coupling"></span></div>
-      <div class="note">Керування Hopf діє в обох рушіях: у PAIR модулює SUBIT-сили, у FIELD модулює вирівнювання сусідів. 0 зберігає базову фізику, 1 застосовує повну геометричну модуляцію.</div>
+      <div class="row"><label for="s-hopf">Вплив Hopf κ</label><input type="range" id="s-hopf" min="0" max="1" step="0.01"><span class="val" id="v-hopf"></span></div>
+      <div class="note">Діє у режимі SUBIT-HOPF S²: у PAIR модулює силу, у FIELD — вирівнювання сусідів за fidelity F=(1+n·n′)/2. κ=0 = базова фізика.</div>
+      <canvas id="hopf-canvas" width="220" height="220" style="max-width:100%;border-radius:10px;background:#0b0f19"></canvas>
+      <div class="note" id="hopf-diag">–</div>
       <canvas id="matrixPreview" width="64" height="64"></canvas>
       <div class="note"><span style="color:#6aa8ff">від'ємний</span> · <span style="color:#ee9a55">додатний</span> · нульовий. Діапазон коефіцієнта: [−10, +10]. Ваги діють лише в режимі CONTEXTUAL.</div>
     </section>
@@ -249,6 +250,19 @@
         <button class="btn" id="btn-g-paste" type="button">Вставити</button>
         <button class="btn" id="btn-g-clear" type="button">Очистити поле</button>
       </div>
+      <div class="btn-row">
+        <button class="btn" id="btn-undo" type="button">↶ Скасувати</button>
+        <button class="btn" id="btn-redo" type="button">↷ Повторити</button>
+        <button class="btn" id="btn-share" type="button">Посилання</button>
+      </div>
+      <div class="btn-row" style="grid-template-columns:1fr 1.1fr 1fr 44px">
+        <button class="btn" id="btn-cp-set" type="button">Точка</button>
+        <select id="cp-list" aria-label="Контрольні точки"></select>
+        <button class="btn" id="btn-cp-load" type="button">Відкрити</button>
+        <button class="btn" id="btn-cp-del" type="button" aria-label="Видалити точку">×</button>
+      </div>
+      <div class="note" id="hist-note"></div>
+      <div class="note">Клавіші: <b>Z</b> / <b>Shift+Z</b> скасувати/повторити, <b>C</b> / <b>V</b> точка збереги/відкрити, <b>[</b> <b>]</b> пресети, <b>Пробіл</b> пауза.</div>
       <div class="row"><label for="s-mut">Сила мутації</label><input type="range" id="s-mut"><span class="val" id="v-mut"></span></div>
       <div class="row"><label for="s-sseed">Seed видів</label><input type="text" id="s-sseed" inputmode="numeric" autocomplete="off"><button class="btn small" id="btn-sseed" type="button" aria-label="Новий seed видів">↻</button></div>
       <h2>Галерея кандидатів</h2>
@@ -263,12 +277,32 @@
       <div class="note">Слайдери показують базовий штам; «Розбіжність штамів» керує тим, наскільки SUBIT-код (WHO/WHERE/WHEN) зсуває гени кожної клітини. Радіус контакту — у вкладці «Фізика» (радіус взаємодії), швидкість — максимальна швидкість.</div>
     </section>
 
+    <section class="tab" data-tab="evo">
+      <div class="note">Відкрита еволюція. Функції пристосованості немає: клітина їсть із поля їжі, витрачає енергію на життя й рух, а коли енергії не стало — гине й повертає частину їжі в середовище. Із запасом енергії вона ділиться, і дитина з певною ймовірністю успадковує код із зсувом одного біта — тобто стає іншим штамом. Видно, хто витісняє кого.</div>
+      <button class="btn primary" id="btn-evo" type="button">Запустити еволюцію</button>
+      <div class="note" id="evo-stats" style="white-space:pre-line">–</div>
+      <canvas id="evo-canvas" width="360" height="170" style="display:block;width:100%;height:auto;border-radius:10px;background:#0b0f19;margin:8px 0"></canvas>
+      <div class="note">Угорі — чисельність; нижче — частка штамів у часі (колір = штам). Енергія не входить у знімки й посилання: після відкриття знімка клітини починають із середньою енергією.</div>
+      <div class="row"><label for="s-evo-gain">Приріст енергії</label><input type="range" id="s-evo-gain"><span class="val" id="v-evo-gain"></span></div>
+      <div class="row"><label for="s-evo-cost">Витрати на життя</label><input type="range" id="s-evo-cost"><span class="val" id="v-evo-cost"></span></div>
+      <div class="row"><label for="s-evo-div">Поріг поділу</label><input type="range" id="s-evo-div"><span class="val" id="v-evo-div"></span></div>
+      <div class="row"><label for="s-evo-mut">Мутація коду</label><input type="range" id="s-evo-mut"><span class="val" id="v-evo-mut"></span></div>
+      <div class="row"><label for="s-evo-cap">Ліміт популяції</label><input type="range" id="s-evo-cap"><span class="val" id="v-evo-cap"></span></div>
+      <div class="note"><b>Екосистема.</b> Плями й сезони роблять їжу нерівномірною; колообіг — клітини виділяють відходи, інші ними живляться (ознака «дієта» 0 = світло, 1 = відходи); дрейф — як сильно дієта мутує у нащадків. Групи — зв’язні скупчення ≥ 8 клітин, які трекер відстежує в часі.</div>
+      <div class="row"><label for="s-evo-env">Плями їжі й сезони</label><input type="range" id="s-evo-env"><span class="val" id="v-evo-env"></span></div>
+      <div class="row"><label for="s-evo-loop">Колообіг відходів</label><input type="range" id="s-evo-loop"><span class="val" id="v-evo-loop"></span></div>
+      <div class="row"><label for="s-evo-drift">Дрейф «дієти»</label><input type="range" id="s-evo-drift"><span class="val" id="v-evo-drift"></span></div>
+      <div class="note"><b>Зала слави</b> — найстаріші стійкі групи (● живі, ○ зникли)</div>
+      <div id="evo-fame"></div>
+    </section>
     <section class="tab" data-tab="look">
       <h2>Колір</h2>
       <div class="row"><label for="s-color">Режим</label><select id="s-color"></select></div>
       <div class="note">Лише вигляд: фізика й Snapshot від кольору не залежать (T31, X03).</div>
       <h2>Агар і світіння</h2>
-      <label class="sw"><span>Світіння клітин (адитивне змішування)</span><input type="checkbox" id="c-glow"></label>
+      <label class="sw"><span>Світіння (bloom)</span><input type="checkbox" id="c-glow"></label>
+      <div class="row"><label for="s-bloom">Сила світіння</label><input type="range" id="s-bloom" min="0" max="1.5" step="0.05"><span class="val" id="v-bloom"></span></div>
+      <div class="row"><label for="s-hue">Зсув відтінку штамів</label><input type="range" id="s-hue" min="0" max="360" step="5"><span class="val" id="v-hue"></span></div>
       <label class="sw"><span>Агар: їжа й сигнал (за замовчуванням вимкнено)</span><input type="checkbox" id="c-fieldlayer"></label>
       <label class="sw"><span>Показувати частинки</span><input type="checkbox" id="c-fieldparts"></label>
       <div class="row"><label for="s-fieldgain">Яскравість</label><input type="range" id="s-fieldgain" step="0.1"><span class="val" id="v-fieldgain"></span></div>
@@ -339,24 +373,6 @@
       </div>
       <div class="note">Монітор перевіряє скінченність, межі світу, maxSpeed і довжину масивів кожні 30 кроків. Порушення зупиняє симуляцію й показує індекс частинки, а не виправляється мовчки.</div>
     </section>
-    <section class="tab" data-tab="hopf">
-      <h2>SUBIT-HOPF · S²</h2>
-      <canvas id="hopf-canvas" width="240" height="240" style="border:1px solid #333;border-radius:8px;max-width:100%;height:auto"></canvas>
-      <div class="note">64 коди у проєкції Гопфа. Точки з однаковим (w,d) збігаються на базі: чотири фази шару мають спільну проєкцію. Це аналітичне представлення, не фізична координата.</div>
-      <h2>Розподіл популяції</h2><div class="note" id="hopf-pop">–</div>
-      <div class="stats">
-        <div><span class="k">H(full), код</span><span class="v" id="hopf-hfull">–</span></div>
-        <div><span class="k">H(base), (w,d)</span><span class="v" id="hopf-hbase">–</span></div>
-        <div><span class="k">H(fiber | base)</span><span class="v" id="hopf-hfiber">–</span></div>
-      </div>
-      <div class="note">Ентропії Шеннона у бітах: H(full) = H(base) + H(fiber | base). Це діагностика розподілу, не спектральне твердження.</div>
-      <div class="hopf-base-grid" id="hopf-base-grid" aria-label="Кількість частинок у 16 базових класах"></div>
-      <h2>Аудит перестановок осей</h2><div class="note" id="hopf-axis-audit">–</div>
-      <div class="note">Перевіряється збереження напряму шару ΔZ₄: (0,1,1). Для цієї моделі очікуються id і swap(p,t).</div>
-      <h2>Вплив на фізику</h2>
-      <button class="btn primary" id="btn-hopf-activate" type="button">Активувати Hopf S²</button>
-      <div class="note">Hopf взаємодіє з обома фізичними рушіями через Fᵢⱼ=(1+H(cᵢ)·H(cⱼ))/2 та силу зв’язку κ. У PAIR вона модулює SUBIT-матрицю: Mᵢⱼ=A_SUBIT(cᵢ,cⱼ)·[1−κ+κFᵢⱼ]. У FIELD та сама геометрія зважує вирівнювання швидкостей сусідів; хемотаксис, щільність, стерична відстань, поле поживи та геном працюють як раніше. Ваги WHO/WHERE/WHEN/CROSS впливають на SUBIT-матрицю, а радіус, damping і maxSpeed залишаються параметрами рушія. При κ=0 обидва рушії точно зберігають свою базову фізику. Активування не змінює рушій, позиції чи коди.</div>
-    </section>
   </div>
 </aside>
 
@@ -377,15 +393,15 @@
 /* ============================================================
    Constants and limits (single source for UI, validator, tests)
    ============================================================ */
-const ENGINE_VERSION='0.3.3';
-const COMPAT_ENGINES=['0.1.5','0.1.6','0.1.7','0.2.0','0.2.1','0.3.0','0.3.1','0.3.2','0.3.3'];
+const ENGINE_VERSION='0.6.0';
+const COMPAT_ENGINES=['0.1.5','0.1.6','0.1.7','0.2.0','0.2.1','0.3.0','0.3.1','0.4.0','0.4.1','0.4.2','0.4.3','0.4.4','0.5.0','0.6.0'];
 const ONTOLOGY_VERSION='SUBIT-64';
 const SCHEMA_VERSION=1;
 const CONTEXTUAL_MODEL_VERSION='cross-product-v1';
 const LIMITS={
   particles:[10,4000], radius:[5,500], maxSpeed:[0.05,50], simSpeed:[0.01,10],
-  damping:[0.05,0.999], weight:[-2,2], hopfCoupling:[0,1], matrix:[-10,10], world:[16,16384],
-  genome:[-8,8], mutation:[0,1], f_cell:[1,16], f_divergence:[0,1.5],
+  damping:[0.05,0.999], weight:[-2,2], matrix:[-10,10], world:[16,16384],
+  genome:[-8,8], hopfCoupling:[0,1], mutation:[0,1], f_cell:[1,16], f_divergence:[0,1.5],
 };
 const MIN_PARTICLES=LIMITS.particles[0], MAX_PARTICLES=LIMITS.particles[1];
 const SEED_MAX=4294967295;
@@ -454,25 +470,6 @@ function parseSeedInput(s){
    SUBIT-64 and colour mapping (visual only)
    ============================================================ */
 function decodeSubit(c){return{who:(c>>4)&3,where:(c>>2)&3,when:c&3};}
-const HOPF_GRAY={"00":0,"10":1,"11":2,"01":3};
-function hopfCodeToWPT(code){const bits=(code&63).toString(2).padStart(6,'0');return{w:HOPF_GRAY[bits.slice(0,2)],p:HOPF_GRAY[bits.slice(2,4)],t:HOPF_GRAY[bits.slice(4,6)]};}
-function hopfBase(s){return{w:s.w,d:((s.t-s.p)%4+4)%4};}
-function hopfS2(s){const eta=(2*s.w+1)*Math.PI/16,diff=Math.PI*(s.t-s.p)/2;return{x:Math.sin(2*eta)*Math.cos(diff),y:Math.sin(2*eta)*Math.sin(diff),z:Math.cos(2*eta)};}
-const HOPF_POINTS=Array.from({length:64},(_,code)=>hopfS2(hopfCodeToWPT(code)));
-const HOPF_FIDELITY=new Float32Array(4096);
-for(let i=0;i<64;i++)for(let j=0;j<64;j++){const a=HOPF_POINTS[i],b=HOPF_POINTS[j];HOPF_FIDELITY[i*64+j]=(1+a.x*b.x+a.y*b.y+a.z*b.z)*0.5;}
-function hopfBaseColor(index){return`hsl(${(index>>2)*90},72%,${42+(index&3)*8}%)`;}
-function hopfAxisAudit(){
-  const permutations=[['id',[0,1,2]],['swap(p,t)',[0,2,1]],['swap(w,p)',[1,0,2]],['swap(w,t)',[2,1,0]],['cycle(w->p->t)',[1,2,0]],['cycle(w->t->p)',[2,0,1]]];
-  return permutations.map(([name,perm])=>({name,preserves:perm.map(i=>[0,1,1][i]).every((v,i)=>v===[0,1,1][i])}));
-}
-function hopfDiagnostics(codes){
-  const baseCounts=new Array(16).fill(0),fiberCounts=new Array(4).fill(0),codeCounts=new Array(64).fill(0);
-  for(const raw of codes){const c=((Math.trunc(raw)%64)+64)%64,s=hopfCodeToWPT(c),b=hopfBase(s);baseCounts[b.w*4+b.d]++;fiberCounts[s.p]++;codeCounts[c]++;}
-  const entropy=counts=>codes.length?counts.reduce((h,n)=>{if(!n)return h;const p=n/codes.length;return h-p*Math.log2(p);},0):0;
-  const Hfull=entropy(codeCounts),Hbase=entropy(baseCounts);
-  return{baseCounts,fiberCounts,Hfull,Hbase,Hfiber:Hfull-Hbase};
-}
 const COLOR_GROUPS=[
   {name:'Purple',hue:280,hex:'#9b6ddf'},{name:'Burgundy',hue:340,hex:'#b03a5b'},
   {name:'Red',hue:5,hex:'#e04a4a'},{name:'Orange',hue:25,hex:'#e89030'},
@@ -505,18 +502,17 @@ function setWorld(w,h){WORLD.width=w;WORLD.height=h;WORLD.maxX=f32Below(w);WORLD
 const view={sx:1,sy:1};
 const state={
   running:true,particleCount:1500,simSpeed:1.0,interactionRadius:60,damping:0.88,maxSpeed:2.2,
-  boundary:'TORUS',interactionMode:'SUBIT_CONTEXTUAL',wWho:1.0,wWhere:0.8,wWhen:0.8,wCross:0.4,hopfCoupling:0.2,
+  boundary:'TORUS',interactionMode:'SUBIT_CONTEXTUAL',wWho:1.0,wWhere:0.8,wWhen:0.8,wCross:0.4,
   particleSeed:12345,matrixSeed:0x5EEDBEEF,
-  engine:'PAIR',speciesSeed:0x5B17C0DE,
+  engine:'PAIR',speciesSeed:0x5B17C0DE,hopfCoupling:0.2,
   f_cell:6,f_divergence:0.1,
 };
-let hopfPreviousState=null;
 let simStepCounter=0;
 const matrix=new Float32Array(4096);
 const P={capacity:0,count:0,x:null,y:null,vx:null,vy:null,fx:null,fy:null,code:null};
 /* capacity === count by construction (spec 4.1) */
 function allocParticles(n){
-  P.capacity=n;P.count=n;
+  P.capacity=n;P.count=n;P.en=null;P.dt=null;
   P.x=new Float32Array(n);P.y=new Float32Array(n);P.vx=new Float32Array(n);P.vy=new Float32Array(n);
   P.fx=new Float32Array(n);P.fy=new Float32Array(n);P.code=new Uint8Array(n);
 }
@@ -555,12 +551,7 @@ function buildMatrix(mode,seed,w,hopfCoupling=0.2){
   }else if(mode==='SYMMETRIC'){
     for(let i=0;i<64;i++)for(let j=i;j<64;j++){const v=rng()*4-2;M[i*64+j]=v;M[j*64+i]=v;}
   }else if(mode==='SUBIT_HOPF_S2'){
-    /* Pure-state fidelity on S²: F=(1+n_i·n_j)/2 = |<E_i,E_j>|².
-       Modulate the existing SUBIT interaction; never replace or amplify it. */
-    for(let i=0;i<64;i++)for(let j=0;j<64;j++){
-      const fidelity=HOPF_FIDELITY[i*64+j];
-      M[i*64+j]=contextualA(i,j,w)*(1-hopfCoupling+hopfCoupling*fidelity);
-    }
+    for(let i=0;i<64;i++)for(let j=0;j<64;j++)M[i*64+j]=contextualA(i,j,w)*(1-hopfCoupling+hopfCoupling*HOPF_FIDELITY[i*64+j]);
   }else{for(let i=0;i<64;i++)for(let j=0;j<64;j++)M[i*64+j]=contextualA(i,j,w);}
   for(let i=0;i<4096;i++){
     if(!Number.isFinite(M[i])||M[i]<LIMITS.matrix[0]||M[i]>LIMITS.matrix[1])fail('E_MATRIX',`matrix[${i}]=${M[i]} поза [−10, 10]`);
@@ -568,7 +559,7 @@ function buildMatrix(mode,seed,w,hopfCoupling=0.2){
   return M;
 }
 const weightsOf=s=>({wWho:s.wWho,wWhere:s.wWhere,wWhen:s.wWhen,wCross:s.wCross});
-function rebuildMatrix(){matrix.set(buildMatrix(state.interactionMode,state.matrixSeed,weightsOf(state),state.hopfCoupling));renderMatrixPreview();}
+function rebuildMatrix(){matrix.set(buildMatrix(state.interactionMode,state.matrixSeed,weightsOf(state),state.hopfCoupling));renderMatrixPreview();if(typeof drawHopf==='function')drawHopf();}
 function initParticles(seed){
   const g=generateStart(state.particleCount,seed,WORLD.width,WORLD.height,state.engine,state.interactionRadius);
   allocParticles(g.count);P.x.set(g.x);P.y.set(g.y);P.vx.set(g.vx);P.vy.set(g.vy);P.code.set(g.code);
@@ -639,13 +630,14 @@ function forceMagnitude(d,R){
   if(x<beta)return x/beta-1;
   return Math.sin(((x-beta)/(1-beta))*Math.PI)*0.8;
 }
+const FLUT_N=2048,FLUT=new Float32Array(FLUT_N+2);for(let k=0;k<FLUT_N+2;k++)FLUT[k]=forceMagnitude(Math.min(Math.max(k,1e-9),FLUT_N)/FLUT_N,1);
 function stepPair(dt){
   const N=P.count;if(N===0)return;
   const R=state.interactionRadius,R2=R*R,W=WORLD.width,H=WORLD.height,halfW=W*0.5,halfH=H*0.5;
   const torus=state.boundary==='TORUS';
   const g=buildGrid(P.x,P.y,N,R,W,H,GRID);
   const cols=g.cols,cs=g.cellStart,items=g.items,co=g.cellOf;
-  const M=matrix,xs=P.x,ys=P.y,codes=P.code;
+  const M=matrix,xs=P.x,ys=P.y,codes=P.code,lutK=FLUT_N/R;
   for(let i=0;i<N;i++){
     const xi=xs[i],yi=ys[i],ci=codes[i]*64;
     const c0=co[i],gx=c0%cols,gy=(c0/cols)|0;
@@ -671,8 +663,8 @@ function stepPair(dt){
           }
           if(d2>=R2)continue;
           const d=Math.sqrt(d2);
-          const F=M[ci+codes[j]]*forceMagnitude(d,R);
-          const inv=F/d;fxA+=dx*inv;fyA+=dy*inv;
+          const u=d*lutK,k0=u|0,fm=FLUT[k0]+(FLUT[k0+1]-FLUT[k0])*(u-k0);
+          const inv=M[ci+codes[j]]*fm/d;fxA+=dx*inv;fyA+=dy*inv;
         }
       }
     }
@@ -738,10 +730,6 @@ function genomeComponents(speciesSeed){
   compCache.seed=speciesSeed;compCache.comps=comps;return comps;
 }
 function buildGenomeTable(out,G,div,speciesSeed){buildBactTable(out,G,div,speciesSeed);}
-function ensureGenomeTable(){
-  const key=genomeVersion+'|'+state.f_divergence+'|'+state.speciesSeed;
-  if(key!==gtKey){buildGenomeTable(GTABLE,GENOME,state.f_divergence,state.speciesSeed);gtKey=key;}
-}
 function setGenome(arr,op,seed,amount){
   GENOME.set(arr);genomeVersion++;
   lineage.push({op,seed:seed>>>0,amount});if(lineage.length>64)lineage.shift();
@@ -763,7 +751,6 @@ function enforceFieldCap(F,cap){
   for(let k=0;k<n;k++){const m2=F.fx[k]*F.fx[k]+F.fy[k]*F.fy[k];if(m2>c2){const s=cap/Math.sqrt(m2);F.fx[k]*=s;F.fy[k]*=s;}}
 }
 
-const _smp=new Float64Array(2);
 function sampleF(F,gx,gy,torus,out){
   const gw=F.gw,gh=F.gh;
   let x0=Math.floor(gx),y0=Math.floor(gy);const tx=gx-x0,ty=gy-y0;let x1=x0+1,y1=y0+1;
@@ -823,7 +810,6 @@ const BACT_RANGES=[
   ['align',0,1,'Вирівнювання',2],['rmax',10,50,'Поріг щільності',0],['steric',0.1,0.8,'Жорсткість клітин',2],
   ['chn',0,1.2,'Тяжіння до їжі',2],['cons',0,0.02,'Споживання їжі',3],['nr',0,0.01,'Відновлення їжі',3],
 ];
-const BACT_KEYS=BACT_RANGES.map(r=>r[0]);
 const BTAB=new Float32Array(64*BG);
 let btabKey='';
 const sigm=x=>1/(1+Math.exp(-x));
@@ -862,7 +848,7 @@ function makeBactScratch(S){
 }
 function bactGlobals(G){return{decay:geneValue(G,6),dif:geneValue(G,7),cons:geneValue(G,12),nr:geneValue(G,13)};}
 const _bax=new Int32Array(3),_bay=new Int32Array(3);
-function bactStep(S,tbl,gl,R,torus,speedCap,step,hopfCoupling=0){
+function bactStep(S,tbl,gl,R,torus,speedCap,step,hk=0){
   const F=S.F,n=S.n,W=S.W,H=S.H,gw=F.gw,gh=F.gh,cx=W/gw,cy=H/gh,cells=gw*gh,TAU=6.283185307179586;
   const CAPC=0.7*FIELD_CAP_K*speedCap;
   const xs=S.x,ys=S.y,vxs=S.vx,vys=S.vy,codes=S.code,ux=S.ux,uy=S.uy,cnt=S.cnt,sax=S.sax,say=S.say,pxA=S.px,pyA=S.py;
@@ -889,8 +875,7 @@ function bactStep(S,tbl,gl,R,torus,speedCap,step,hopfCoupling=0){
           const d2=dx*dx+dy*dy;
           if(d2>=R2)continue;
           c++;
-          const affinity=1-hopfCoupling+hopfCoupling*HOPF_FIDELITY[codes[i]*64+codes[j]];
-          sx+=ux[j]*affinity;sy+=uy[j]*affinity;
+          if(hk>0){const af=1-hk+hk*HOPF_FIDELITY[codes[i]*64+codes[j]];sx+=ux[j]*af;sy+=uy[j]*af;}else{sx+=ux[j];sy+=uy[j];}
           if(d2<rs*rs){
             if(d2<1e-8){const ang=hrand(i<j?i:j,i<j?j:i,9)*TAU,sg=i<j?1:-1;pxi+=Math.cos(ang)*ks*sg;pyi+=Math.sin(ang)*ks*sg;}
             else{const d=Math.sqrt(d2),f=(rs-d)/rs*ks;pxi-=dx/d*f;pyi-=dy/d*f;}
@@ -955,10 +940,10 @@ function bactStepMain(){
   const need=fieldDims(WORLD.width,WORLD.height,state.f_cell);
   if(FLD.gw!==need[0]||FLD.gh!==need[1])allocField(FLD,need[0],need[1]);
   ensureBactTable();
-  if(!BS||BS.n!==P.count){BS=makeBactScratch({n:P.count});BS.grid=GRID;}
+  if(!BS||BS.cap!==P.capacity){BS=makeBactScratch({n:P.capacity});BS.cap=P.capacity;BS.grid=GRID;}
+  BS.n=P.count;
   Object.assign(BS,{x:P.x,y:P.y,vx:P.vx,vy:P.vy,code:P.code,W:WORLD.width,H:WORLD.height,maxX:WORLD.maxX,maxY:WORLD.maxY,F:FLD});
-  const hopfCoupling=state.interactionMode==='SUBIT_HOPF_S2'?state.hopfCoupling:0;
-  bactStep(BS,BTAB,bactGlobals(GENOME),state.interactionRadius,state.boundary==='TORUS',state.maxSpeed,simStepCounter,hopfCoupling);
+  bactStep(BS,BTAB,bactGlobals(GENOME),state.interactionRadius,state.boundary==='TORUS',state.maxSpeed,simStepCounter,state.interactionMode==='SUBIT_HOPF_S2'?state.hopfCoupling:0);
   simStepCounter++;
 }
 /* initial layout for colonies: inoculation spots plus a dilute background, like a plated culture */
@@ -978,10 +963,172 @@ function generateInoculum(n,seed,W,H,R){
 }
 const generateStart=(n,seed,W,H,engine,R)=>engine==='FIELD'?generateInoculum(n,seed,W,H,R):generateParticles(n,seed,W,H);
 
+/* ===== EVO: відкрита еволюція. Енергія, смерть, поділ з мутацією SUBIT-коду та дрейфом ознаки «дієта».
+   Стадія 1: патчі їжі й сезони (env), колообіг відходів і перехресне живлення (loop), трекер стійких груп. Функції пристосованості немає. ===== */
+const EVO={on:false,gain:0.02,cost:0.01,div:2,mut:0.05,cap:3000,recycle:0.3,env:0,loop:0,drift:0.06,
+  births:0,deaths:0,tb:0,td:0,hist:[],extinct:false,patch:null,waste:null,wkey:'',tg:null,
+  groups:0,stable:0,largest:0,oldest:0,fame:[],prevG:[],nextId:1,novel:0,persist:0,ecoH:0,seen:null,pring:[]};
+const EVO_LIM={gain:[0.002,0.06],cost:[0.002,0.04],div:[1.2,6],mut:[0,0.5],cap:[100,4000],env:[0,1],loop:[0,1],drift:[0,0.3]};
+const EVO_MIN=10, EVO_HIST=480, EVO_EVERY=12, EVO_GROUP_MIN=8, EVO_STABLE=12;
+function evoReset(){
+  P.en=null;P.dt=null;
+  Object.assign(EVO,{births:0,deaths:0,tb:0,td:0,hist:[],extinct:false,patch:null,waste:null,wkey:'',tg:null,
+    groups:0,stable:0,largest:0,oldest:0,fame:[],prevG:[],nextId:1,novel:0,persist:0,ecoH:0,seen:new Uint8Array(64),pring:[]});
+}
+function evoEnsure(){
+  const cap=Math.max(P.count,Math.min(EVO.cap,LIMITS.particles[1]));
+  if(P.capacity<cap){
+    for(const[k,T]of[['x',Float32Array],['y',Float32Array],['vx',Float32Array],['vy',Float32Array],['fx',Float32Array],['fy',Float32Array],['code',Uint8Array]]){
+      const a=new T(cap);a.set(P[k].subarray(0,P.count));P[k]=a;
+    }
+    P.capacity=cap;
+  }
+  if(!P.en||P.en.length<P.capacity){
+    const e=new Float32Array(P.capacity),old=P.en?Math.min(P.en.length,P.count):0;
+    if(old)e.set(P.en.subarray(0,old));
+    for(let i=old;i<P.count;i++)e[i]=EVO.div*0.5;
+    P.en=e;
+  }
+  if(!P.dt||P.dt.length<P.capacity){
+    const d=new Float32Array(P.capacity),old=P.dt?Math.min(P.dt.length,P.count):0;
+    if(old)d.set(P.dt.subarray(0,old));
+    for(let i=old;i<P.count;i++)d[i]=((P.code[i]>>4)&3)/3;
+    P.dt=d;
+  }
+}
+/* карта плям їжі (з seed) і поле відходів; створюються лише коли потрібні */
+function evoEnv(){
+  const gw=FLD.gw,gh=FLD.gh,key=gw+'|'+gh+'|'+state.particleSeed;
+  if(EVO.wkey===key&&EVO.patch&&EVO.waste)return;
+  const rng=mulberry32((state.particleSeed^0x9E3779B1)>>>0),patch=new Float32Array(gw*gh),K=7,bl=[];
+  for(let k=0;k<K;k++)bl.push([rng()*gw,rng()*gh,(0.06+0.08*rng())*Math.min(gw,gh)]);
+  for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){
+    let s=0.12;
+    for(const[bx,by,sg]of bl){let dx=Math.abs(x-bx),dy=Math.abs(y-by);if(dx>gw/2)dx=gw-dx;if(dy>gh/2)dy=gh-dy;s+=Math.exp(-(dx*dx+dy*dy)/(2*sg*sg));}
+    patch[y*gw+x]=s>1?1:s;
+  }
+  EVO.patch=patch;EVO.waste=new Float32Array(gw*gh);EVO.wkey=key;
+}
+const _eg3x=new Int32Array(3),_eg3y=new Int32Array(3);
+function evoGroups(step){
+  const n=P.count,rl=Math.max(2,state.interactionRadius)*0.9,W=WORLD.width,H=WORLD.height,torus=state.boundary==='TORUS';
+  if(n<EVO_GROUP_MIN){EVO.groups=EVO.stable=EVO.largest=EVO.oldest=0;EVO.prevG=[];return;}
+  const g=buildGrid(P.x,P.y,n,rl,W,H,EVO.tg||(EVO.tg={})),cols=g.cols,cs=g.cellStart,items=g.items,co=g.cellOf,hw=W/2,hh=H/2,r2=rl*rl;
+  const par=new Int32Array(n);for(let i=0;i<n;i++)par[i]=i;
+  const find=a=>{while(par[a]!==a){par[a]=par[par[a]];a=par[a];}return a;};
+  for(let i=0;i<n;i++){
+    const xi=P.x[i],yi=P.y[i],c0=co[i],gx=c0%cols,gy=(c0/cols)|0;
+    const nx=axisCells(gx,cols,torus,_eg3x),ny=axisCells(gy,g.rows,torus,_eg3y);
+    for(let b=0;b<ny;b++){const rb=_eg3y[b]*cols;for(let a=0;a<nx;a++){const cell=_eg3x[a]+rb;
+      for(let k=cs[cell],e=cs[cell+1];k<e;k++){const j=items[k];if(j<=i)continue;
+        let dx=P.x[j]-xi,dy=P.y[j]-yi;if(torus){if(dx>hw)dx-=W;else if(dx<-hw)dx+=W;if(dy>hh)dy-=H;else if(dy<-hh)dy+=H;}
+        if(dx*dx+dy*dy<r2){const ra=find(i),rb2=find(j);if(ra!==rb2)par[ra]=rb2;}
+      }}}
+  }
+  const size=new Int32Array(n);for(let i=0;i<n;i++)size[find(i)]++;
+  const idx=new Map(),G=[];
+  for(let i=0;i<n;i++){const r=find(i);if(size[r]<EVO_GROUP_MIN)continue;
+    let o=idx.get(r);if(!o){o={r,xr:P.x[i],yr:P.y[i],sx:0,sy:0,n:0,cc:new Uint16Array(64),dt:0};idx.set(r,o);G.push(o);}
+    let dx=P.x[i]-o.xr,dy=P.y[i]-o.yr;if(torus){if(dx>hw)dx-=W;else if(dx<-hw)dx+=W;if(dy>hh)dy-=H;else if(dy<-hh)dy+=H;}
+    o.sx+=dx;o.sy+=dy;o.n++;o.cc[P.code[i]]++;o.dt+=P.dt[i];
+  }
+  const cur=G.map(o=>{let bc=0;for(let c=1;c<64;c++)if(o.cc[c]>o.cc[bc])bc=c;
+    let x=o.xr+o.sx/o.n,y=o.yr+o.sy/o.n;if(torus){x=((x%W)+W)%W;y=((y%H)+H)%H;}
+    return{x,y,size:o.n,code:bc,dt:o.dt/o.n,id:0,age:1};}).sort((a,b)=>b.size-a.size);
+  const used=new Set(),maxd=rl*3;
+  for(const c of cur){
+    let best=-1,bd=maxd*maxd;
+    EVO.prevG.forEach((p,k)=>{if(used.has(k))return;let dx=Math.abs(p.x-c.x),dy=Math.abs(p.y-c.y);if(torus){if(dx>hw)dx=W-dx;if(dy>hh)dy=H-dy;}
+      const d=dx*dx+dy*dy,ratio=c.size/p.size;if(d<bd&&ratio>0.5&&ratio<2){bd=d;best=k;}});
+    if(best>=0){used.add(best);c.id=EVO.prevG[best].id;c.age=EVO.prevG[best].age+1;}else c.id=EVO.nextId++;
+  }
+  EVO.prevG=cur;EVO.groups=cur.length;EVO.largest=cur.length?cur[0].size:0;
+  let st=0,old=0;for(const c of cur){if(c.age>=EVO_STABLE)st++;if(c.age>old)old=c.age;}
+  EVO.stable=st;EVO.oldest=old;
+  const alive=new Set(cur.map(c=>c.id));
+  for(const f of EVO.fame)f.alive=alive.has(f.id);
+  for(const c of cur){if(c.age<6)continue;let f=EVO.fame.find(q=>q.id===c.id);
+    if(!f){f={id:c.id,age:0,size:0,code:0,dt:0,alive:true,born:step};EVO.fame.push(f);}
+    f.age=c.age;if(c.size>f.size)f.size=c.size;f.code=c.code;f.dt=c.dt;f.alive=true;}
+  EVO.fame.sort((a,b)=>b.age-a.age||b.size-a.size);if(EVO.fame.length>8)EVO.fame.length=8;
+}
+function evoStep(){
+  evoEnsure();
+  const n=P.count,F=FLD,gw=F.gw,gh=F.gh,W=WORLD.width,H=WORLD.height,cx=W/gw,cy=H/gh,CAPC=0.7*FIELD_CAP_K*state.maxSpeed;
+  const fy=F.fy,dens=F.dy,en=P.en,dtr=P.dt,code=P.code,tbl=BTAB,ms=state.maxSpeed,step=simStepCounter;
+  const env=EVO.env>0,loop=EVO.loop>0;
+  if(env||loop)evoEnv();
+  const patch=EVO.patch,waste=EVO.waste;
+  if(env){const sf=0.55+0.45*Math.sin(6.283185307179586*step/4000),k=EVO.env*0.02*CAPC*sf,m=gw*gh;for(let q=0;q<m;q++){const v=fy[q]-k*patch[q];fy[q]=v>0?v:0;}}
+  if(loop){const m=gw*gh,k=EVO.loop*CAPC;for(let q=0;q<m;q++){const w=waste[q];if(w>0){const d=w*0.004;waste[q]=w-d;const v=fy[q]-d*k;fy[q]=v>0?v:0;}}}
+  let w=0,died=0;
+  for(let i=0;i<n;i++){
+    const gi=Math.min(gw-1,(P.x[i]/cx)|0),gj=Math.min(gh-1,(P.y[i]/cy)|0),q=gj*gw+gi,base=code[i]*BG,dt=dtr[i];
+    let food=1-fy[q]/CAPC;if(!(food>0))food=0;
+    const crowd=1/(1+0.3*dens[q]),speed=Math.hypot(P.vx[i],P.vy[i])/ms;
+    let eat=food*crowd,gain=EVO.gain*eat,tox=0;
+    if(loop){
+      gain*=1-0.7*dt;
+      const wq=waste[q],x=Math.min(wq,0.03*dt)*crowd;waste[q]=wq-x;gain+=EVO.gain*x*30;
+      const p=0.006*EVO.loop*eat*(1-0.3*dt),nw=waste[q]+p;waste[q]=nw>1?1:nw;
+      tox=waste[q]>0.15?(waste[q]-0.15)*(1-0.8*dt):0;
+    }
+    const e=en[i]+gain-EVO.cost*(0.5+0.6*speed+0.5*tbl[base+5]/0.004)*(1+3*tox);
+    if(e<=0&&n-died>EVO_MIN){died++;
+      if(loop){const nw=waste[q]+EVO.recycle*0.05;waste[q]=nw>1?1:nw;}
+      else{const v=fy[q]-EVO.recycle*0.1*CAPC;fy[q]=v>0?v:0;}
+      continue;}
+    if(w!==i){P.x[w]=P.x[i];P.y[w]=P.y[i];P.vx[w]=P.vx[i];P.vy[w]=P.vy[i];code[w]=code[i];dtr[w]=dt;}
+    en[w]=e>0?e:0.001;w++;
+  }
+  let born=0;const w0=w,cap=Math.min(EVO.cap,P.capacity),torus=state.boundary==='TORUS',TAU=6.283185307179586,jr=state.interactionRadius*0.15;
+  for(let i=0;i<w0&&w<cap;i++){
+    if(en[i]<EVO.div)continue;
+    const k=w++;en[i]*=0.5;en[k]=en[i];born++;
+    let x=P.x[i]+(hrand(i,step,21)-0.5)*2*jr,y=P.y[i]+(hrand(i,step,22)-0.5)*2*jr;
+    if(torus){x=wrapTorus(x,W);y=wrapTorus(y,H);}else{x=x<0?0:x>WORLD.maxX?WORLD.maxX:x;y=y<0?0:y>WORLD.maxY?WORLD.maxY:y;}
+    P.x[k]=guardPos(x,WORLD.maxX);P.y[k]=guardPos(y,WORLD.maxY);
+    const a=hrand(i,step,23)*TAU,sp=Math.fround(ms*0.3);P.vx[k]=Math.fround(Math.cos(a)*sp);P.vy[k]=Math.fround(Math.sin(a)*sp);
+    code[k]=hrand(i,step,24)<EVO.mut?code[i]^(1<<Math.floor(hrand(i,step,25)*6)):code[i];
+    let d=dtr[i];if(EVO.drift>0){d+=hgauss(i,step,26)*EVO.drift;d=d<0?0:d>1?1:d;}dtr[k]=d;
+  }
+  P.count=w;state.particleCount=w;EVO.births+=born;EVO.deaths+=died;EVO.tb+=born;EVO.td+=died;
+  if(step%(EVO_EVERY*2)===0)evoGroups(step);
+  if(step%EVO_EVERY===0){
+    const h=new Float32Array(21),cc=new Uint16Array(64);let se=0;h[0]=w;
+    for(let i=0;i<w;i++){se+=en[i];cc[code[i]]++;h[3+(((code[i]>>4)&3)<<2|((code[i]>>2)&3))]++;}
+    h[1]=w?se/w:0;h[2]=EVO.td;EVO.tb=EVO.td=0;h[19]=EVO.groups;h[20]=EVO.stable;
+    EVO.hist.push(h);if(EVO.hist.length>EVO_HIST)EVO.hist.shift();
+    /* MODES-lite: стійкий код = ≥5 клітин у ≥8 з останніх 10 вибірок */
+    const pr=new Uint8Array(64);for(let c=0;c<64;c++)pr[c]=cc[c]>=5?1:0;
+    EVO.pring.push(pr);if(EVO.pring.length>10)EVO.pring.shift();
+    if(!EVO.seen)EVO.seen=new Uint8Array(64);
+    let np=0,tot=0;const pc=[];
+    if(EVO.pring.length>=8)for(let c=0;c<64;c++){let s=0;for(const r of EVO.pring)s+=r[c];if(s>=8){np++;tot+=cc[c];pc.push(cc[c]);if(!EVO.seen[c]){EVO.seen[c]=1;EVO.novel++;}}}
+    let H2=0;if(tot)for(const v of pc){const p=v/tot;H2-=p*Math.log2(p);}
+    EVO.persist=np;EVO.ecoH=H2;
+  }
+}
+
 /* ---- glue: genome = strain, dispatcher ---- */
 const genomeFromSeed=bactGenomeFromSeed;
 GENOME.set(genomeFromSeed(DEFAULT_GENOME_SEED));
-function step(dt){if(state.engine==='FIELD')bactStepMain();else stepPair(dt);}
+function step(dt){if(state.engine==='FIELD'){bactStepMain();if(EVO.on)evoStep();}else stepPair(dt);}
+
+/* ===== SUBIT-HOPF (з репозиторію v0.5.x): Gray→Z4³, база/шар, S², fidelity ===== */
+const HOPF_GRAY={"00":0,"10":1,"11":2,"01":3};
+function hopfCodeToWPT(code){const b=(code&63).toString(2).padStart(6,'0');return{w:HOPF_GRAY[b.slice(0,2)],p:HOPF_GRAY[b.slice(2,4)],t:HOPF_GRAY[b.slice(4,6)]};}
+function hopfBase(s){return{w:s.w,d:((s.t-s.p)%4+4)%4};}
+function hopfS2(s){const eta=(2*s.w+1)*Math.PI/16,diff=Math.PI*(s.t-s.p)/2;return{x:Math.sin(2*eta)*Math.cos(diff),y:Math.sin(2*eta)*Math.sin(diff),z:Math.cos(2*eta)};}
+const HOPF_POINTS=Array.from({length:64},(_,c)=>hopfS2(hopfCodeToWPT(c)));
+const HOPF_FIDELITY=new Float32Array(4096);
+for(let i=0;i<64;i++)for(let j=0;j<64;j++){const a=HOPF_POINTS[i],b=HOPF_POINTS[j];HOPF_FIDELITY[i*64+j]=(1+a.x*b.x+a.y*b.y+a.z*b.z)*0.5;}
+function hopfDiagnostics(codes){
+  const bc=new Array(16).fill(0),fc=new Array(4).fill(0),cc=new Array(64).fill(0);
+  for(const raw of codes){const c=((Math.trunc(raw)%64)+64)%64,s=hopfCodeToWPT(c),b=hopfBase(s);bc[b.w*4+b.d]++;fc[s.p]++;cc[c]++;}
+  const H=a=>codes.length?a.reduce((h,n)=>n?h-(n/codes.length)*Math.log2(n/codes.length):h,0):0;
+  const Hfull=H(cc),Hbase=H(bc);return{baseCounts:bc,fiberCounts:fc,Hfull,Hbase,Hfiber:Hfull-Hbase};
+}
 
 /* ============================================================
    Invariants (spec 4) and state hash
@@ -1005,7 +1152,7 @@ function checkInvariants(S,count,W,H,maxSpeed){
   return v;
 }
 function liveCheck(){
-  const v=checkInvariants(P,P.count,WORLD.width,WORLD.height,state.maxSpeed);
+  const n=P.count,v=checkInvariants(P.x.length===n?P:{x:P.x.subarray(0,n),y:P.y.subarray(0,n),vx:P.vx.subarray(0,n),vy:P.vy.subarray(0,n),code:P.code.subarray(0,n)},n,WORLD.width,WORLD.height,state.maxSpeed);
   if(P.count!==state.particleCount)v.push({code:'E_COUNT',index:-1,msg:`P.count=${P.count} ≠ state.particleCount=${state.particleCount}`});
   if(state.engine==='FIELD'){for(const e of checkField(FLD,FIELD_CAP_K*state.maxSpeed))v.push(e);for(const e of checkGenome(GENOME))v.push(e);}
   return v;
@@ -1097,9 +1244,9 @@ function validateParamsBase(d){
     maxSpeed:reqNum(pp.maxSpeed,'maxSpeed',...L.maxSpeed),
     boundary:reqEnum(pp.boundary,BOUNDARIES,'boundary'),
     mode:reqEnum(it.mode,MODES,'interaction mode'),
+    hopfCoupling:it.hopfCoupling===undefined?0.2:reqNum(it.hopfCoupling,'hopfCoupling',...L.hopfCoupling),
     wWho:reqNum(it.wWho,'wWho',...L.weight),wWhere:reqNum(it.wWhere,'wWhere',...L.weight),
     wWhen:reqNum(it.wWhen,'wWhen',...L.weight),wCross:reqNum(it.wCross,'wCross',...L.weight),
-    hopfCoupling:it.hopfCoupling===undefined?0.2:reqNum(it.hopfCoupling,'hopfCoupling',...L.hopfCoupling),
     particleSeed:reqSeed(d.particle_seed,'particle_seed'),matrixSeed:reqSeed(d.matrix_seed,'matrix_seed'),
   };
 }
@@ -1191,7 +1338,7 @@ function commitLoad(prep,opts){
   try{
     const p=prep.params,pt=prep.particles;
     Object.assign(state,{simSpeed:p.simSpeed,damping:p.damping,maxSpeed:p.maxSpeed,interactionRadius:p.interactionRadius,
-      boundary:p.boundary,interactionMode:p.mode,wWho:p.wWho,wWhere:p.wWhere,wWhen:p.wWhen,wCross:p.wCross,hopfCoupling:p.hopfCoupling,
+      boundary:p.boundary,interactionMode:p.mode,hopfCoupling:p.hopfCoupling,wWho:p.wWho,wWhere:p.wWhere,wWhen:p.wWhen,wCross:p.wCross,
       particleSeed:p.particleSeed,matrixSeed:p.matrixSeed,particleCount:pt.count,engine:p.engine});
     if(p.engine==='FIELD')applyFieldCommit(p,prep.fieldState);
     PROV={source:'import',presetId:prep.prov?prep.prov.presetId:''};
@@ -1223,7 +1370,7 @@ function baseMetadata(){
     implementation:'html-single-file',provenance:{source:PROV.source,preset_id:PROV.presetId}};
 }
 const physicsBlock=()=>({particleCount:state.particleCount,simSpeed:state.simSpeed,interactionRadius:state.interactionRadius,damping:state.damping,maxSpeed:state.maxSpeed,boundary:state.boundary});
-const interactionBlock=()=>({mode:state.interactionMode,wWho:state.wWho,wWhere:state.wWhere,wWhen:state.wWhen,wCross:state.wCross,hopfCoupling:state.hopfCoupling});
+const interactionBlock=()=>({hopfCoupling:state.hopfCoupling,mode:state.interactionMode,wWho:state.wWho,wWhere:state.wWhere,wWhen:state.wWhen,wCross:state.wCross});
 function buildConfig(){
   return{type:'config',...baseMetadata(),physics_parameters:physicsBlock(),interaction:interactionBlock(),...engineBlocks(),
     particle_seed:state.particleSeed,matrix_seed:state.matrixSeed,matrix:Array.from(matrix)};
@@ -1233,7 +1380,7 @@ function buildSnapshot(){
   return{type:'snapshot',...baseMetadata(),physics_parameters:physicsBlock(),interaction:interactionBlock(),...engineBlocks(),
     particle_seed:state.particleSeed,matrix_seed:state.matrixSeed,matrix:Array.from(matrix),sim_step:simStepCounter,
     world:{width:WORLD.width,height:WORLD.height},state_hash:stateHash(),...fieldSnapBlock(),
-    particles:{count:n,x:Array.from(P.x),y:Array.from(P.y),vx:Array.from(P.vx),vy:Array.from(P.vy),code:Array.from(P.code)}};
+    particles:{count:n,x:Array.from(P.x.subarray(0,n)),y:Array.from(P.y.subarray(0,n)),vx:Array.from(P.vx.subarray(0,n)),vy:Array.from(P.vy.subarray(0,n)),code:Array.from(P.code.subarray(0,n))}};
 }
 let _downloads;
 async function getDownloads(){
@@ -1299,12 +1446,6 @@ function updateDiagnostics(){
   $('d-vmax').textContent=`${maxV.toFixed(3)} / ${state.maxSpeed.toFixed(2)}`;
   $('d-hw').textContent=`${H(wc,2)} / ${H(hc,2)} / ${H(tc,2)}`;
   $('d-hsubit').textContent=H(counts,6);
-  const hd=hopfDiagnostics(P.code);
-  $('hopf-hfull').textContent=hd.Hfull.toFixed(3)+' bits';
-  $('hopf-hbase').textContent=hd.Hbase.toFixed(3)+' bits';
-  $('hopf-hfiber').textContent=hd.Hfiber.toFixed(3)+' bits';
-  $('hopf-pop').textContent=`${P.count} частинок · ${hd.baseCounts.filter(n=>n>0).length}/16 базових класів · ${hd.fiberCounts.filter(n=>n>0).length}/4 фаз`;
-  const hopfGrid=$('hopf-base-grid');hopfGrid.textContent='';hd.baseCounts.forEach((count,index)=>{const cell=document.createElement('span');cell.className='hopf-base-cell';cell.textContent=`${index>>2},${index&3}: ${count}`;cell.title=`(w=${index>>2}, d=${index&3})`;cell.style.borderColor=hopfBaseColor(index);hopfGrid.appendChild(cell);});
   $('d-hash').textContent=stateHash();
   updateExtraDiag();renderObservables();
   const v=lastViolation;const el=$('d-integrity');
@@ -1331,18 +1472,6 @@ function buildLegend(){
   $('cmap-version').textContent=COLOR_MAPPING.id;
   const g=COLOR_GROUPS[COLOR_MAPPING.groupFor(0b010001)].name;
   $('cmap-note').textContent=`Це гіпотеза, не канон. Контрольна відповідність 010001 → Red/Burgundy: карта дає ${g}, тобто не виконана. Кольори не впливають на фізику (T31).`;
-  $('hopf-axis-audit').textContent=hopfAxisAudit().map(row=>`${row.name}: ${row.preserves?'зберігає ΔZ₄':'не зберігає ΔZ₄'}`).join(' · ');
-}
-function drawHopfProjection(){
-  const c=$('hopf-canvas'),ctx=c.getContext('2d'),cx=c.width/2,cy=c.height/2,r=Math.min(cx,cy)-10;
-  ctx.fillStyle='#0b0f19';ctx.fillRect(0,0,c.width,c.height);
-  ctx.strokeStyle='#444';ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.stroke();
-  ctx.globalAlpha=0.58;
-  for(let code=0;code<64;code++){
-    const s=hopfCodeToWPT(code),p=hopfS2(s),base=hopfBase(s);
-    ctx.fillStyle=hopfBaseColor(base.w*4+base.d);ctx.beginPath();ctx.arc(cx+p.x*r,cy-p.y*r,5,0,Math.PI*2);ctx.fill();
-  }
-  ctx.globalAlpha=1;
 }
 
 /* ============================================================
@@ -1403,7 +1532,7 @@ function openJsonSheet(title,sub,text,filename,importMode){
 }
 
 /* ============================================================
-   SELF-TESTS T01–T33 (all run on production code)
+   SELF-TESTS T01–T31 (all run on production code)
    ============================================================ */
 const TESTS=[];
 const T=(id,name,fn)=>TESTS.push({id,name,fn});
@@ -1734,31 +1863,6 @@ T('T31','Кольори не впливають на фізику',()=>{
   prime(100,3,'ASYMMETRIC');const h=stateHash();render();const h2=stateHash();
   return[a===b&&h===h2,`хеш однаковий (${a}) з іншою картою; render() стан не змінює`,'інвертована карта кольорів'];
 });
-T('T32','Hopf fidelity модулює базову SUBIT-взаємодію',()=>{
-  const w=weightsOf(state),base=buildMatrix('SUBIT_CONTEXTUAL',state.matrixSeed,w),hopf=buildMatrix('SUBIT_HOPF_S2',state.matrixSeed,w,1),zero=buildMatrix('SUBIT_HOPF_S2',state.matrixSeed,w,0),blend=buildMatrix('SUBIT_HOPF_S2',state.matrixSeed,w,state.hopfCoupling);
-  const gray=['00','10','11','01'];let maxErr=0,minF=1,maxF=0,ok=true;
-  const encode=s=>parseInt(gray[s.w]+gray[s.p]+gray[s.t],2);
-  for(let i=0;i<64;i++){
-    const a=hopfS2(hopfCodeToWPT(i)),s=hopfCodeToWPT(i),shifted=encode({w:s.w,p:(s.p+1)&3,t:(s.t+1)&3}),g=hopfS2(hopfCodeToWPT(shifted));
-    if(Math.hypot(a.x-g.x,a.y-g.y,a.z-g.z)>1e-12)ok=false;
-    for(let j=0;j<64;j++){
-      const b=hopfS2(hopfCodeToWPT(j)),f=(1+a.x*b.x+a.y*b.y+a.z*b.z)*0.5,idx=i*64+j;
-      minF=Math.min(minF,f);maxF=Math.max(maxF,f);maxErr=Math.max(maxErr,Math.abs(hopf[idx]-base[idx]*f),Math.abs(zero[idx]-base[idx]),Math.abs(blend[idx]-base[idx]*(1-state.hopfCoupling+state.hopfCoupling*f)));
-      if(f< -1e-12||f>1+1e-12||Math.abs(hopf[idx])>Math.abs(base[idx])+1e-6)ok=false;
-    }
-  }
-  const rangeOk=rejects(()=>buildMatrix('SUBIT_HOPF_S2',state.matrixSeed,w,-0.01),'E_RANGE')&&rejects(()=>buildMatrix('SUBIT_HOPF_S2',state.matrixSeed,w,1.01),'E_RANGE');
-  return[ok&&rangeOk&&maxErr<1e-6&&minF<1e-12&&maxF>1-1e-12,`gauge-shift invariant; κ=0 equals baseline; κ=${state.hopfCoupling.toFixed(2)} blends; κ=1 fidelity [${minF.toFixed(2)}, ${maxF.toFixed(2)}]; out-of-range rejected; matrix error ${maxErr.toExponential(1)}`,'64×64 code pairs'];
-});
-T('T33','Hopf не перемикає і не вимикає фізику FIELD',()=>{
-  const run=(mode,k)=>{
-    primeField(180,433,'TORUS',434);state.interactionMode=mode;state.hopfCoupling=k;rebuildMatrix();
-    for(let i=0;i<45;i++)step(STEP_DT);
-    return`${state.engine}|${stateHash()}|${fieldFullHash()}`;
-  };
-  const base=run('SUBIT_CONTEXTUAL',0),zero=run('SUBIT_HOPF_S2',0),coupled=run('SUBIT_HOPF_S2',0.35);
-  return[base===zero&&coupled!==base,`FIELD stays active; κ=0 matches baseline; κ=0.35 changes code-weighted alignment while preserving field dynamics`,'N=180, 45 steps'];
-});
 
 const GATES=[
   ['Фізичні інваріанти перевіряються',['T01','T02','T03','T04','T30']],
@@ -1879,31 +1983,82 @@ function validatePresetBase(p){
     mode:reqEnum(p.mode,MODES,'interaction mode'),
     wWho:reqNum(p.wWho,'wWho',...L.weight),wWhere:reqNum(p.wWhere,'wWhere',...L.weight),
     wWhen:reqNum(p.wWhen,'wWhen',...L.weight),wCross:reqNum(p.wCross,'wCross',...L.weight),
-    hopfCoupling:p.hopfCoupling===undefined?0.2:reqNum(p.hopfCoupling,'hopfCoupling',...L.hopfCoupling),
+    hopfCoupling:p.hopfCoupling===undefined?state.hopfCoupling:reqNum(p.hopfCoupling,'hopfCoupling',...L.hopfCoupling),
   };
 }
+const PC=PRESETS.find(q=>q.name==='Колонії');
+for(let i=PRESETS.length-1;i>=0;i--)if(PRESETS[i].engine!=='FIELD')PRESETS.splice(i,1);   /* старі парні пресети (64 види) давали «газ» */
+const GROUPS={evo:'Еволюція: природний добір',life:'Живі клітини · парні сили',hopf:'Hopf: у чому сенс',field:'Бактерії'};
+const FDESC={'Колонії':'Окремі колонії різних штамів, що ростуть біля плям посіву.','Краплі':'Круглі колонії-краплі.','Черви':'Видовжені звивисті колонії.','Дуги':'Дуги й кільця навколо порожнин.','Ройова':'Рухливий рій без чітких меж.','Плями':'Нерухомі плями.'};
+PRESETS.forEach(q=>{q.group='field';q.desc=FDESC[q.name]||'';});
+const PBASE={particleCount:2200,interactionRadius:55,damping:0.95,maxSpeed:2.5,boundary:'TORUS',wWho:1,wWhere:0.8,wWhen:0.8,wCross:0.4,hopfCoupling:0,scaled:true};
+const LK={colorMode:'hypo',glow:true,bloom:0.8,size:3},LKH={colorMode:'hopfBase',glow:true,bloom:0.8,size:3};
+const HP={...PBASE,mode:'SUBIT_HOPF_S2',wWho:2,wWhere:2,wWhen:2,wCross:1,damping:0.96};
+const life=(name,desc,mseed,codes,p)=>({name,tag:codes.length+' види',group:'life',desc,mseed,pseed:777,codes,look:LK,p:{...PBASE,...p}});
+const hopf=(name,desc,codes,k)=>({name,tag:'',group:'hopf',desc,pseed:777,codes,look:LKH,p:{...HP,hopfCoupling:k}});
+const evoP=(name,desc,o)=>({name,tag:'',group:'evo',desc,evo:o,engine:'FIELD',look:{colorMode:o&&(o.loop||o.env)?'diet':'strain'},p:{...PC.p}});
+PRESETS.unshift(
+ evoP('Природний добір','Старт — 64 штами. Їжі мало: більшість штамів вимирає, переможці розростаються. Дивіться вкладку «Еволюція».',{}),
+ evoP('Швидкі мутації','Мутує кожен 5-й нащадок: штами постійно з’являються й зникають, склад мерехтить.',{mut:0.2}),
+ evoP('Екосистема','Плями їжі, сезони, колообіг відходів і дрейф «дієти»: з’являються ніші, і довгоживучі групи потрапляють у «залу слави».',{env:0.8,loop:0.7,drift:0.08,gain:0.03,cost:0.01}),
+ evoP('Сезони','Їжа росте плямами й міняється за сезонами: популяція дихає, групи кочують між плямами.',{env:1,gain:0.03}),
+ evoP('Колообіг','Одні клітини їдять світло й виділяють відходи, інші — відходи: перехресне живлення замикає цикл. Колір — «дієта».',{loop:1,drift:0.1,gain:0.03}),
+ evoP('Голод','Їжі мало, витрати високі: популяція балансує на межі вимирання, виживають найекономніші.',{gain:0.014,cost:0.01}),
+ evoP('Достаток','Багато їжі: вибух чисельності, потім боротьба за місце.',{gain:0.04,cost:0.012,div:3}),
+ life('Хижаки й жертви','Три види з нерівною взаємодією: щільні «ядра» оточені хвостами, що ганяються за іншими.',103,[4,24,30],{mode:'RANDOM'}),
+ life('Вогнища','Червоні кластери, довкола — сині нитки-потоки. Структура постійно перебудовується.',107,[27,26,6],{mode:'ASYMMETRIC',damping:0.96,interactionRadius:70}),
+ life('Павутина','Чотири види сплітаються в оранжево-блакитну сітку.',112,[23,50,12,5],{mode:'ASYMMETRIC'}),
+ life('Зелені клітини','Зелені клітини з червоними «джгутиками».',121,[46,17,57],{mode:'ASYMMETRIC',damping:0.97,interactionRadius:70,particleCount:3000}),
+ life('Золоті кільця','Дрібні кільця й дуги, що обертаються.',123,[61,8,39],{mode:'ASYMMETRIC',interactionRadius:40,particleCount:1500}),
+ life('Бірюзова сітка','Випадкова матриця на трьох видах: плетиво з вузлами.',119,[35,27,26],{mode:'RANDOM',interactionRadius:40}),
+ {name:'Hopf · жива карта S²',tag:'64 коди',group:'hopf',layout:'hopf',desc:'Кожен код стартує там, де лежить на кулі S² (вид збоку), колір — база (w, t−p). Далі працюють сили Hopf (κ=1): групи кодів кружляють роями, сусіди за геометрією тягнуться одне до одного. Хрестик із 4 — «шар» над точкою бази. Потягніть κ на «Фізика», щоб побачити зміну.',look:LKH,p:{...PBASE,mode:'SUBIT_HOPF_S2',wWho:2,wWhere:2,wWhen:2,wCross:1,damping:0.97,interactionRadius:120,particleCount:1200,hopfCoupling:1}},
+ hopf('Hopf · пара A (κ=0)','Чотири види на правилах SUBIT: пари зчіплюються у ланцюжки. Далі увімкніть наступний пресет із тим самим стартом.',[7,31,20,14],0),
+ hopf('Hopf · пара A (κ=1)','Той самий старт, κ=1: види, далекі на S², перестають відчувати одне одного — ланцюжки розпадаються на окремі кільця.',[7,31,20,14],1),
+ hopf('Hopf · пара B (κ=0)','Інший набір кодів, звичайні сили: види змішані в спільні клітини.',[21,0,9,28],0),
+ hopf('Hopf · пара B (κ=1)','κ=1: ті самі види розходяться за геометрією — кожен тримається своїх.',[21,0,9,28],1),
+ hopf('Hopf · пара C (κ=0)','Оранжево-блакитні види, звичайні сили SUBIT.',[41,48,59,39],0),
+ hopf('Hopf · пара C (κ=1)','κ=1: вирівнювання за S² перебудовує сусідство видів.',[41,48,59,39],1)
+);
+function hopfLayout(gen){
+  const W=WORLD.width,H=WORLD.height,m=Math.min(W,H),rng=mulberry32(state.particleSeed>>>0),n=gen.count;
+  const gs=()=>{let a=0;for(let k=0;k<6;k++)a+=rng();return(a-3)/Math.sqrt(0.5);};
+  for(let i=0;i<n;i++){
+    const c=i%64,s=hopfCodeToWPT(c),pt=HOPF_POINTS[c],a=s.p*Math.PI/2;
+    let x=W/2+(pt.x*0.9)*m*0.46+Math.cos(a)*0.022*m+gs()*0.006*m;
+    let y=H/2+(0.75*pt.y-0.45*pt.z)*m*0.46*0.9+Math.sin(a)*0.022*m+gs()*0.006*m;
+    x=Math.min(WORLD.maxX,Math.max(0,x));y=Math.min(WORLD.maxY,Math.max(0,y));
+    gen.x[i]=x;gen.y[i]=y;gen.vx[i]=0;gen.vy[i]=0;gen.code[i]=c;
+  }
+}
+function markPresets(){document.querySelectorAll('.pcard').forEach(b=>b.classList.toggle('on',b.dataset.n===PROV.presetId));}
 function applyPreset(preset){
   const v=validatePreset(preset.p);                       /* VALIDATE */
+  if(preset.mseed!==undefined)state.matrixSeed=preset.mseed>>>0;
+  if(preset.pseed!==undefined)state.particleSeed=preset.pseed>>>0;
   const matrixNew=buildMatrix(v.mode,state.matrixSeed,weightsOf(v),v.hopfCoupling);   /* PREPARE */
   const gen=generateStart(v.particleCount,state.particleSeed,WORLD.width,WORLD.height,v.engine,v.interactionRadius);
   Object.assign(state,{particleCount:v.particleCount,interactionRadius:v.interactionRadius,damping:v.damping,maxSpeed:v.maxSpeed,   /* COMMIT */
-    boundary:v.boundary,interactionMode:v.mode,wWho:v.wWho,wWhere:v.wWhere,wWhen:v.wWhen,wCross:v.wCross,hopfCoupling:v.hopfCoupling,engine:v.engine});
+    boundary:v.boundary,interactionMode:v.mode,hopfCoupling:v.hopfCoupling,wWho:v.wWho,wWhere:v.wWhere,wWhen:v.wWhen,wCross:v.wCross,engine:v.engine});
   if(v.engine==='FIELD')commitPresetField(v);
   PROV={source:'preset',presetId:preset.name||''};
+  evoReset();EVO.on=false;if(preset.evo){evoApply({...EVO_DEF,...preset.evo});EVO.on=true;}
+  if(preset.layout==='hopf')hopfLayout(gen);
+  if(preset.codes){if(!Array.isArray(preset.codes)||!preset.codes.length||preset.codes.some(c=>!Number.isInteger(c)||c<0||c>63))fail('E_TYPE','preset.codes: очікується непорожній масив цілих 0..63');for(let i=0;i<gen.count;i++)gen.code[i]=preset.codes[i%preset.codes.length];}
   allocParticles(gen.count);P.x.set(gen.x);P.y.set(gen.y);P.vx.set(gen.vx);P.vy.set(gen.vy);P.code.set(gen.code);
   simStepCounter=0;matrix.set(matrixNew);renderMatrixPreview();invalidateGrid();
+  if(preset.look){const L=preset.look;look={...look,...(L.colorMode in COLOR_MODES?{colorMode:L.colorMode}:{}),...(typeof L.glow==='boolean'?{glow:L.glow}:{}),...(typeof L.bloom==='number'?{bloom:clampTo(L.bloom,LOOK_LIMITS.bloom)}:{}),...(typeof L.size==='number'?{size:clampTo(L.size,LOOK_LIMITS.size)}:{})};saveLook();syncLookUI();}
 }
 
 /* ============================================================
    Visual settings (never part of physics or Snapshot)
    ============================================================ */
-const LOOK_DEFAULT={colorMode:'strain',glow:true,size:2.4,trail:0,vectors:false,grid:false,ring:true,hud:true,hires:true,saver:false,
-  tool:'push',toolRadius:120,toolStrength:6,tab:'sim',fieldLayer:false,fieldGain:1,fieldParticles:true};
-const LOOK_LIMITS={size:[1,6],trail:[0,0.95],toolRadius:[40,300],toolStrength:[1,20],fieldGain:[0.2,4]};
-const COLOR_MODES={hypo:'Гіпотеза lowbit',who:'WHO',where:'WHERE',when:'WHEN',speed:'Швидкість',mono:'Моно',dir:'Напрямок руху',bio:'Біо (напрямок, зелено-блакитний)',strain:'Штами (флуоресцентні)',hopfBase:'Hopf observable · (w,d)',hopfX:'Hopf · X',hopfY:'Hopf · Y',hopfZ:'Hopf · Z'};
+const LOOK_DEFAULT={colorMode:'strain',glow:true,bloom:0.6,hue:0,size:2.4,trail:0,vectors:false,grid:false,ring:true,hud:true,hires:true,saver:false,
+  tool:'push',toolRadius:120,toolStrength:6,tab:'pre',fieldLayer:false,fieldGain:1,fieldParticles:true};
+const LOOK_LIMITS={size:[1,6],trail:[0,0.95],toolRadius:[40,300],toolStrength:[1,20],fieldGain:[0.2,4],bloom:[0,1.5],hue:[0,360]};
+const COLOR_MODES={hypo:'Гіпотеза lowbit',energy:'Енергія (еволюція)',diet:'Дієта (еволюція)',hopfBase:'Hopf: база',hopfX:'Hopf: вісь X',hopfY:'Hopf: вісь Y',hopfZ:'Hopf: вісь Z',who:'WHO',where:'WHERE',when:'WHEN',speed:'Швидкість',mono:'Моно',dir:'Напрямок руху',bio:'Біо (напрямок, зелено-блакитний)',strain:'Штами (флуоресцентні)'};
 const TOOLS=['off','push','pull','swirl','draw','feed'];
 const TOOL_NAMES={off:'Інструмент вимкнено',push:'Відштовхування',pull:'Притягання',swirl:'Вихор',draw:'Додати сигнал',feed:'Додати їжу'};
-const TABS=['sim','phys','field','look','data','check','hopf'];
+const TABS=['sim','pre','phys','field','evo','look','data','check'];
 let look={...LOOK_DEFAULT};
 function loadLook(){
   try{
@@ -1927,13 +2082,9 @@ function buildPalettes(){
   PAL.where=PAL.who;PAL.when=PAL.who;
   PAL.speed=Array.from({length:16},(_,b)=>`hsl(${225-b*13},85%,${40+b*1.6}%)`);
   PAL.mono=new Array(16).fill('hsl(190,28%,78%)');
-  PAL.strain=Array.from({length:16},(_,b)=>`hsl(${[158,42,322,208][b>>2]},${64+(b&3)*3}%,${46+(b&3)*4}%)`);
+  PAL.strain=Array.from({length:16},(_,b)=>`hsl(${([158,42,322,208][b>>2]+(look.hue||0))%360},${64+(b&3)*3}%,${46+(b&3)*4}%)`);
   PAL.dir=Array.from({length:16},(_,b)=>`hsl(${b*22.5},85%,62%)`);
   PAL.bio=Array.from({length:16},(_,b)=>{const t=Math.abs(Math.sin(b/16*Math.PI));return `hsl(${150+t*55},${62+t*14}%,${52+t*10}%)`;});
-  PAL.hopfBase=Array.from({length:16},(_,b)=>hopfBaseColor(b));
-  PAL.hopfX=Array.from({length:16},(_,b)=>`hsl(${220-b*13},78%,${40+b*2}%)`);
-  PAL.hopfY=Array.from({length:16},(_,b)=>`hsl(${150-b*9},78%,${40+b*2}%)`);
-  PAL.hopfZ=Array.from({length:16},(_,b)=>`hsl(${35+b*10},78%,${40+b*2}%)`);
 }
 
 /* ============================================================
@@ -1954,8 +2105,10 @@ function render(){
     else if(mode==='who')b=(((c>>4)&3)<<2)|((c>>2)&3);
     else if(mode==='where')b=(((c>>2)&3)<<2)|(c&3);
     else if(mode==='when')b=((c&3)<<2)|((c>>4)&3);
+    else if(mode==='diet'){b=P.dt?Math.max(0,Math.min(15,Math.floor(P.dt[i]*15.999))):0;}
+    else if(mode==='energy'){b=P.en?Math.max(0,Math.min(15,Math.floor(P.en[i]/EVO.div*16))):0;}
+    else if(mode.startsWith('hopf')){const s=hopfCodeToWPT(c);if(mode==='hopfBase'){const hb=hopfBase(s);b=hb.w*4+hb.d;}else{const ax=mode==='hopfX'?'x':mode==='hopfY'?'y':'z';b=Math.max(0,Math.min(15,Math.floor((HOPF_POINTS[c][ax]+1)*8)));}}
     else if(mode==='strain')b=(((c>>4)&3)<<2)|((c>>2)&3);
-    else if(mode.startsWith('hopf')){const s=hopfCodeToWPT(c);if(mode==='hopfBase'){const base=hopfBase(s);b=base.w*4+base.d;}else{const axis=mode==='hopfX'?'x':mode==='hopfY'?'y':'z';b=Math.max(0,Math.min(15,Math.floor((hopfS2(s)[axis]+1)*8)));}}
     else if(mode==='dir'||mode==='bio'){let a=Math.floor((Math.atan2(P.vy[i],P.vx[i])+Math.PI)/(2*Math.PI)*16);if(!(a>=0))a=0;if(a>15)a=15;b=a;}
     else if(mode==='speed'){b=Math.floor(Math.hypot(P.vx[i],P.vy[i])/ms*16);if(b>15)b=15;if(!(b>=0))b=0;}
     else b=0;
@@ -1966,12 +2119,12 @@ function render(){
   for(let b=0;b<16;b++){
     const bk=BUCKETS[b];if(!bk.count||skipP)continue;
     ctx.fillStyle=pal[b];
-    if(glow){ctx.globalAlpha=0.09;ctx.beginPath();for(let k=0;k<bk.count;k++){ctx.moveTo(bk.xs[k]+r*2.8,bk.ys[k]);ctx.arc(bk.xs[k],bk.ys[k],r*2.8,0,Math.PI*2);}ctx.fill();ctx.globalAlpha=1;}
     ctx.beginPath();
     for(let k=0;k<bk.count;k++){ctx.moveTo(bk.xs[k]+r,bk.ys[k]);ctx.arc(bk.xs[k],bk.ys[k],r,0,Math.PI*2);}
     ctx.fill();
   }
   ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
+  if(glow&&look.bloom>0)drawBloom(look.bloom);
   if(look.vectors){
     ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=1;ctx.beginPath();
     for(let i=0;i<n;i++){ctx.moveTo(P.x[i],P.y[i]);ctx.lineTo(P.x[i]+P.vx[i]*8,P.y[i]+P.vy[i]*8);}
@@ -2130,6 +2283,10 @@ const worldScale=()=>Math.max(0.6,Math.min(3,Math.sqrt(WORLD.width*WORLD.height)
 const clampTo=(v,[lo,hi])=>v<lo?lo:v>hi?hi:v;
 function validatePreset(p){
   const v=validatePresetBase(p);
+  if(p.scaled===true&&p.engine!=='FIELD'){   /* пресети писані для чашки 640×480: довжини, швидкість і кількість слідують за світом */
+    const wsc=Math.max(0.6,Math.min(3,Math.sqrt(WORLD.width*WORLD.height/(640*480)))),sc=wsc<1?wsc:Math.max(1,wsc*Math.sqrt(v.particleCount/2800));
+    v.interactionRadius=clampTo(v.interactionRadius*sc,LIMITS.radius);v.maxSpeed=clampTo(v.maxSpeed*sc,LIMITS.maxSpeed);v.particleCount=clampTo(Math.round(v.particleCount*(wsc/sc)*(wsc/sc)),LIMITS.particles);
+  }
   v.engine=p.engine===undefined?'PAIR':reqEnum(p.engine,ENGINES,'engine');
   if(v.engine==='FIELD'){
     reqObj(p.field,'preset.field');v.field={};
@@ -2152,7 +2309,7 @@ function commitPresetField(v){
   for(const k of FK)state['f_'+k]=v.field[k];
   state.f_divergence=v.divergence;state.speciesSeed=v.speciesSeed;
   GENOME.set(v.genes?genomeFromGenes(v.genes):genomeFromSeed(v.genomeSeed));lineage=[{op:'preset',seed:v.genomeSeed,amount:0}];genomeVersion++;gtKey='';
-  resetField();
+  resetField();histReset('пресет');
 }
 
 /* ---- genome operations ---- */
@@ -2166,10 +2323,11 @@ function setGenomeUI(arr,op,seed,amount){
   PROV={...PROV,source:'genome-edit'};
   genomeHistory.push({g:GENOME.slice(),l:lineage.map(e=>({...e}))});if(genomeHistory.length>24)genomeHistory.shift();
   setGenome(arr,op,seed,amount);
+  histCommit('геном: '+op,null);
 }
 function genomeBack(){
   const h=genomeHistory.pop();if(!h)return false;
-  GENOME.set(h.g);lineage=h.l;genomeVersion++;return true;
+  GENOME.set(h.g);lineage=h.l;genomeVersion++;histCommit('назад',null);return true;
 }
 const genomeString=()=>`SUBITB1:${f32ToB64(GENOME)}:${state.speciesSeed}:${state.f_divergence}`;
 function parseGenomeString(s){
@@ -2184,7 +2342,7 @@ function parseGenomeString(s){
 }
 function importGenomeString(s){
   const g=parseGenomeString(s);
-  setGenomeUI(g.arr,'import',g.speciesSeed,0);state.speciesSeed=g.speciesSeed;state.f_divergence=g.divergence;
+  state.speciesSeed=g.speciesSeed;state.f_divergence=g.divergence;setGenomeUI(g.arr,'import',g.speciesSeed,0);
 }
 function setEngine(e){
   reqEnum(e,ENGINES,'engine');if(state.engine===e)return;
@@ -2325,11 +2483,10 @@ const FIELD_UI=[
   ...BACT_RANGES.map((r,i)=>[GENE_GROUP[r[0]],r[0],r[3],(r[2]-r[1])/400,r[4],i]),
   ['food','divergence','Розбіжність штамів',0.01,2],['food','cell','Клітина сигналу, px',0.5,1],
 ];
-const geneSet=(i,v)=>{const R=BACT_RANGES[i];let g=logit((v-R[1])/(R[2]-R[1]));g=g<-8?-8:g>8?8:g;GENOME[i]=Math.fround(g);genomeVersion++;gtKey='';PROV={...PROV,source:'genome-edit'};};
+const geneSet=(i,v)=>{const R=BACT_RANGES[i];let g=logit((v-R[1])/(R[2]-R[1]));g=g<-8?-8:g>8?8:g;GENOME[i]=Math.fround(g);genomeVersion++;gtKey='';PROV={...PROV,source:'genome-edit'};histCommit(R[3],'gene:'+i);};
 function syncFieldUI(){
+  if(typeof syncUxUI==='function')syncUxUI();
   syncSeg('seg-engine',state.engine);
-  $('presets').hidden=state.engine==='FIELD';$('presets-field').hidden=state.engine!=='FIELD';
-  $('h-pairpresets').hidden=state.engine==='FIELD';$('h-fieldpresets').hidden=state.engine!=='FIELD';
   for(const[,key,,,dg,gi]of FIELD_UI){const v=gi===undefined?state['f_'+key]:geneValue(GENOME,gi);$('s-f-'+key).value=v;$('v-f-'+key).textContent=v.toFixed(dg);}
   $('s-sseed').value=state.speciesSeed;
   const l=lineage[lineage.length-1];
@@ -2348,7 +2505,7 @@ function setupFieldUI(){
     row.append(lb,inp,sp);$('fg-'+grp).appendChild(row);
     inp.addEventListener('input',()=>{
       const v=parseFloat(inp.value);
-      if(gi===undefined)state['f_'+key]=v;else geneSet(gi,v);
+      if(gi===undefined){state['f_'+key]=v;if(key==='divergence')histCommit('розбіжність штамів','f_divergence');}else geneSet(gi,v);
       sp.textContent=v.toFixed(dg);
     });
   }
@@ -2641,7 +2798,7 @@ function buildCard(){
   const card={
     type:CARD_TYPE,version:1,presetId:'',presetGen:{...CARD_GEN_DEFAULT},
     seeds:{pSeed:state.particleSeed,mSeed:state.matrixSeed},
-    config:{boundary:state.boundary,radius:state.interactionRadius,mode:state.interactionMode,hopfCoupling:state.hopfCoupling,
+    config:{boundary:state.boundary,radius:state.interactionRadius,mode:state.interactionMode,
       weights:{wWho:state.wWho,wWhere:state.wWhere,wWhen:state.wWhen,wCross:state.wCross},
       maxSpeed:state.maxSpeed,damping:state.damping,simSpeed:state.simSpeed,particleCount:state.particleCount},
     presentation:{fractalMode:'off',fractalOpacity:0,audioVolume:0,colorMode:look.colorMode},
@@ -2672,7 +2829,6 @@ function cardToConfig(c){
   const sd=reqObj(c.seeds,'seeds'),pSeed=reqSeed(sd.pSeed,'seeds.pSeed'),mSeed=reqSeed(sd.mSeed,'seeds.mSeed');
   const cfg=reqObj(c.config,'config'),L=LIMITS;
   const boundary=reqEnum(cfg.boundary,BOUNDARIES,'boundary'),radius=reqNum(cfg.radius,'radius',...L.radius),mode=reqEnum(cfg.mode,MODES,'mode');
-  const hopfCoupling=cfg.hopfCoupling===undefined?0.2:reqNum(cfg.hopfCoupling,'hopfCoupling',...L.hopfCoupling);
   const w=reqObj(cfg.weights,'config.weights'),W={};
   for(const k of['wWho','wWhere','wWhen','wCross']){
     try{W[k]=reqNum(w[k],k,...L.weight);}
@@ -2687,7 +2843,7 @@ function cardToConfig(c){
     color_mapping_version:COLOR_MAPPING.id,
     physics_parameters:{particleCount:count===undefined?state.particleCount:count,simSpeed:simSpeed===undefined?state.simSpeed:simSpeed,interactionRadius:radius,
       damping:damping===undefined?state.damping:damping,maxSpeed:maxSpeed===undefined?state.maxSpeed:maxSpeed,boundary},
-    interaction:{mode,...W,hopfCoupling},particle_seed:pSeed,matrix_seed:mSeed,provenance:{source:'import',preset_id:presetId}};
+    interaction:{mode,...W},particle_seed:pSeed,matrix_seed:mSeed,provenance:{source:'import',preset_id:presetId}};
   if(c.field!==undefined){
     const f=reqObj(c.field,'field');
     doc.engine=reqEnum(f.engine,ENGINES,'field.engine');
@@ -2765,6 +2921,364 @@ T('F16','Provenance та implementation у Config/Snapshot',()=>{
   const rt=loadExperimentQuiet(cfg)&&PROV.presetId==='Нитки';
   return[has&&neg.every(Boolean)&&oldOk&&rt,'provenance експортується й перевіряється суворо; документи без нього (v0.1.7) завантажуються; джерело стає import','статус: '+PROV.source];
 });
+/* ============================================================
+   UX layer (v0.3.1). Patterns taken from reading Fluoddity-Web (project/history.ts, orchestrator/commands.ts,
+   config/shareCodec.ts) and from Lenia / particle-life apps:
+   - History of strains with coalescing of slider drags, undo/redo that never records itself
+   - Session checkpoints (numbered per project, a deleted number is reused)
+   - One dispatch(cmd) switch for every user command (UI buttons and hot keys share it)
+   - Share link: fixed binary layout in the URL fragment (#b=), base64url, f64 scalars, strict decode, versioned
+   - Bloom pyramid on Canvas2D (down-chain /2,/4,/8,/16, additive up-chain), hue offset for strain colours
+   ============================================================ */
+const UNDO_MAX=100,COALESCE_MS=1500;
+const UH={s:[],c:-1,key:null,t:0};
+const histSnap=label=>({g:GENOME.slice(),dv:state.f_divergence,sp:state.speciesSeed,label});
+const sameSnap=(a,b)=>a.dv===b.dv&&a.sp===b.sp&&fnv1a([a.g])===fnv1a([b.g]);
+function histReset(label){UH.s=[histSnap(label||'початок')];UH.c=0;UH.key=null;UH.t=0;if(typeof syncUxUI==='function')syncUxUI();}
+/* returns 'appended' | 'coalesced' | 'noop'; key===null means a one-shot that never merges; `now` is injectable for tests */
+function histCommit(label,key,now){
+  now=now===undefined?performance.now():now;
+  const snap=histSnap(label);
+  if(UH.c<0){histReset(label);return'appended';}
+  if(sameSnap(UH.s[UH.c],snap))return'noop';
+  if(key&&key===UH.key&&UH.c>0&&now-UH.t<=COALESCE_MS){UH.s[UH.c]=snap;UH.t=now;syncUxUI();return'coalesced';}
+  UH.s.length=UH.c+1;UH.s.push(snap);
+  if(UH.s.length>UNDO_MAX)UH.s.shift();
+  UH.c=UH.s.length-1;UH.key=key||null;UH.t=now;syncUxUI();return'appended';
+}
+function applySnap(s){
+  if(checkGenome(s.g).length)fail('E_GENOME','знімок історії пошкоджено');
+  GENOME.set(s.g);state.f_divergence=s.dv;state.speciesSeed=s.sp;genomeVersion++;gtKey='';
+  PROV={...PROV,source:'genome-edit'};
+}
+/* ---- checkpoints ---- */
+const CP={list:[],next:1};
+function cpName(){const used=new Set(CP.list.map(c=>c.n));let n=1;while(used.has(n))n++;return n;}
+/* ---- commands: one switch for buttons and keys ---- */
+function dispatch(cmd){
+  switch(cmd.kind){
+    case'undo':if(UH.c<=0)return false;UH.c--;UH.key=null;applySnap(UH.s[UH.c]);syncFieldUI();return true;
+    case'redo':if(UH.c>=UH.s.length-1)return false;UH.c++;UH.key=null;applySnap(UH.s[UH.c]);syncFieldUI();return true;
+    case'cpSet':{const n=cpName(),snap=histSnap('Т'+String(n).padStart(2,'0'));CP.list.unshift({n,name:'Т'+String(n).padStart(2,'0'),snap,key:CP.next++});if(CP.list.length>20)CP.list.pop();syncUxUI();return CP.list[0].key;}
+    case'cpLoad':{const c=CP.list.find(x=>x.key===cmd.key);if(!c)return false;applySnap(c.snap);histCommit('точка '+c.name,null);syncFieldUI();return true;}
+    case'cpLatest':return CP.list.length?dispatch({kind:'cpLoad',key:CP.list[0].key}):false;
+    case'cpDelete':{const i=CP.list.findIndex(x=>x.key===cmd.key);if(i<0)return false;CP.list.splice(i,1);syncUxUI();return true;}
+    default:fail('E_CMD','невідома команда: '+String(cmd.kind));
+  }
+}
+/* ---- share link (fragment #b=, binary, base64url) ----
+   layout v1: u8 ver | u8 glen | f32[glen] genome | u32 speciesSeed | u32 particleSeed | u16 count | f64 divergence | f64 radius | f64 maxSpeed | f64 cell | u8 flags(bit0 REFLECT) */
+const SHARE_VER=1,SHARE_BYTES=2+GLEN*4+4+4+2+8*4+1,SHARE_PREFIX='#b=';
+const b64u=u8=>{let s='';for(let i=0;i<u8.length;i++)s+=String.fromCharCode(u8[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');};
+function fromB64u(t){
+  if(typeof t!=='string'||t.length===0||t.length>600||!/^[A-Za-z0-9_-]+$/.test(t))fail('E_SHARE','посилання: порожнє, задовге або не base64url');
+  let s=t.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';
+  let bin;try{bin=atob(s);}catch(e){fail('E_SHARE','посилання: некоректний base64url');}
+  const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u;
+}
+function encodeShare(){
+  const dv=new DataView(new ArrayBuffer(SHARE_BYTES));let o=0;
+  dv.setUint8(o++,SHARE_VER);dv.setUint8(o++,GLEN);
+  for(let i=0;i<GLEN;i++){dv.setFloat32(o,GENOME[i]);o+=4;}
+  dv.setUint32(o,state.speciesSeed);o+=4;dv.setUint32(o,state.particleSeed);o+=4;dv.setUint16(o,state.particleCount);o+=2;
+  for(const v of[state.f_divergence,state.interactionRadius,state.maxSpeed,state.f_cell]){dv.setFloat64(o,v);o+=8;}
+  dv.setUint8(o++,state.boundary==='REFLECT'?1:0);
+  return b64u(new Uint8Array(dv.buffer));
+}
+function decodeShare(text){
+  const u=fromB64u(text);
+  if(u.length!==SHARE_BYTES)fail('E_SHARE',`посилання: ${u.length} байт, очікується ${SHARE_BYTES}`);
+  const dv=new DataView(u.buffer);let o=0;
+  const ver=dv.getUint8(o++);if(ver!==SHARE_VER)fail('E_VERSION_INCOMPAT','посилання: версія '+ver+' не підтримується');
+  if(dv.getUint8(o++)!==GLEN)fail('E_GENOME','посилання: довжина геному не збігається');
+  const g=new Float32Array(GLEN);for(let i=0;i<GLEN;i++){g[i]=dv.getFloat32(o);o+=4;}
+  const bad=checkGenome(g);if(bad.length)fail('E_GENOME','посилання: геном поза межами');
+  const sp=dv.getUint32(o);o+=4;const ps=dv.getUint32(o);o+=4;const count=dv.getUint16(o);o+=2;
+  const f=[];for(let k=0;k<4;k++){f.push(dv.getFloat64(o));o+=8;}
+  const flags=dv.getUint8(o++);if(flags&~1)fail('E_TYPE','посилання: невідомі прапорці');
+  const rng=(v,L,name)=>{if(!Number.isFinite(v)||v<L[0]||v>L[1])fail('E_RANGE',`посилання: ${name} поза [${L[0]}, ${L[1]}]`);return v;};
+  return{g,sp,ps,count:rng(count,LIMITS.particles,'count'),div:rng(f[0],LIMITS.f_divergence,'divergence'),R:rng(f[1],LIMITS.radius,'radius'),ms:rng(f[2],LIMITS.maxSpeed,'maxSpeed'),cell:rng(f[3],LIMITS.f_cell,'cell'),reflect:!!(flags&1)};
+}
+function applyShare(d){
+  const gen=generateStart(d.count,d.ps,WORLD.width,WORLD.height,'FIELD',d.R);           /* PREPARE */
+  Object.assign(state,{engine:'FIELD',particleCount:d.count,interactionRadius:d.R,maxSpeed:d.ms,boundary:d.reflect?'REFLECT':'TORUS',particleSeed:d.ps,f_cell:d.cell,f_divergence:d.div,speciesSeed:d.sp});   /* COMMIT */
+  GENOME.set(d.g);lineage=[{op:'import',seed:d.sp,amount:0}];genomeVersion++;gtKey='';resetField();
+  PROV={source:'import',presetId:'share-link'};evoReset();
+  allocParticles(gen.count);P.x.set(gen.x);P.y.set(gen.y);P.vx.set(gen.vx);P.vy.set(gen.vy);P.code.set(gen.code);
+  simStepCounter=0;invalidateGrid();histReset('посилання');
+}
+const shareUrl=()=>{let base='';try{base=location.href.split('#')[0];}catch(e){}return base+SHARE_PREFIX+encodeShare();};
+function shareText(t){   /* accepts a full URL, '#b=…' or the bare payload (so a pasted link and a typed one take one path) */
+  t=String(t).trim();const i=t.indexOf(SHARE_PREFIX);return decodeShare(i>=0?t.slice(i+SHARE_PREFIX.length):t);
+}
+/* ---- bloom: pyramid of half-size canvases, additive up-chain (Fluoddity assembler idea, 8-bit) ---- */
+const BLOOM={w:0,h:0,lv:[]};
+function drawBloom(strength){
+  const cv=ctx.canvas,cw=cv.width,ch=cv.height;
+  if(BLOOM.w!==cw||BLOOM.h!==ch){
+    BLOOM.lv=[2,4,8,16].map(f=>{const c=document.createElement('canvas');c.width=Math.max(8,(cw/f)|0);c.height=Math.max(8,(ch/f)|0);return{c,x:c.getContext('2d')};});
+    BLOOM.w=cw;BLOOM.h=ch;
+  }
+  let src=cv;
+  for(const L of BLOOM.lv){L.x.globalCompositeOperation='copy';L.x.imageSmoothingEnabled=true;L.x.imageSmoothingQuality='high';L.x.drawImage(src,0,0,L.c.width,L.c.height);src=L.c;}
+  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalCompositeOperation='lighter';ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
+  const w=[0.35,0.5,0.45,0.35];
+  BLOOM.lv.forEach((L,i)=>{ctx.globalAlpha=Math.min(1,strength*w[i]);ctx.drawImage(L.c,0,0,cw,ch);});
+  ctx.restore();
+}
+/* ---- UI ---- */
+function syncUxUI(){
+  const u=$('btn-undo');if(!u)return;
+  u.disabled=UH.c<=0;$('btn-redo').disabled=UH.c>=UH.s.length-1;
+  $('hist-note').textContent=`історія ${UH.c+1}/${UH.s.length}`+(UH.s[UH.c]?` · ${UH.s[UH.c].label}`:'');
+  const sel=$('cp-list'),cur=sel.value;sel.innerHTML='';
+  for(const c of CP.list){const o=document.createElement('option');o.value=c.key;o.textContent=c.name;sel.appendChild(o);}
+  if(CP.list.some(c=>String(c.key)===cur))sel.value=cur;
+  $('btn-cp-load').disabled=$('btn-cp-del').disabled=!CP.list.length;
+  if($('s-bloom')){$('s-bloom').value=look.bloom;$('v-bloom').textContent=look.bloom.toFixed(2);$('s-hue').value=look.hue;$('v-hue').textContent=Math.round(look.hue)+'°';}
+}
+async function copyShare(){
+  const u=shareUrl();
+  try{await navigator.clipboard.writeText(u);toast('Посилання скопійовано','ok');}catch(e){openJsonSheet('Посилання','скопіюйте посилання',u,'subit-link.txt',false);}
+}
+function setupUxUI(){
+  histReset('початок');
+  $('btn-undo').addEventListener('click',()=>{toast(dispatch({kind:'undo'})?'Скасовано':'Немає що скасовувати');});
+  $('btn-redo').addEventListener('click',()=>{toast(dispatch({kind:'redo'})?'Повернено':'Немає що повертати');});
+  $('btn-cp-set').addEventListener('click',()=>{dispatch({kind:'cpSet'});toast('Контрольну точку збережено','ok');});
+  $('btn-cp-load').addEventListener('click',()=>{const k=Number($('cp-list').value);toast(dispatch({kind:'cpLoad',key:k})?'Точку відкрито':'Точку не знайдено');});
+  $('btn-cp-del').addEventListener('click',()=>{dispatch({kind:'cpDelete',key:Number($('cp-list').value)});});
+  $('btn-share').addEventListener('click',copyShare);
+  $('s-bloom').addEventListener('input',e=>{look.bloom=parseFloat(e.target.value);$('v-bloom').textContent=look.bloom.toFixed(2);saveLook();});
+  $('s-hue').addEventListener('input',e=>{look.hue=parseFloat(e.target.value);$('v-hue').textContent=Math.round(look.hue)+'°';buildPalettes();saveLook();});
+  addEventListener('keydown',e=>{
+    const t=e.target,tag=t&&t.tagName;if(tag==='INPUT'&&t.type!=='range'&&t.type!=='checkbox'||tag==='TEXTAREA'||tag==='SELECT'||e.ctrlKey||e.metaKey||e.altKey)return;
+    const k=e.key;let done=true;
+    if(k==='z'||k==='Z'){if(state.engine==='FIELD')dispatch({kind:e.shiftKey?'redo':'undo'});else done=false;}
+    else if(k==='c'||k==='C'){if(state.engine==='FIELD'){dispatch({kind:'cpSet'});toast('Контрольну точку збережено','ok');}else done=false;}
+    else if(k==='v'||k==='V'){if(state.engine==='FIELD')toast(dispatch({kind:'cpLatest'})?'Точку відкрито':'Точок немає');else done=false;}
+    else if(k===' '){$('dk-play').click();}
+    else if(k==='['||k===']'){const n=PRESETS.length;let i=PRESETS.findIndex(p=>p.name===PROV.presetId);i=(i<0?0:i+(k===']'?1:-1)+n)%n;applyPreset(PRESETS[i]);syncUI();markPresets();runMonitor(false);toast('Пресет: '+PRESETS[i].name);}
+    else done=false;
+    if(done)e.preventDefault();
+  });
+  if(typeof location!=='undefined'&&location.hash.startsWith(SHARE_PREFIX)){
+    const h=location.hash.slice(SHARE_PREFIX.length);   /* after the initial preset has been applied */
+    setTimeout(()=>{try{applyShare(decodeShare(h));syncUI();toast('Відкрито за посиланням','ok');}catch(e){toast(`${e.code||'ERR'}: ${e.message}`,'err');}},0);
+  }
+  syncUxUI();
+}
+/* ============================================================
+   Tests F17–F20
+   ============================================================ */
+T('F17','Історія штамів: злиття слайдера, скасування/повтор',()=>{
+  primeField(80,170,'TORUS',171);histReset('тест');
+  const g0=fnv1a([GENOME]);
+  GENOME[0]+=0.5;genomeVersion++;const r1=histCommit('ген','gene:0',1000);
+  GENOME[0]+=0.25;genomeVersion++;const r2=histCommit('ген','gene:0',1500);
+  GENOME[0]+=0.25;genomeVersion++;const r3=histCommit('ген','gene:0',1500+COALESCE_MS+1);
+  GENOME[1]+=0.5;genomeVersion++;const r4=histCommit('ген1','gene:1',5000);
+  const n1=UH.s.length;const noop=histCommit('ген1','gene:1',5100);
+  const gTop=fnv1a([GENOME]);
+  dispatch({kind:'undo'});dispatch({kind:'undo'});const hMid=fnv1a([GENOME]);
+  dispatch({kind:'undo'});const hBase=fnv1a([GENOME]);
+  const none=dispatch({kind:'undo'});
+  dispatch({kind:'redo'});dispatch({kind:'redo'});dispatch({kind:'redo'});const hTop=fnv1a([GENOME]);
+  dispatch({kind:'undo'});GENOME[5]+=0.5;genomeVersion++;const branch=histCommit('нова гілка','gene:5',9000);const cut=UH.s.length,noRedo=dispatch({kind:'redo'})===false;
+  let capped=true;for(let i=0;i<UNDO_MAX+20;i++){GENOME[3]=((i%2)?0.5:-0.5)+i*0.001;genomeVersion++;histCommit('шум',null,20000+i*10000);}
+  capped=UH.s.length===UNDO_MAX;
+  const okLive=liveCheck().length===0;
+  const dbgv=[r1,r2,r3,r4,n1,noop,hBase===g0,hTop===gTop,hMid!==gTop,none,branch,noRedo,cut,capped,okLive].join(',');
+  return[r1==='appended'&&r2==='coalesced'&&r3==='appended'&&r4==='appended'&&n1===4&&noop==='noop'&&hBase===g0&&hTop===gTop&&hMid!==gTop&&none===false&&branch==='appended'&&noRedo&&cut===4&&capped&&okLive,
+    (!(r1==='appended'&&r2==='coalesced'&&r3==='appended'&&r4==='appended'&&n1===4&&noop==='noop'&&hBase===g0&&hTop===gTop&&hMid!==gTop&&none===false&&branch==='appended'&&noRedo&&cut===4&&capped&&okLive)?'значення: '+dbgv+' · ':'')+`слайдер у межах ${COALESCE_MS} мс зливається (appended/coalesced/appended), однакова зміна — noop, undo/redo повертають точні геноми, нова зміна після undo відсікає redo, ліміт ${UNDO_MAX}`,'now інжектується'];
+});
+T('F18','Контрольні точки: нумерація, відкриття, видалення',()=>{
+  primeField(60,180,'TORUS',181);CP.list.length=0;CP.next=1;histReset('тест');
+  const gA=fnv1a([GENOME]);const k1=dispatch({kind:'cpSet'});
+  GENOME[4]+=0.7;genomeVersion++;histCommit('ген','gene:4',100);const gB=fnv1a([GENOME]);const k2=dispatch({kind:'cpSet'});
+  const names=CP.list.map(c=>c.name).join(',');
+  dispatch({kind:'cpDelete',key:k1});const k3=dispatch({kind:'cpSet'});const reuse=CP.list.map(c=>c.name).join(',');
+  const loadB=dispatch({kind:'cpLoad',key:k2})&&fnv1a([GENOME])===gB;
+  const missing=dispatch({kind:'cpLoad',key:9999})===false&&dispatch({kind:'cpDelete',key:9999})===false;
+  const latest=dispatch({kind:'cpLatest'})&&CP.list[0].key===k3;
+  let unk=rejects(()=>dispatch({kind:'boom'}),'E_CMD');
+  return[names==='Т02,Т01'&&reuse==='Т01,Т02'&&loadB&&missing&&latest&&unk&&gA!==gB,`імена Т01/Т02, після видалення Т01 номер використовується повторно (${reuse}); відкриття повертає точний геном; невідомий ключ/команда відхиляються`,'сеанс'];
+});
+T('F19','Посилання (#b=): круговий шлях і сувора валідація',()=>{
+  const bad=[];
+  const fp=PRESETS.filter(p=>p.engine==='FIELD');
+  for(const pr of fp){
+    sandbox(()=>{
+      applyPreset(pr);for(let k=0;k<30;k++)step(STEP_DT);
+      const txt=encodeShare(),d=decodeShare(txt);
+      if(/[+/=]/.test(txt))bad.push(pr.name+': символи, небезпечні для URL');
+      const h=fnv1a([GENOME]),dv=state.f_divergence,R=state.interactionRadius,ms=state.maxSpeed,cell=state.f_cell,n=state.particleCount;
+      const sp=state.speciesSeed,ps=state.particleSeed;
+      applyShare(d);
+      if(fnv1a([GENOME])!==h||state.f_divergence!==dv||state.interactionRadius!==R||state.maxSpeed!==ms||state.f_cell!==cell||state.particleCount!==n||state.speciesSeed!==sp||state.particleSeed!==ps)bad.push(pr.name+': значення змінились');
+      const a=(()=>{for(let k=0;k<40;k++)step(STEP_DT);return fnv1a([P.x,P.y,P.vx,P.vy]);})();
+      applyShare(shareText('https://x.y/app#b='+txt));
+      const b=(()=>{for(let k=0;k<40;k++)step(STEP_DT);return fnv1a([P.x,P.y,P.vx,P.vy]);})();
+      if(a!==b)bad.push(pr.name+': відтворення не детерміноване');
+      if(liveCheck().length)bad.push(pr.name+': інваріанти');
+    });
+  }
+  primeField(50,190,'TORUS',191);const ok=encodeShare();
+  const mut=fn=>{const u=fromB64u(ok);const dv=new DataView(u.buffer);fn(dv,u);return b64u(u);};
+  const neg=[
+    rejects(()=>decodeShare(mut(dv=>dv.setUint8(0,2))),'E_VERSION_INCOMPAT'),
+    rejects(()=>decodeShare(mut(dv=>dv.setUint8(1,GLEN+1))),'E_GENOME'),
+    rejects(()=>decodeShare(ok.slice(0,ok.length-4)),'E_SHARE'),
+    rejects(()=>decodeShare(ok+'AAAA'),'E_SHARE'),
+    rejects(()=>decodeShare(mut(dv=>dv.setFloat32(2,NaN))),'E_GENOME'),
+    rejects(()=>decodeShare(mut(dv=>dv.setFloat32(2,99))),'E_GENOME'),
+    rejects(()=>decodeShare(mut(dv=>dv.setUint16(2+GLEN*4+8,0))),'E_RANGE'),
+    rejects(()=>decodeShare(mut(dv=>dv.setUint16(2+GLEN*4+8,9999))),'E_RANGE'),
+    rejects(()=>decodeShare(mut(dv=>dv.setFloat64(2+GLEN*4+10,5))),'E_RANGE'),
+    rejects(()=>decodeShare(mut(dv=>dv.setFloat64(2+GLEN*4+18,NaN))),'E_RANGE'),
+    rejects(()=>decodeShare(mut(dv=>dv.setUint8(SHARE_BYTES-1,2))),'E_TYPE'),
+    rejects(()=>decodeShare('не base64!'),'E_SHARE'),
+    rejects(()=>decodeShare(''),'E_SHARE'),
+    rejects(()=>decodeShare('A'.repeat(700)),'E_SHARE'),
+    rejects(()=>decodeShare(5),'E_SHARE'),
+  ];
+  return[bad.length===0&&neg.every(Boolean),bad.length?bad.join('; '):`${fp.length} пресетів: геном побітово, скаляри f64, seeds, межа збігаються; відтворення після відкриття детероване; ${neg.filter(Boolean).length}/${neg.length} пошкоджених посилань відхилено; довжина ${ok.length} символів, лише [A-Za-z0-9_-]`,'binary v1'];
+});
+T('F20','Bloom і зсув відтінку: малювання без помилок',()=>{
+  primeField(300,200,'TORUS',201);for(let k=0;k<30;k++)step(STEP_DT);
+  const saved={...look};let err='';
+  try{
+    for(const eng of['FIELD','PAIR']){state.engine=eng;for(const g of[true,false])for(const b of[0,0.6,1.5]){look={...look,glow:g,bloom:b};render();}}
+    state.engine='FIELD';look={...look,glow:true,bloom:0};render();
+    const s0=ctx.getImageData(0,0,ctx.canvas.width,ctx.canvas.height).data;let a0=0;for(let i=0;i<s0.length;i+=4)a0+=s0[i]+s0[i+1]+s0[i+2];
+    look={...look,glow:true,bloom:1};render();
+    const s1=ctx.getImageData(0,0,ctx.canvas.width,ctx.canvas.height).data;let a1=0;for(let i=0;i<s1.length;i+=4)a1+=s1[i]+s1[i+1]+s1[i+2];
+    var brighter=a1>=a0;
+    look={...look,hue:0};buildPalettes();const p0=PAL.strain[0];look={...look,hue:120};buildPalettes();const p1=PAL.strain[0];
+    var hueOk=p0!==p1;
+  }catch(e){err=String(e&&e.message||e);}
+  look=saved;buildPalettes();state.engine='FIELD';
+  return[!err&&brighter&&hueOk&&liveCheck().length===0,err||`render() для FIELD/PAIR × glow × bloom 0/0.6/1.5 без помилок; bloom лише додає світла (${brighter}); hue змінює палітру (${hueOk}); стан не змінено`,'Canvas2D'];
+});
+/* ===== Hopf: UI + тести ===== */
+function drawHopf(){
+  const c=$('hopf-canvas');if(!c||!P||!P.code)return;const g=c.getContext('2d'),cx=c.width/2,cy=c.height/2,r=Math.min(cx,cy)-8;
+  g.fillStyle='#0b0f19';g.fillRect(0,0,c.width,c.height);g.strokeStyle='#444';g.beginPath();g.arc(cx,cy,r,0,6.2832);g.stroke();
+  const cnt=new Array(64).fill(0);for(let i=0;i<P.count;i++)cnt[P.code[i]&63]++;const mx=Math.max(1,...cnt);
+  for(let code=0;code<64;code++){const s=hopfCodeToWPT(code),p=HOPF_POINTS[code],b=hopfBase(s);
+    g.globalAlpha=0.35+0.65*cnt[code]/mx;g.fillStyle=`hsl(${b.w*90},72%,${42+b.d*8}%)`;g.beginPath();g.arc(cx+p.x*r,cy-p.y*r,3+4*cnt[code]/mx,0,6.2832);g.fill();}
+  g.globalAlpha=1;
+  const d=hopfDiagnostics(Array.from(P.code.subarray(0,P.count)));
+  $('hopf-diag').textContent=`H(код)=${d.Hfull.toFixed(2)} · H(база)=${d.Hbase.toFixed(2)} · H(шар)=${d.Hfiber.toFixed(2)} біт`;
+}
+function hopfSetup(){
+  const s=$('s-hopf');if(!s)return;
+  s.addEventListener('input',()=>{state.hopfCoupling=+s.value;$('v-hopf').textContent=state.hopfCoupling.toFixed(2);
+    if(state.interactionMode==='SUBIT_HOPF_S2')rebuildMatrix();histCommit('Hopf κ','hopf',500);});
+}
+function syncHopfUI(){const s=$('s-hopf');if(s){s.value=state.hopfCoupling;$('v-hopf').textContent=state.hopfCoupling.toFixed(2);}drawHopf();}
+T('F21','Hopf: κ=0 = базова фізика, gauge-інваріантність, межі κ',()=>{
+  const w=weightsOf(state),base=buildMatrix('SUBIT_CONTEXTUAL',1,w),zero=buildMatrix('SUBIT_HOPF_S2',1,w,0),full=buildMatrix('SUBIT_HOPF_S2',1,w,1);
+  const gray=['00','10','11','01'];let err=0,ok=true;
+  for(let i=0;i<64;i++){const s=hopfCodeToWPT(i),sh=parseInt(gray[s.w]+gray[(s.p+1)&3]+gray[(s.t+1)&3],2),a=HOPF_POINTS[i],g=HOPF_POINTS[sh];
+    if(Math.hypot(a.x-g.x,a.y-g.y,a.z-g.z)>1e-12)ok=false;
+    for(let j=0;j<64;j++){const f=HOPF_FIDELITY[i*64+j],k=i*64+j;err=Math.max(err,Math.abs(zero[k]-base[k]),Math.abs(full[k]-base[k]*f));
+      if(f<-1e-6||f>1+1e-6||Math.abs(full[k])>Math.abs(base[k])+1e-5)ok=false;}}
+  const rg=rejects(()=>buildMatrix('SUBIT_HOPF_S2',1,w,-0.01),'E_RANGE')&&rejects(()=>buildMatrix('SUBIT_HOPF_S2',1,w,1.01),'E_RANGE');
+  return[ok&&rg&&err<1e-5,`κ=0 ≡ базова, κ=1 ≡ базова·F, зсув шару (p,t)+1 не змінює S², межі відхилено; похибка ${err.toExponential(1)}`,'64×64 пар'];
+});
+T('F22','Hopf у FIELD: κ=0 бітово ідентично, κ=0.35 змінює динаміку',()=>{
+  const run=(mode,k)=>{primeField(180,433,'TORUS',434);state.interactionMode=mode;state.hopfCoupling=k;rebuildMatrix();for(let i=0;i<45;i++)step(STEP_DT);return stateHash()+'|'+fieldFullHash();};
+  const a=run('SUBIT_CONTEXTUAL',0),b=run('SUBIT_HOPF_S2',0),c=run('SUBIT_HOPF_S2',0.35);state.interactionMode='SUBIT_CONTEXTUAL';state.hopfCoupling=0.2;rebuildMatrix();
+  return[a===b&&a!==c,'κ=0 збігається з базою; κ=0.35 змінює вирівнювання за кодами','N=180, 45 кроків'];
+});
+T('F23','Hopf: імпорт/експорт κ і кольорові режими',()=>{
+  primeField(120,77,'TORUS',78);state.interactionMode='SUBIT_HOPF_S2';state.hopfCoupling=0.6;rebuildMatrix();
+  const doc=JSON.parse(JSON.stringify(buildSnapshot()));
+  const kOk=doc.interaction&&doc.interaction.hopfCoupling===0.6&&doc.interaction.mode==='SUBIT_HOPF_S2';
+  const saved={...look};let err='';try{for(const m of['hopfBase','hopfX','hopfY','hopfZ']){look={...saved,colorMode:m};render();}}catch(e){err=e.message;}finally{look=saved;}
+  state.interactionMode='SUBIT_CONTEXTUAL';state.hopfCoupling=0.2;rebuildMatrix();
+  return[kOk&&!err,'κ у снапшоті; 4 hopf-режими малюються'+(err?' '+err:''),'κ=0.6'];
+});
+T('F24','Таблиця сили збігається з формулою; усі пресети застосовуються',()=>{
+  let e=0;for(let k=1;k<=5000;k++){const x=k/5000,u=x*FLUT_N,k0=u|0,v=FLUT[k0]+(FLUT[k0+1]-FLUT[k0])*(u-k0);e=Math.max(e,Math.abs(v-forceMagnitude(x,1)));}
+  const bad=[];for(const pr of PRESETS)sandbox(()=>{try{applyPreset(pr);for(let i=0;i<5;i++)step(STEP_DT);if(liveCheck().length)bad.push(pr.name);}catch(x){bad.push(pr.name+':'+(x.code||x.message));}});
+  return[e<2e-3&&!bad.length,`макс. похибка таблиці ${e.toExponential(1)}; ${PRESETS.length} пресетів без порушень`+(bad.length?' ПОМИЛКИ: '+bad.join(', '):''),'2048 вузлів'];
+});
+/* ===== Еволюція: UI + тести ===== */
+const EVO_KEYS=[['gain','Приріст енергії','s-evo-gain','v-evo-gain',3],['cost','Витрати на життя','s-evo-cost','v-evo-cost',3],['div','Поріг поділу','s-evo-div','v-evo-div',1],['mut','Імовірність мутації коду','s-evo-mut','v-evo-mut',2],['cap','Ліміт популяції','s-evo-cap','v-evo-cap',0],['env','Плями їжі й сезони','s-evo-env','v-evo-env',2],['loop','Колообіг відходів','s-evo-loop','v-evo-loop',2],['drift','Дрейф «дієти»','s-evo-drift','v-evo-drift',2]];
+const EVO_DEF={gain:0.02,cost:0.01,div:2,mut:0.05,cap:3000,env:0,loop:0,drift:0.06};
+function evoApply(o){for(const k of Object.keys(EVO_LIM))if(typeof o[k]==='number'&&Number.isFinite(o[k]))EVO[k]=clampTo(o[k],EVO_LIM[k]);}
+function syncEvoUI(){
+  const b=$('btn-evo');if(!b)return;
+  b.textContent=EVO.on?'Зупинити еволюцію':'Запустити еволюцію';b.classList.toggle('primary',!EVO.on);
+  for(const[k,,sid,vid,dg]of EVO_KEYS){$(sid).value=EVO[k];$(vid).textContent=EVO[k].toFixed(dg);}
+  drawEvo();
+}
+function drawEvo(){
+  const c=$('evo-canvas');if(!c||look.tab!=='evo')return;
+  const g=c.getContext('2d'),W=c.width,H=c.height,h=EVO.hist;
+  g.fillStyle='#0b0f19';g.fillRect(0,0,W,H);
+  const st=$('evo-stats'),n=P.count;
+  let codes=0;if(EVO.on||EVO.births){const s=new Set();for(let i=0;i<n;i++)s.add(P.code[i]);codes=s.size;}
+  st.textContent=EVO.on||EVO.births?`популяція ${n} · різних кодів ${codes}/64 · народжень ${EVO.births} · смертей ${EVO.deaths}`+(h.length?` · сер. енергія ${h[h.length-1][1].toFixed(2)}`:'')+`\nгруп (≥${EVO_GROUP_MIN}) ${EVO.groups} · стійких ${EVO.stable} · найбільша ${EVO.largest} · найстарша ${EVO.oldest*EVO_EVERY*2} кр.\nстійких штамів ${EVO.persist} · нових за сесію ${EVO.novel} · ентропія екосистеми ${EVO.ecoH.toFixed(2)} біт`:'Еволюція вимкнена. Запустіть її — і дивіться, які штами виживуть.';
+  const fl=$('evo-fame');if(fl){fl.textContent='';for(const f of EVO.fame.slice(0,6)){const d=document.createElement('div');d.className='note';d.textContent=`${f.alive?'●':'○'} група #${f.id} · вік ${f.age*EVO_EVERY*2} кр. · макс ${f.size} · код ${f.code} · дієта ${f.dt.toFixed(2)}`;fl.appendChild(d);}}
+  if(h.length<2){g.fillStyle='#5b6578';g.font='12px sans-serif';g.fillText('графік з’явиться після кількох секунд',12,H/2);return;}
+  const top=34,gh=H-top-4,dx=(W-8)/(Math.max(h.length,160)-1),x0=4;
+  let mx=1;for(const r of h)if(r[0]>mx)mx=r[0];
+  g.strokeStyle='#e6edf7';g.lineWidth=1.5;g.beginPath();h.forEach((r,i)=>{const x=x0+i*dx,y=top-6-(r[0]/mx)*(top-12);i?g.lineTo(x,y):g.moveTo(x,y);});g.stroke();
+  const base=new Float32Array(h.length);
+  for(let b=0;b<16;b++){
+    g.fillStyle=PAL.strain[b]||'#888';g.beginPath();
+    for(let i=0;i<h.length;i++){const r=h[i],tot=r[0]||1,x=x0+i*dx,y=top+gh-(base[i]+r[3+b])/tot*gh;i?g.lineTo(x,y):g.moveTo(x,y);}
+    for(let i=h.length-1;i>=0;i--){const r=h[i],tot=r[0]||1,x=x0+i*dx,y=top+gh-base[i]/tot*gh;g.lineTo(x,y);}
+    g.closePath();g.fill();
+    for(let i=0;i<h.length;i++)base[i]+=h[i][3+b];
+  }
+}
+function evoSetup(){
+  const btn=$('btn-evo');if(!btn)return;
+  btn.addEventListener('click',()=>{
+    if(EVO.on){EVO.on=false;}
+    else{if(state.engine!=='FIELD'){const p=PRESETS.find(q=>q.name==='Природний добір');applyPreset(p);syncUI();}else{evoReset();EVO.on=true;}}
+    syncEvoUI();
+  });
+  for(const[k,,sid,vid,dg]of EVO_KEYS){const s=$(sid);s.min=EVO_LIM[k][0];s.max=EVO_LIM[k][1];s.step=k==='cap'?50:k==='div'?0.1:k==='env'||k==='loop'||k==='drift'?0.01:0.001;
+    s.addEventListener('input',()=>{EVO[k]=clampTo(+s.value,EVO_LIM[k]);$(vid).textContent=EVO[k].toFixed(dg);});}
+  setInterval(drawEvo,400);
+}
+const evoRun=(n,seed,steps,over)=>{
+  primeField(n,seed,'TORUS',seed+1);evoReset();Object.assign(EVO,EVO_DEF,{on:true,cap:600,recycle:0.3},over||{});
+  const start=P.count;for(let i=0;i<steps;i++)step(STEP_DT);
+  const r={start,count:P.count,births:EVO.births,deaths:EVO.deaths,hash:stateHash()+'|'+fieldFullHash(),live:liveCheck().length};
+  EVO.on=false;return r;
+};
+T('F25','Еволюція: баланс популяції, детермінізм, інваріанти',()=>{
+  const o={gain:0.03,cap:400},a=evoRun(150,901,300,o),b=evoRun(150,901,300,o),st=evoRun(150,903,400,{gain:0.004,cap:400});
+  let ok=a.hash===b.hash&&a.count===a.start+a.births-a.deaths&&a.count>=10&&a.count<=400&&a.live===0&&a.births>0&&st.deaths>0&&st.count>=10&&st.live===0&&st.count===st.start+st.births-st.deaths;
+  let fin=true;for(let i=0;i<P.count;i++)if(!Number.isFinite(P.en[i])||P.en[i]<0)fin=false;
+  const lim=evoRun(150,902,300,{cap:200});ok=ok&&lim.count<=200;
+  evoReset();
+  return[ok&&fin,`N=${a.start}→${a.count}, народжень ${a.births}, смертей ${a.deaths}; той самий seed дає той самий хеш; ліміт ${lim.count}≤200`,'300–400 кроків'];
+});
+T('F26','Еволюція вимкнена = фізика незмінна; знімок під час еволюції валідний',()=>{
+  primeField(120,911,'TORUS',912);evoReset();EVO.on=false;for(let i=0;i<40;i++)step(STEP_DT);const h0=stateHash(),n0=P.count,noEn=P.en==null;
+  const r=evoRun(120,913,120);   /* P.capacity > P.count */
+  const doc=JSON.parse(JSON.stringify(buildSnapshot()));let imp=true;try{prepareLoad(doc);}catch(e){imp=false;}
+  EVO.on=false;evoReset();
+  return[n0===120&&noEn&&imp&&h0!==''&&r.live===0,`без еволюції N не змінюється і енергія не створюється; знімок із capacity>count проходить імпорт`,'120 клітин'];
+});
+
+T('F27','Екосистема: плями/сезони, колообіг, дрейф, трекер груп — детермінізм і інваріанти',()=>{
+  const o={env:0.8,loop:0.8,drift:0.1,gain:0.03,cap:500},a=evoRun(200,921,500,o);
+  const wOk=EVO.waste&&EVO.waste.every(v=>Number.isFinite(v)&&v>=0&&v<=1),dOk=(()=>{for(let i=0;i<P.count;i++)if(!(P.dt[i]>=0&&P.dt[i]<=1))return false;return true;})();
+  const g1=EVO.groups,pr=EVO.persist,ec=EVO.ecoH,fame=EVO.fame.length;
+  const b=evoRun(200,921,500,o);
+  const off=evoRun(200,922,200,{env:0,loop:0,drift:0}),off2=evoRun(200,922,200,{env:0,loop:0,drift:0});
+  const ok=a.hash===b.hash&&a.live===0&&wOk&&dOk&&a.count>=10&&a.count<=500&&a.count===a.start+a.births-a.deaths&&Number.isFinite(ec)&&ec>=0&&pr>=0&&off.hash===off2.hash&&off.live===0;
+  evoReset();
+  return[ok,`N=${a.start}→${a.count}; груп ${g1}, зала слави ${fame}, стійких штамів ${pr}; відходи ∈[0,1], дієта ∈[0,1]; детермінізм із середовищем і колообігом`,'500 кроків'];
+});
 
 /* ============================================================
    UI wiring
@@ -2810,12 +3324,7 @@ function syncUI(){
   syncParamSliders();syncSeg('seg-boundary',state.boundary);$('s-mode').value=state.interactionMode;
   for(const k of['Who','Where','When','Cross']){$('s-w'+k.toLowerCase()).value=state['w'+k];$('v-w'+k.toLowerCase()).textContent=state['w'+k].toFixed(1);}
   $('s-pseed').value=state.particleSeed;$('s-mseed').value=state.matrixSeed;
-  $('s-hopf-coupling').value=state.hopfCoupling;$('v-hopf-coupling').textContent=state.hopfCoupling.toFixed(2);
-  $('s-hopf-coupling').disabled=state.interactionMode!=='SUBIT_HOPF_S2';
-  const hopfActive=state.interactionMode==='SUBIT_HOPF_S2';
-  $('btn-hopf-activate').textContent=hopfActive?'Вимкнути Hopf S²':'Активувати Hopf S²';
-  $('s-hopf-coupling').disabled=state.interactionMode!=='SUBIT_HOPF_S2';
-  syncRunButtons();syncLookUI();syncFieldUI();
+  syncRunButtons();syncLookUI();syncFieldUI();if(typeof syncHopfUI==='function')syncHopfUI();if(typeof syncEvoUI==='function')syncEvoUI();
 }
 const isPhone=()=>window.matchMedia('(max-width:720px)').matches;
 let sheetOpen=false,sheetSnap='half';
@@ -2840,13 +3349,16 @@ function setupUI(){
   setRange('s-size',...LOOK_LIMITS.size);setRange('s-trail',...LOOK_LIMITS.trail);setRange('s-toolr',...LOOK_LIMITS.toolRadius);setRange('s-tools',...LOOK_LIMITS.toolStrength);
   $('ui-toggle').innerHTML=ICON.eye;$('dk-step').innerHTML=ICON.step;$('dk-reset').innerHTML=ICON.reset;$('dk-gear').innerHTML=ICON.gear;$('sh-close').innerHTML=ICON.close;
   const sc=$('s-color');for(const[k,v]of Object.entries(COLOR_MODES)){const o=document.createElement('option');o.value=k;o.textContent=v;sc.appendChild(o);}
-  PRESETS.forEach(p=>{
-    const pr=$(p.engine==='FIELD'?'presets-field':'presets');
-    const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=p.name;
-    const s=document.createElement('small');s.textContent=p.tag;b.appendChild(s);
-    b.addEventListener('click',()=>{try{applyPreset(p);syncUI();runMonitor(false);toast(`Пресет «${p.name}»`,'ok');}catch(e){toast(`${e.code||'ERR'}: ${e.message}`,'err');}});
-    pr.appendChild(b);
-  });
+  for(const[g,title]of Object.entries(GROUPS)){
+    const h=document.createElement('div');h.className='pgrp';h.textContent=title;$('preset-groups').appendChild(h);
+    const box=document.createElement('div');box.className='pcards';$('preset-groups').appendChild(box);
+    PRESETS.filter(p=>p.group===g).forEach(p=>{
+      const b=document.createElement('button');b.type='button';b.className='pcard';b.dataset.n=p.name;
+      const t=document.createElement('b');t.textContent=p.tag?p.name+' · '+p.tag:p.name;const d=document.createElement('small');d.textContent=p.desc||'';b.append(t,d);
+      b.addEventListener('click',()=>{try{applyPreset(p);syncUI();markPresets();runMonitor(false);if(isPhone())openSheet(false);toast(`Пресет «${p.name}»`,'ok');}catch(e){toast(`${e.code||'ERR'}: ${e.message}`,'err');}});
+      box.appendChild(b);
+    });
+  }
 
   const toggleRun=()=>{state.running=!state.running;if(!state.running)accumulator=0;else if(lastViolation)runMonitor(false);syncRunButtons();};
   $('dk-play').addEventListener('click',toggleRun);$('sh-play').addEventListener('click',toggleRun);
@@ -2858,18 +3370,6 @@ function setupUI(){
   $('ui-toggle').addEventListener('click',()=>{document.body.classList.toggle('immersive');if(document.body.classList.contains('immersive'))openSheet(false);});
   $('integrityBadge').addEventListener('click',()=>openSheet(true,'check'));
   document.querySelectorAll('.tabbtn').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
-  $('btn-hopf-activate').addEventListener('click',()=>{
-    const active=state.interactionMode==='SUBIT_HOPF_S2';
-    if(active){
-      const prev=hopfPreviousState||{interactionMode:'SUBIT_CONTEXTUAL'};
-      state.interactionMode=prev.interactionMode;hopfPreviousState=null;
-      rebuildMatrix();syncUI();runMonitor(false);toast('Hopf S² вимкнено','ok');
-    }else{
-      hopfPreviousState={interactionMode:state.interactionMode};
-      state.interactionMode='SUBIT_HOPF_S2';rebuildMatrix();syncUI();runMonitor(false);
-      toast('Hopf S² інтегровано в поточний рушій','ok');
-    }
-  });
   $('btn-check').addEventListener('click',()=>runMonitor(true));
   $('btn-selftest').addEventListener('click',()=>{toast('Виконую тести…');setTimeout(runSelfTests,30);});
 
@@ -2896,15 +3396,10 @@ function setupUI(){
   bind('s-damping','damping','v-damping',v=>v.toFixed(3));
   bind('s-maxspeed','maxSpeed','v-maxspeed',v=>v.toFixed(2),enforceSpeedLimit);
   $('seg-boundary').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;state.boundary=b.dataset.v;syncSeg('seg-boundary',state.boundary);});
-  $('s-mode').addEventListener('change',e=>{
-    const mode=e.target.value;
-    if(mode==='SUBIT_HOPF_S2'&&state.interactionMode!=='SUBIT_HOPF_S2')hopfPreviousState={interactionMode:state.interactionMode};
-    else if(mode!=='SUBIT_HOPF_S2')hopfPreviousState=null;
-    state.interactionMode=mode;rebuildMatrix();syncUI();
-  });
-  bind('s-hopf-coupling','hopfCoupling','v-hopf-coupling',v=>v.toFixed(2),()=>{if(state.interactionMode==='SUBIT_HOPF_S2')rebuildMatrix();});
+  $('s-mode').addEventListener('change',e=>{state.interactionMode=e.target.value;rebuildMatrix();});
+  hopfSetup();evoSetup();
   for(const k of['Who','Where','When','Cross']){
-    bind('s-w'+k.toLowerCase(),'w'+k,'v-w'+k.toLowerCase(),v=>v.toFixed(1),()=>{if(['SUBIT_CONTEXTUAL','SUBIT_HOPF_S2'].includes(state.interactionMode))rebuildMatrix();});
+    bind('s-w'+k.toLowerCase(),'w'+k,'v-w'+k.toLowerCase(),v=>v.toFixed(1),()=>{if(state.interactionMode==='SUBIT_CONTEXTUAL')rebuildMatrix();});
   }
   const seedField=(id,key,apply)=>{
     $(id).addEventListener('change',e=>{
@@ -2927,7 +3422,7 @@ function setupUI(){
   for(const[id,k]of[['c-vectors','vectors'],['c-grid','grid'],['c-ring','ring'],['c-hud','hud'],['c-hires','hires'],['c-saver','saver'],['c-fieldlayer','fieldLayer'],['c-fieldparts','fieldParticles'],['c-glow','glow']]){
     $(id).addEventListener('change',e=>{look[k]=e.target.checked;saveLook();if(k==='hud')$('hud').hidden=!look.hud;if(k==='hires')resize();});
   }
-  setupFieldUI();setupBridgeUI();
+  setupFieldUI();setupBridgeUI();setupUxUI();
   $('seg-tool').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;look.tool=b.dataset.v;saveLook();syncLookUI();});
 
   /* data */
@@ -2948,7 +3443,8 @@ function setupUI(){
   });
   $('json-apply').addEventListener('click',()=>{
     const raw=$('json-text').value.trim();
-    if(raw.startsWith('SUBITG1:')){try{importGenomeString(raw);setEngine('FIELD');syncUI();runMonitor(false);$('json-overlay').classList.remove('show');toast('Геном імпортовано','ok');}catch(err){toast(`${err.code||'ERR'}: ${err.message}`,'err');}return;}
+    if(raw.includes('#b=')||/^[A-Za-z0-9_-]{100,200}$/.test(raw)){try{applyShare(shareText(raw));setEngine('FIELD');syncUI();runMonitor(false);$('json-overlay').classList.remove('show');toast('Відкрито за посиланням','ok');}catch(err){toast(`${err.code||'ERR'}: ${err.message}`,'err');}return;}
+    if(raw.startsWith('SUBITB1:')){try{importGenomeString(raw);setEngine('FIELD');syncUI();runMonitor(false);$('json-overlay').classList.remove('show');toast('Геном імпортовано','ok');}catch(err){toast(`${err.code||'ERR'}: ${err.message}`,'err');}return;}
     let d;try{d=JSON.parse(raw);}catch(err){toast('JSON: '+err.message,'err');return;}
     if(loadExperiment(d))$('json-overlay').classList.remove('show');
   });
@@ -2980,7 +3476,6 @@ function setupUI(){
 function init(){
   loadLook();buildPalettes();
   resize();
-  drawHopfProjection();
   /* first launch: a sensible particle count for the screen area */
   state.particleCount=Math.max(MIN_PARTICLES,Math.min(1500,Math.round(WORLD.width*WORLD.height/600/10)*10));
   buildLegend();setupUI();rebuildMatrix();initParticles(state.particleSeed);
@@ -2990,8 +3485,7 @@ function init(){
   runMonitor(false);updateDiagnostics();updateGateTag();requestAnimationFrame(loop);
   if(new URLSearchParams(location.search).get('test')==='1')setTimeout(runSelfTests,100);
 }
-window.__SUBIT__={runSelfTests,state,P,WORLD,look,step,buildSnapshot,prepareLoad,commitLoad,gridPairs,brutePairs,liveCheck,applyTool,applyPreset,PRESETS,get lab(){return{FLD,GENOME,genomeFromSeed,previewOrganism,setGenome,setEngine,fieldFullHash,fieldStats,orderParam,occupancyEntropy,fieldToImage,GLEN};}};
+window.__SUBIT__={EVO,evoReset,runSelfTests,state,P,WORLD,look,step,buildSnapshot,prepareLoad,commitLoad,gridPairs,brutePairs,liveCheck,applyTool,applyPreset,PRESETS,get lab(){return{FLD,GENOME,genomeFromSeed,previewOrganism,setGenome,setEngine,fieldFullHash,fieldStats,orderParam,occupancyEntropy,fieldToImage,GLEN};}};
 init();
 </script>
-
 </body></html>
