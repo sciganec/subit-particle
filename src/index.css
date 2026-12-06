@@ -156,4 +156,6 @@
   details.obs summary::-webkit-details-marker{display:none}
   details.obs .n{flex:1;min-width:0} details.obs .v{font:12px var(--f-mono);color:var(--accent);min-width:48px;text-align:right}
   #spark{width:100%;height:56px;display:block;margin:8px 0;border:1px solid var(--line);border-radius:6px;background:#000}
+  .hopf-base-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:8px 0}
+  .hopf-base-cell{border:1px solid var(--line);border-radius:6px;padding:5px 3px;text-align:center;font:10px var(--f-mono);color:var(--text)}
   @media (prefers-reduced-motion:reduce){#sheet,#toast,#dock{transition:none}}

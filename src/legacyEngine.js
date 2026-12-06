@@ -96,6 +96,7 @@ for(let g=0;g<8;g++){
   COLOR_STRINGS[g*2+1]=`hsl(${COLOR_GROUPS[g].hue},92%,66%)`;
 }
 const bucketForCode=c=>COLOR_MAPPING.groupFor(c)*2+((c>>5)&1);
+const hopfApi=()=>window.__SUBIT_HOPF__;
 
 /* ============================================================
    RNG
@@ -893,6 +894,20 @@ function updateDiagnostics(){
   $('d-vmax').textContent=`${maxV.toFixed(3)} / ${state.maxSpeed.toFixed(2)}`;
   $('d-hw').textContent=`${H(wc,2)} / ${H(hc,2)} / ${H(tc,2)}`;
   $('d-hsubit').textContent=H(counts,6);
+  const hopf=hopfApi();
+  if(hopf){
+    const hd=hopf.hopfDiagnostics(Array.from(P.code));
+    $('hopf-hfull').textContent=hd.Hfull.toFixed(3)+' bits';
+    $('hopf-hbase').textContent=hd.Hbase.toFixed(3)+' bits';
+    $('hopf-hfiber').textContent=hd.Hfiber.toFixed(3)+' bits';
+    $('hopf-pop').textContent=`${P.count} частинок · ${hd.baseCounts.filter(n=>n>0).length}/16 базових класів · ${hd.fiberCounts.filter(n=>n>0).length}/4 фаз`;
+    const grid=$('hopf-base-grid');
+    if(grid){grid.textContent='';hd.baseCounts.forEach((count,index)=>{
+      const cell=document.createElement('span');cell.className='hopf-base-cell';
+      cell.textContent=`${(index>>2)},${index&3}: ${count}`;cell.title=`(w=${index>>2}, d=${index&3})`;
+      cell.style.borderColor=hopfBaseColor(index);grid.appendChild(cell);
+    });}
+  }
   $('d-hash').textContent=stateHash();
   updateExtraDiag();renderObservables();
   const v=lastViolation;const el=$('d-integrity');
@@ -919,6 +934,8 @@ function buildLegend(){
   $('cmap-version').textContent=COLOR_MAPPING.id;
   const g=COLOR_GROUPS[COLOR_MAPPING.groupFor(0b010001)].name;
   $('cmap-note').textContent=`Це гіпотеза, не канон. Контрольна відповідність 010001 → Red/Burgundy: карта дає ${g}, тобто не виконана. Кольори не впливають на фізику (T31).`;
+  const hopf=hopfApi(),audit=$('hopf-axis-audit');
+  if(hopf&&audit)audit.textContent=hopf.axisPermutationAudit().map(row=>`${row.name}: ${row.preserves?'зберігає ΔZ₄':'не зберігає ΔZ₄'}`).join(' · ');
 }
 
 /* ============================================================
@@ -1450,10 +1467,10 @@ function applyPreset(preset){
 const LOOK_DEFAULT={colorMode:'strain',glow:true,size:2.4,trail:0,vectors:false,grid:false,ring:true,hud:true,hires:true,saver:false,
   tool:'push',toolRadius:120,toolStrength:6,tab:'sim',fieldLayer:false,fieldGain:1,fieldParticles:true};
 const LOOK_LIMITS={size:[1,6],trail:[0,0.95],toolRadius:[40,300],toolStrength:[1,20],fieldGain:[0.2,4]};
-const COLOR_MODES={hypo:'Гіпотеза lowbit',who:'WHO',where:'WHERE',when:'WHEN',speed:'Швидкість',mono:'Моно',dir:'Напрямок руху',bio:'Біо (напрямок, зелено-блакитний)',strain:'Штами (флуоресцентні)'};
+const COLOR_MODES={hypo:'Гіпотеза lowbit',who:'WHO',where:'WHERE',when:'WHEN',speed:'Швидкість',mono:'Моно',dir:'Напрямок руху',bio:'Біо (напрямок, зелено-блакитний)',strain:'Штами (флуоресцентні)',hopfBase:'Hopf observable · (w,d)',hopfX:'Hopf · X',hopfY:'Hopf · Y',hopfZ:'Hopf · Z'};
 const TOOLS=['off','push','pull','swirl','draw','feed'];
 const TOOL_NAMES={off:'Інструмент вимкнено',push:'Відштовхування',pull:'Притягання',swirl:'Вихор',draw:'Додати сигнал',feed:'Додати їжу'};
-const TABS=['sim','phys','field','look','data','check'];
+const TABS=['sim','phys','field','look','data','check','hopf'];
 let look={...LOOK_DEFAULT};
 function loadLook(){
   try{
@@ -1480,7 +1497,12 @@ function buildPalettes(){
   PAL.strain=Array.from({length:16},(_,b)=>`hsl(${[158,42,322,208][b>>2]},${64+(b&3)*3}%,${46+(b&3)*4}%)`);
   PAL.dir=Array.from({length:16},(_,b)=>`hsl(${b*22.5},85%,62%)`);
   PAL.bio=Array.from({length:16},(_,b)=>{const t=Math.abs(Math.sin(b/16*Math.PI));return `hsl(${150+t*55},${62+t*14}%,${52+t*10}%)`;});
+  PAL.hopfBase=Array.from({length:16},(_,b)=>hopfBaseColor(b));
+  PAL.hopfX=Array.from({length:16},(_,b)=>`hsl(${220-b*13},78%,${40+b*2}%)`);
+  PAL.hopfY=Array.from({length:16},(_,b)=>`hsl(${150-b*9},78%,${40+b*2}%)`);
+  PAL.hopfZ=Array.from({length:16},(_,b)=>`hsl(${35+b*10},78%,${40+b*2}%)`);
 }
+function hopfBaseColor(index){return `hsl(${(index>>2)*90},72%,${42+(index&3)*8}%)`;}
 
 /* ============================================================
    Renderer (reads look only)
@@ -1501,6 +1523,12 @@ function render(){
     else if(mode==='where')b=(((c>>2)&3)<<2)|(c&3);
     else if(mode==='when')b=((c&3)<<2)|((c>>4)&3);
     else if(mode==='strain')b=(((c>>4)&3)<<2)|((c>>2)&3);
+    else if(mode.startsWith('hopf')){
+      const api=hopfApi(),s=api?.codeToWPT(c);
+      if(mode==='hopfBase'&&s){const base=api.baseClass(s);b=base.w*4+base.d;}
+      else if(s){const pt=api.hopfAnalytic(s),axis=mode==='hopfX'?'x':mode==='hopfY'?'y':'z';b=Math.max(0,Math.min(15,Math.floor((pt[axis]+1)*8)));}
+      else b=0;
+    }
     else if(mode==='dir'||mode==='bio'){let a=Math.floor((Math.atan2(P.vy[i],P.vx[i])+Math.PI)/(2*Math.PI)*16);if(!(a>=0))a=0;if(a>15)a=15;b=a;}
     else if(mode==='speed'){b=Math.floor(Math.hypot(P.vx[i],P.vy[i])/ms*16);if(b>15)b=15;if(!(b>=0))b=0;}
     else b=0;

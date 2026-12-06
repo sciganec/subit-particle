@@ -51,6 +51,7 @@
 | Life-like rule atlas (research) | RESEARCH | B/S правила як каталог аналогій | Окремий DRAFT, без зміни фізики рушія |
 | Experiment notebook/provenance | IN PROGRESS | Збереження експериментів із метаданими | Експорт з version/provenance |
 | GPU/WebGL performance track | RESEARCH | Прискорення для великих N | Не змінює семантику без окремої верифікації |
+| SUBIT-HOPF v0.2 diagnostics + physics coupling | IN PROGRESS | S2 diagnostics plus gauge-invariant fidelity coupling in PAIR forces and FIELD neighbor alignment | Selected engine remains active; κ=0 matches baseline in both engines; κ=1 is full fidelity |
 
 ## 5. CA Lab Roadmap (active, досвід Golly/LifeViewer/copy.sh/RuleHunt)
 
@@ -81,3 +82,6 @@
 3. Додати `OBSERVABLES.md` з визначеннями метрик pattern/graph/topology/temporal.
 4. Розширити preset registry: для кожного пресета — джерело аналогії, прогноз, метрика, статус.
 5. Додати CI для `npm run build` і запуску self-tests (якщо/коли буде CLI runner).
+6. Додати Observable/Full перемикач і явно показувати фазову неоднозначність у вигляді (w,d) проти (w,p,t).
+7. Зафіксувати джерело й версію HOPF-мапінгу в окремій специфікації цього репозиторію.
+8. Відкласти трекер фазової пам’яті та альтернативне Pareto-вкладення до окремого opt-in research режиму.

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import bodyHtml from './legacyBody.html?raw';
 import engineScript from './legacyEngine.js?raw';
+import * as hopf from './hopf';
 
 export default function App() {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -12,6 +13,29 @@ export default function App() {
     bootedRef.current = true;
 
     host.innerHTML = bodyHtml;
+    (window as any).__SUBIT_HOPF__ = hopf;
+
+    // Draw the 64-code Hopf map in its tab. Fiber points intentionally overlap.
+    try {
+      const c = document.getElementById('hopf-canvas') as HTMLCanvasElement | null;
+      if (c) {
+        const ctx = c.getContext('2d')!;
+        const cx = c.width / 2, cy = c.height / 2, r = Math.min(cx, cy) - 10;
+        ctx.fillStyle = '#0b0f19'; ctx.fillRect(0, 0, c.width, c.height);
+        ctx.strokeStyle = '#444'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = 0.58;
+        for (let code = 0; code < 64; code++) {
+          const s = hopf.codeToWPT(code);
+          const pt = hopf.hopfAnalytic(s);
+          const x = cx + pt.x * r;
+          const y = cy - pt.y * r;
+          const base = hopf.baseClass(s);
+          ctx.fillStyle = `hsl(${base.w * 90}, 72%, ${42 + base.d * 8}%)`;
+          ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+    } catch (e) { console.warn('Hopf canvas draw failed', e); }
 
     // Run legacy engine after DOM is mounted.
     try {
@@ -34,7 +58,7 @@ export default function App() {
       }
 
       // Add Copy Share URL button into Data tab (if present) without altering engine logic.
-      const dataTab = document.getElementById('tab-data');
+      const dataTab = document.querySelector('[data-tab="data"]');
       if (dataTab && !document.getElementById('subit-share-url-btn')) {
         const wrap = document.createElement('div');
         wrap.className = 'btn-row';

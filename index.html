@@ -150,6 +150,8 @@
   .gal{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0}
   .gal canvas{width:100%;aspect-ratio:1;border-radius:10px;border:1px solid var(--line);background:#000;cursor:pointer;display:block}
   .gal canvas:active{border-color:var(--accent)}
+  .hopf-base-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:8px 0}
+  .hopf-base-cell{border:1px solid var(--line);border-radius:6px;padding:5px 3px;text-align:center;font:10px var(--f-mono);color:var(--text)}
   .tag.st-IMPLEMENTED{background:rgba(111,211,154,.16);color:var(--good)} .tag.st-TESTED{background:rgba(92,200,192,.18);color:var(--accent)}
   .tag.st-DEFINED{background:rgba(120,160,255,.16);color:#8fb0ff} .tag.st-EMPIRICAL{background:rgba(230,180,85,.18);color:var(--warn)}
   .tag.st-ANALOGY{background:rgba(190,140,255,.18);color:#c9a2ff} .tag.st-DRAFT{background:rgba(255,107,107,.16);color:var(--bad)}
@@ -182,6 +184,7 @@
       <button class="tabbtn" role="tab" data-tab="sim" type="button">Сим</button>
       <button class="tabbtn" role="tab" data-tab="phys" type="button">Фізика</button>
       <button class="tabbtn" role="tab" data-tab="field" type="button">Поле</button>
+      <button class="tabbtn" role="tab" data-tab="hopf" type="button">Hopf</button>
       <button class="tabbtn" role="tab" data-tab="look" type="button">Вигляд</button>
       <button class="tabbtn" role="tab" data-tab="data" type="button">Дані</button>
       <button class="tabbtn" role="tab" data-tab="check" type="button">Цілісність</button>
@@ -193,7 +196,7 @@
 
     <section class="tab" data-tab="sim">
       <div class="title">SUBIT-PARTICLE</div>
-      <div class="ver">v0.3.0 · Colonies · міст до репозиторію v0.3.4</div>
+      <div class="ver">v0.3.1 · Colonies · міст до репозиторію v0.3.4</div>
       <h2>Рушій</h2>
       <div class="row"><label>Взаємодія</label><div class="seg" id="seg-engine"><button type="button" data-v="FIELD">Бактерії</button><button type="button" data-v="PAIR">Парні сили</button></div></div>
       <div class="note" id="status-line"></div>
@@ -223,11 +226,14 @@
         <select id="s-mode">
           <option value="SUBIT_CONTEXTUAL">SUBIT CONTEXTUAL</option><option value="SYMMETRIC">SYMMETRIC</option>
           <option value="ASYMMETRIC">ASYMMETRIC</option><option value="RANDOM">RANDOM</option><option value="NEUTRAL">NEUTRAL</option>
+          <option value="SUBIT_HOPF_S2">SUBIT-HOPF S² · геометрія взаємодій</option>
         </select></div>
       <div class="row"><label for="s-wwho">Вага WHO</label><input type="range" id="s-wwho" step="0.1"><span class="val" id="v-wwho"></span></div>
       <div class="row"><label for="s-wwhere">Вага WHERE</label><input type="range" id="s-wwhere" step="0.1"><span class="val" id="v-wwhere"></span></div>
       <div class="row"><label for="s-wwhen">Вага WHEN</label><input type="range" id="s-wwhen" step="0.1"><span class="val" id="v-wwhen"></span></div>
       <div class="row"><label for="s-wcross">Вага CROSS</label><input type="range" id="s-wcross" step="0.1"><span class="val" id="v-wcross"></span></div>
+      <div class="row"><label for="s-hopf-coupling">Вплив Hopf</label><input type="range" id="s-hopf-coupling" min="0" max="1" step="0.01"><span class="val" id="v-hopf-coupling"></span></div>
+      <div class="note">Керування Hopf діє в обох рушіях: у PAIR модулює SUBIT-сили, у FIELD модулює вирівнювання сусідів. 0 зберігає базову фізику, 1 застосовує повну геометричну модуляцію.</div>
       <canvas id="matrixPreview" width="64" height="64"></canvas>
       <div class="note"><span style="color:#6aa8ff">від'ємний</span> · <span style="color:#ee9a55">додатний</span> · нульовий. Діапазон коефіцієнта: [−10, +10]. Ваги діють лише в режимі CONTEXTUAL.</div>
     </section>
@@ -333,6 +339,24 @@
       </div>
       <div class="note">Монітор перевіряє скінченність, межі світу, maxSpeed і довжину масивів кожні 30 кроків. Порушення зупиняє симуляцію й показує індекс частинки, а не виправляється мовчки.</div>
     </section>
+    <section class="tab" data-tab="hopf">
+      <h2>SUBIT-HOPF · S²</h2>
+      <canvas id="hopf-canvas" width="240" height="240" style="border:1px solid #333;border-radius:8px;max-width:100%;height:auto"></canvas>
+      <div class="note">64 коди у проєкції Гопфа. Точки з однаковим (w,d) збігаються на базі: чотири фази шару мають спільну проєкцію. Це аналітичне представлення, не фізична координата.</div>
+      <h2>Розподіл популяції</h2><div class="note" id="hopf-pop">–</div>
+      <div class="stats">
+        <div><span class="k">H(full), код</span><span class="v" id="hopf-hfull">–</span></div>
+        <div><span class="k">H(base), (w,d)</span><span class="v" id="hopf-hbase">–</span></div>
+        <div><span class="k">H(fiber | base)</span><span class="v" id="hopf-hfiber">–</span></div>
+      </div>
+      <div class="note">Ентропії Шеннона у бітах: H(full) = H(base) + H(fiber | base). Це діагностика розподілу, не спектральне твердження.</div>
+      <div class="hopf-base-grid" id="hopf-base-grid" aria-label="Кількість частинок у 16 базових класах"></div>
+      <h2>Аудит перестановок осей</h2><div class="note" id="hopf-axis-audit">–</div>
+      <div class="note">Перевіряється збереження напряму шару ΔZ₄: (0,1,1). Для цієї моделі очікуються id і swap(p,t).</div>
+      <h2>Вплив на фізику</h2>
+      <button class="btn primary" id="btn-hopf-activate" type="button">Активувати Hopf S²</button>
+      <div class="note">Hopf взаємодіє з обома фізичними рушіями через Fᵢⱼ=(1+H(cᵢ)·H(cⱼ))/2 та силу зв’язку κ. У PAIR вона модулює SUBIT-матрицю: Mᵢⱼ=A_SUBIT(cᵢ,cⱼ)·[1−κ+κFᵢⱼ]. У FIELD та сама геометрія зважує вирівнювання швидкостей сусідів; хемотаксис, щільність, стерична відстань, поле поживи та геном працюють як раніше. Ваги WHO/WHERE/WHEN/CROSS впливають на SUBIT-матрицю, а радіус, damping і maxSpeed залишаються параметрами рушія. При κ=0 обидва рушії точно зберігають свою базову фізику. Активування не змінює рушій, позиції чи коди.</div>
+    </section>
   </div>
 </aside>
 
@@ -353,14 +377,14 @@
 /* ============================================================
    Constants and limits (single source for UI, validator, tests)
    ============================================================ */
-const ENGINE_VERSION='0.3.0';
-const COMPAT_ENGINES=['0.1.5','0.1.6','0.1.7','0.2.0','0.2.1','0.3.0'];
+const ENGINE_VERSION='0.3.3';
+const COMPAT_ENGINES=['0.1.5','0.1.6','0.1.7','0.2.0','0.2.1','0.3.0','0.3.1','0.3.2','0.3.3'];
 const ONTOLOGY_VERSION='SUBIT-64';
 const SCHEMA_VERSION=1;
 const CONTEXTUAL_MODEL_VERSION='cross-product-v1';
 const LIMITS={
   particles:[10,4000], radius:[5,500], maxSpeed:[0.05,50], simSpeed:[0.01,10],
-  damping:[0.05,0.999], weight:[-2,2], matrix:[-10,10], world:[16,16384],
+  damping:[0.05,0.999], weight:[-2,2], hopfCoupling:[0,1], matrix:[-10,10], world:[16,16384],
   genome:[-8,8], mutation:[0,1], f_cell:[1,16], f_divergence:[0,1.5],
 };
 const MIN_PARTICLES=LIMITS.particles[0], MAX_PARTICLES=LIMITS.particles[1];
@@ -371,7 +395,7 @@ const FK=['cell'];
 const FIELD_DEFAULTS={cell:6};
 const LINEAGE_OPS=['random','mutate','cross','import','preset'];
 const FIELD_CAP_K=6;   /* |field| <= FIELD_CAP_K * maxSpeed, enforced after every step */
-const MODES=['SUBIT_CONTEXTUAL','SYMMETRIC','ASYMMETRIC','RANDOM','NEUTRAL'];
+const MODES=['SUBIT_CONTEXTUAL','SYMMETRIC','ASYMMETRIC','RANDOM','NEUTRAL','SUBIT_HOPF_S2'];
 /* ε for the speed invariant: Float32 rounding of vx,vy gives ~1.2e-7 relative error; ε is 1e-6 relative.
    Anything larger is a real violation, not rounding. */
 const SPEED_EPS_REL=1e-6;
@@ -430,6 +454,25 @@ function parseSeedInput(s){
    SUBIT-64 and colour mapping (visual only)
    ============================================================ */
 function decodeSubit(c){return{who:(c>>4)&3,where:(c>>2)&3,when:c&3};}
+const HOPF_GRAY={"00":0,"10":1,"11":2,"01":3};
+function hopfCodeToWPT(code){const bits=(code&63).toString(2).padStart(6,'0');return{w:HOPF_GRAY[bits.slice(0,2)],p:HOPF_GRAY[bits.slice(2,4)],t:HOPF_GRAY[bits.slice(4,6)]};}
+function hopfBase(s){return{w:s.w,d:((s.t-s.p)%4+4)%4};}
+function hopfS2(s){const eta=(2*s.w+1)*Math.PI/16,diff=Math.PI*(s.t-s.p)/2;return{x:Math.sin(2*eta)*Math.cos(diff),y:Math.sin(2*eta)*Math.sin(diff),z:Math.cos(2*eta)};}
+const HOPF_POINTS=Array.from({length:64},(_,code)=>hopfS2(hopfCodeToWPT(code)));
+const HOPF_FIDELITY=new Float32Array(4096);
+for(let i=0;i<64;i++)for(let j=0;j<64;j++){const a=HOPF_POINTS[i],b=HOPF_POINTS[j];HOPF_FIDELITY[i*64+j]=(1+a.x*b.x+a.y*b.y+a.z*b.z)*0.5;}
+function hopfBaseColor(index){return`hsl(${(index>>2)*90},72%,${42+(index&3)*8}%)`;}
+function hopfAxisAudit(){
+  const permutations=[['id',[0,1,2]],['swap(p,t)',[0,2,1]],['swap(w,p)',[1,0,2]],['swap(w,t)',[2,1,0]],['cycle(w->p->t)',[1,2,0]],['cycle(w->t->p)',[2,0,1]]];
+  return permutations.map(([name,perm])=>({name,preserves:perm.map(i=>[0,1,1][i]).every((v,i)=>v===[0,1,1][i])}));
+}
+function hopfDiagnostics(codes){
+  const baseCounts=new Array(16).fill(0),fiberCounts=new Array(4).fill(0),codeCounts=new Array(64).fill(0);
+  for(const raw of codes){const c=((Math.trunc(raw)%64)+64)%64,s=hopfCodeToWPT(c),b=hopfBase(s);baseCounts[b.w*4+b.d]++;fiberCounts[s.p]++;codeCounts[c]++;}
+  const entropy=counts=>codes.length?counts.reduce((h,n)=>{if(!n)return h;const p=n/codes.length;return h-p*Math.log2(p);},0):0;
+  const Hfull=entropy(codeCounts),Hbase=entropy(baseCounts);
+  return{baseCounts,fiberCounts,Hfull,Hbase,Hfiber:Hfull-Hbase};
+}
 const COLOR_GROUPS=[
   {name:'Purple',hue:280,hex:'#9b6ddf'},{name:'Burgundy',hue:340,hex:'#b03a5b'},
   {name:'Red',hue:5,hex:'#e04a4a'},{name:'Orange',hue:25,hex:'#e89030'},
@@ -462,11 +505,12 @@ function setWorld(w,h){WORLD.width=w;WORLD.height=h;WORLD.maxX=f32Below(w);WORLD
 const view={sx:1,sy:1};
 const state={
   running:true,particleCount:1500,simSpeed:1.0,interactionRadius:60,damping:0.88,maxSpeed:2.2,
-  boundary:'TORUS',interactionMode:'SUBIT_CONTEXTUAL',wWho:1.0,wWhere:0.8,wWhen:0.8,wCross:0.4,
+  boundary:'TORUS',interactionMode:'SUBIT_CONTEXTUAL',wWho:1.0,wWhere:0.8,wWhen:0.8,wCross:0.4,hopfCoupling:0.2,
   particleSeed:12345,matrixSeed:0x5EEDBEEF,
   engine:'PAIR',speciesSeed:0x5B17C0DE,
   f_cell:6,f_divergence:0.1,
 };
+let hopfPreviousState=null;
 let simStepCounter=0;
 const matrix=new Float32Array(4096);
 const P={capacity:0,count:0,x:null,y:null,vx:null,vy:null,fx:null,fy:null,code:null};
@@ -498,7 +542,8 @@ function contextualA(ci,cj,w){
   const cross=(rW*rH+rH*rT+rT*rW)/3;
   return w.wWho*rW+w.wWhere*rH+w.wWhen*rT+w.wCross*cross;
 }
-function buildMatrix(mode,seed,w){
+function buildMatrix(mode,seed,w,hopfCoupling=0.2){
+  hopfCoupling=reqNum(hopfCoupling,'hopfCoupling',...LIMITS.hopfCoupling);
   const M=new Float32Array(4096),rng=mulberry32(seed>>>0);
   if(mode==='NEUTRAL'){/* zeros */}
   else if(mode==='RANDOM'){for(let i=0;i<4096;i++)M[i]=rng()*4-2;}
@@ -509,6 +554,13 @@ function buildMatrix(mode,seed,w){
     }
   }else if(mode==='SYMMETRIC'){
     for(let i=0;i<64;i++)for(let j=i;j<64;j++){const v=rng()*4-2;M[i*64+j]=v;M[j*64+i]=v;}
+  }else if(mode==='SUBIT_HOPF_S2'){
+    /* Pure-state fidelity on S²: F=(1+n_i·n_j)/2 = |<E_i,E_j>|².
+       Modulate the existing SUBIT interaction; never replace or amplify it. */
+    for(let i=0;i<64;i++)for(let j=0;j<64;j++){
+      const fidelity=HOPF_FIDELITY[i*64+j];
+      M[i*64+j]=contextualA(i,j,w)*(1-hopfCoupling+hopfCoupling*fidelity);
+    }
   }else{for(let i=0;i<64;i++)for(let j=0;j<64;j++)M[i*64+j]=contextualA(i,j,w);}
   for(let i=0;i<4096;i++){
     if(!Number.isFinite(M[i])||M[i]<LIMITS.matrix[0]||M[i]>LIMITS.matrix[1])fail('E_MATRIX',`matrix[${i}]=${M[i]} поза [−10, 10]`);
@@ -516,7 +568,7 @@ function buildMatrix(mode,seed,w){
   return M;
 }
 const weightsOf=s=>({wWho:s.wWho,wWhere:s.wWhere,wWhen:s.wWhen,wCross:s.wCross});
-function rebuildMatrix(){matrix.set(buildMatrix(state.interactionMode,state.matrixSeed,weightsOf(state)));renderMatrixPreview();}
+function rebuildMatrix(){matrix.set(buildMatrix(state.interactionMode,state.matrixSeed,weightsOf(state),state.hopfCoupling));renderMatrixPreview();}
 function initParticles(seed){
   const g=generateStart(state.particleCount,seed,WORLD.width,WORLD.height,state.engine,state.interactionRadius);
   allocParticles(g.count);P.x.set(g.x);P.y.set(g.y);P.vx.set(g.vx);P.vy.set(g.vy);P.code.set(g.code);
@@ -810,7 +862,7 @@ function makeBactScratch(S){
 }
 function bactGlobals(G){return{decay:geneValue(G,6),dif:geneValue(G,7),cons:geneValue(G,12),nr:geneValue(G,13)};}
 const _bax=new Int32Array(3),_bay=new Int32Array(3);
-function bactStep(S,tbl,gl,R,torus,speedCap,step){
+function bactStep(S,tbl,gl,R,torus,speedCap,step,hopfCoupling=0){
   const F=S.F,n=S.n,W=S.W,H=S.H,gw=F.gw,gh=F.gh,cx=W/gw,cy=H/gh,cells=gw*gh,TAU=6.283185307179586;
   const CAPC=0.7*FIELD_CAP_K*speedCap;
   const xs=S.x,ys=S.y,vxs=S.vx,vys=S.vy,codes=S.code,ux=S.ux,uy=S.uy,cnt=S.cnt,sax=S.sax,say=S.say,pxA=S.px,pyA=S.py;
@@ -836,7 +888,9 @@ function bactStep(S,tbl,gl,R,torus,speedCap,step){
           if(torus){if(dx>halfW)dx-=W;else if(dx<-halfW)dx+=W;if(dy>halfH)dy-=H;else if(dy<-halfH)dy+=H;}
           const d2=dx*dx+dy*dy;
           if(d2>=R2)continue;
-          c++;sx+=ux[j];sy+=uy[j];
+          c++;
+          const affinity=1-hopfCoupling+hopfCoupling*HOPF_FIDELITY[codes[i]*64+codes[j]];
+          sx+=ux[j]*affinity;sy+=uy[j]*affinity;
           if(d2<rs*rs){
             if(d2<1e-8){const ang=hrand(i<j?i:j,i<j?j:i,9)*TAU,sg=i<j?1:-1;pxi+=Math.cos(ang)*ks*sg;pyi+=Math.sin(ang)*ks*sg;}
             else{const d=Math.sqrt(d2),f=(rs-d)/rs*ks;pxi-=dx/d*f;pyi-=dy/d*f;}
@@ -903,7 +957,8 @@ function bactStepMain(){
   ensureBactTable();
   if(!BS||BS.n!==P.count){BS=makeBactScratch({n:P.count});BS.grid=GRID;}
   Object.assign(BS,{x:P.x,y:P.y,vx:P.vx,vy:P.vy,code:P.code,W:WORLD.width,H:WORLD.height,maxX:WORLD.maxX,maxY:WORLD.maxY,F:FLD});
-  bactStep(BS,BTAB,bactGlobals(GENOME),state.interactionRadius,state.boundary==='TORUS',state.maxSpeed,simStepCounter);
+  const hopfCoupling=state.interactionMode==='SUBIT_HOPF_S2'?state.hopfCoupling:0;
+  bactStep(BS,BTAB,bactGlobals(GENOME),state.interactionRadius,state.boundary==='TORUS',state.maxSpeed,simStepCounter,hopfCoupling);
   simStepCounter++;
 }
 /* initial layout for colonies: inoculation spots plus a dilute background, like a plated culture */
@@ -1044,6 +1099,7 @@ function validateParamsBase(d){
     mode:reqEnum(it.mode,MODES,'interaction mode'),
     wWho:reqNum(it.wWho,'wWho',...L.weight),wWhere:reqNum(it.wWhere,'wWhere',...L.weight),
     wWhen:reqNum(it.wWhen,'wWhen',...L.weight),wCross:reqNum(it.wCross,'wCross',...L.weight),
+    hopfCoupling:it.hopfCoupling===undefined?0.2:reqNum(it.hopfCoupling,'hopfCoupling',...L.hopfCoupling),
     particleSeed:reqSeed(d.particle_seed,'particle_seed'),matrixSeed:reqSeed(d.matrix_seed,'matrix_seed'),
   };
 }
@@ -1115,7 +1171,7 @@ function prepareLoad(data){
   }else{
     prep.particles=generateStart(p.particleCount,p.particleSeed,WORLD.width,WORLD.height,p.engine,p.interactionRadius);
   }
-  prep.matrix=userMatrix||buildMatrix(p.mode,p.matrixSeed,weightsOf(p));
+  prep.matrix=userMatrix||buildMatrix(p.mode,p.matrixSeed,weightsOf(p),p.hopfCoupling);
   return prep;
 }
 function captureFullState(){
@@ -1135,7 +1191,7 @@ function commitLoad(prep,opts){
   try{
     const p=prep.params,pt=prep.particles;
     Object.assign(state,{simSpeed:p.simSpeed,damping:p.damping,maxSpeed:p.maxSpeed,interactionRadius:p.interactionRadius,
-      boundary:p.boundary,interactionMode:p.mode,wWho:p.wWho,wWhere:p.wWhere,wWhen:p.wWhen,wCross:p.wCross,
+      boundary:p.boundary,interactionMode:p.mode,wWho:p.wWho,wWhere:p.wWhere,wWhen:p.wWhen,wCross:p.wCross,hopfCoupling:p.hopfCoupling,
       particleSeed:p.particleSeed,matrixSeed:p.matrixSeed,particleCount:pt.count,engine:p.engine});
     if(p.engine==='FIELD')applyFieldCommit(p,prep.fieldState);
     PROV={source:'import',presetId:prep.prov?prep.prov.presetId:''};
@@ -1167,7 +1223,7 @@ function baseMetadata(){
     implementation:'html-single-file',provenance:{source:PROV.source,preset_id:PROV.presetId}};
 }
 const physicsBlock=()=>({particleCount:state.particleCount,simSpeed:state.simSpeed,interactionRadius:state.interactionRadius,damping:state.damping,maxSpeed:state.maxSpeed,boundary:state.boundary});
-const interactionBlock=()=>({mode:state.interactionMode,wWho:state.wWho,wWhere:state.wWhere,wWhen:state.wWhen,wCross:state.wCross});
+const interactionBlock=()=>({mode:state.interactionMode,wWho:state.wWho,wWhere:state.wWhere,wWhen:state.wWhen,wCross:state.wCross,hopfCoupling:state.hopfCoupling});
 function buildConfig(){
   return{type:'config',...baseMetadata(),physics_parameters:physicsBlock(),interaction:interactionBlock(),...engineBlocks(),
     particle_seed:state.particleSeed,matrix_seed:state.matrixSeed,matrix:Array.from(matrix)};
@@ -1243,6 +1299,12 @@ function updateDiagnostics(){
   $('d-vmax').textContent=`${maxV.toFixed(3)} / ${state.maxSpeed.toFixed(2)}`;
   $('d-hw').textContent=`${H(wc,2)} / ${H(hc,2)} / ${H(tc,2)}`;
   $('d-hsubit').textContent=H(counts,6);
+  const hd=hopfDiagnostics(P.code);
+  $('hopf-hfull').textContent=hd.Hfull.toFixed(3)+' bits';
+  $('hopf-hbase').textContent=hd.Hbase.toFixed(3)+' bits';
+  $('hopf-hfiber').textContent=hd.Hfiber.toFixed(3)+' bits';
+  $('hopf-pop').textContent=`${P.count} частинок · ${hd.baseCounts.filter(n=>n>0).length}/16 базових класів · ${hd.fiberCounts.filter(n=>n>0).length}/4 фаз`;
+  const hopfGrid=$('hopf-base-grid');hopfGrid.textContent='';hd.baseCounts.forEach((count,index)=>{const cell=document.createElement('span');cell.className='hopf-base-cell';cell.textContent=`${index>>2},${index&3}: ${count}`;cell.title=`(w=${index>>2}, d=${index&3})`;cell.style.borderColor=hopfBaseColor(index);hopfGrid.appendChild(cell);});
   $('d-hash').textContent=stateHash();
   updateExtraDiag();renderObservables();
   const v=lastViolation;const el=$('d-integrity');
@@ -1269,6 +1331,18 @@ function buildLegend(){
   $('cmap-version').textContent=COLOR_MAPPING.id;
   const g=COLOR_GROUPS[COLOR_MAPPING.groupFor(0b010001)].name;
   $('cmap-note').textContent=`Це гіпотеза, не канон. Контрольна відповідність 010001 → Red/Burgundy: карта дає ${g}, тобто не виконана. Кольори не впливають на фізику (T31).`;
+  $('hopf-axis-audit').textContent=hopfAxisAudit().map(row=>`${row.name}: ${row.preserves?'зберігає ΔZ₄':'не зберігає ΔZ₄'}`).join(' · ');
+}
+function drawHopfProjection(){
+  const c=$('hopf-canvas'),ctx=c.getContext('2d'),cx=c.width/2,cy=c.height/2,r=Math.min(cx,cy)-10;
+  ctx.fillStyle='#0b0f19';ctx.fillRect(0,0,c.width,c.height);
+  ctx.strokeStyle='#444';ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.stroke();
+  ctx.globalAlpha=0.58;
+  for(let code=0;code<64;code++){
+    const s=hopfCodeToWPT(code),p=hopfS2(s),base=hopfBase(s);
+    ctx.fillStyle=hopfBaseColor(base.w*4+base.d);ctx.beginPath();ctx.arc(cx+p.x*r,cy-p.y*r,5,0,Math.PI*2);ctx.fill();
+  }
+  ctx.globalAlpha=1;
 }
 
 /* ============================================================
@@ -1329,7 +1403,7 @@ function openJsonSheet(title,sub,text,filename,importMode){
 }
 
 /* ============================================================
-   SELF-TESTS T01–T31 (all run on production code)
+   SELF-TESTS T01–T33 (all run on production code)
    ============================================================ */
 const TESTS=[];
 const T=(id,name,fn)=>TESTS.push({id,name,fn});
@@ -1660,6 +1734,31 @@ T('T31','Кольори не впливають на фізику',()=>{
   prime(100,3,'ASYMMETRIC');const h=stateHash();render();const h2=stateHash();
   return[a===b&&h===h2,`хеш однаковий (${a}) з іншою картою; render() стан не змінює`,'інвертована карта кольорів'];
 });
+T('T32','Hopf fidelity модулює базову SUBIT-взаємодію',()=>{
+  const w=weightsOf(state),base=buildMatrix('SUBIT_CONTEXTUAL',state.matrixSeed,w),hopf=buildMatrix('SUBIT_HOPF_S2',state.matrixSeed,w,1),zero=buildMatrix('SUBIT_HOPF_S2',state.matrixSeed,w,0),blend=buildMatrix('SUBIT_HOPF_S2',state.matrixSeed,w,state.hopfCoupling);
+  const gray=['00','10','11','01'];let maxErr=0,minF=1,maxF=0,ok=true;
+  const encode=s=>parseInt(gray[s.w]+gray[s.p]+gray[s.t],2);
+  for(let i=0;i<64;i++){
+    const a=hopfS2(hopfCodeToWPT(i)),s=hopfCodeToWPT(i),shifted=encode({w:s.w,p:(s.p+1)&3,t:(s.t+1)&3}),g=hopfS2(hopfCodeToWPT(shifted));
+    if(Math.hypot(a.x-g.x,a.y-g.y,a.z-g.z)>1e-12)ok=false;
+    for(let j=0;j<64;j++){
+      const b=hopfS2(hopfCodeToWPT(j)),f=(1+a.x*b.x+a.y*b.y+a.z*b.z)*0.5,idx=i*64+j;
+      minF=Math.min(minF,f);maxF=Math.max(maxF,f);maxErr=Math.max(maxErr,Math.abs(hopf[idx]-base[idx]*f),Math.abs(zero[idx]-base[idx]),Math.abs(blend[idx]-base[idx]*(1-state.hopfCoupling+state.hopfCoupling*f)));
+      if(f< -1e-12||f>1+1e-12||Math.abs(hopf[idx])>Math.abs(base[idx])+1e-6)ok=false;
+    }
+  }
+  const rangeOk=rejects(()=>buildMatrix('SUBIT_HOPF_S2',state.matrixSeed,w,-0.01),'E_RANGE')&&rejects(()=>buildMatrix('SUBIT_HOPF_S2',state.matrixSeed,w,1.01),'E_RANGE');
+  return[ok&&rangeOk&&maxErr<1e-6&&minF<1e-12&&maxF>1-1e-12,`gauge-shift invariant; κ=0 equals baseline; κ=${state.hopfCoupling.toFixed(2)} blends; κ=1 fidelity [${minF.toFixed(2)}, ${maxF.toFixed(2)}]; out-of-range rejected; matrix error ${maxErr.toExponential(1)}`,'64×64 code pairs'];
+});
+T('T33','Hopf не перемикає і не вимикає фізику FIELD',()=>{
+  const run=(mode,k)=>{
+    primeField(180,433,'TORUS',434);state.interactionMode=mode;state.hopfCoupling=k;rebuildMatrix();
+    for(let i=0;i<45;i++)step(STEP_DT);
+    return`${state.engine}|${stateHash()}|${fieldFullHash()}`;
+  };
+  const base=run('SUBIT_CONTEXTUAL',0),zero=run('SUBIT_HOPF_S2',0),coupled=run('SUBIT_HOPF_S2',0.35);
+  return[base===zero&&coupled!==base,`FIELD stays active; κ=0 matches baseline; κ=0.35 changes code-weighted alignment while preserving field dynamics`,'N=180, 45 steps'];
+});
 
 const GATES=[
   ['Фізичні інваріанти перевіряються',['T01','T02','T03','T04','T30']],
@@ -1780,14 +1879,15 @@ function validatePresetBase(p){
     mode:reqEnum(p.mode,MODES,'interaction mode'),
     wWho:reqNum(p.wWho,'wWho',...L.weight),wWhere:reqNum(p.wWhere,'wWhere',...L.weight),
     wWhen:reqNum(p.wWhen,'wWhen',...L.weight),wCross:reqNum(p.wCross,'wCross',...L.weight),
+    hopfCoupling:p.hopfCoupling===undefined?0.2:reqNum(p.hopfCoupling,'hopfCoupling',...L.hopfCoupling),
   };
 }
 function applyPreset(preset){
   const v=validatePreset(preset.p);                       /* VALIDATE */
-  const matrixNew=buildMatrix(v.mode,state.matrixSeed,weightsOf(v));   /* PREPARE */
+  const matrixNew=buildMatrix(v.mode,state.matrixSeed,weightsOf(v),v.hopfCoupling);   /* PREPARE */
   const gen=generateStart(v.particleCount,state.particleSeed,WORLD.width,WORLD.height,v.engine,v.interactionRadius);
   Object.assign(state,{particleCount:v.particleCount,interactionRadius:v.interactionRadius,damping:v.damping,maxSpeed:v.maxSpeed,   /* COMMIT */
-    boundary:v.boundary,interactionMode:v.mode,wWho:v.wWho,wWhere:v.wWhere,wWhen:v.wWhen,wCross:v.wCross,engine:v.engine});
+    boundary:v.boundary,interactionMode:v.mode,wWho:v.wWho,wWhere:v.wWhere,wWhen:v.wWhen,wCross:v.wCross,hopfCoupling:v.hopfCoupling,engine:v.engine});
   if(v.engine==='FIELD')commitPresetField(v);
   PROV={source:'preset',presetId:preset.name||''};
   allocParticles(gen.count);P.x.set(gen.x);P.y.set(gen.y);P.vx.set(gen.vx);P.vy.set(gen.vy);P.code.set(gen.code);
@@ -1800,10 +1900,10 @@ function applyPreset(preset){
 const LOOK_DEFAULT={colorMode:'strain',glow:true,size:2.4,trail:0,vectors:false,grid:false,ring:true,hud:true,hires:true,saver:false,
   tool:'push',toolRadius:120,toolStrength:6,tab:'sim',fieldLayer:false,fieldGain:1,fieldParticles:true};
 const LOOK_LIMITS={size:[1,6],trail:[0,0.95],toolRadius:[40,300],toolStrength:[1,20],fieldGain:[0.2,4]};
-const COLOR_MODES={hypo:'Гіпотеза lowbit',who:'WHO',where:'WHERE',when:'WHEN',speed:'Швидкість',mono:'Моно',dir:'Напрямок руху',bio:'Біо (напрямок, зелено-блакитний)',strain:'Штами (флуоресцентні)'};
+const COLOR_MODES={hypo:'Гіпотеза lowbit',who:'WHO',where:'WHERE',when:'WHEN',speed:'Швидкість',mono:'Моно',dir:'Напрямок руху',bio:'Біо (напрямок, зелено-блакитний)',strain:'Штами (флуоресцентні)',hopfBase:'Hopf observable · (w,d)',hopfX:'Hopf · X',hopfY:'Hopf · Y',hopfZ:'Hopf · Z'};
 const TOOLS=['off','push','pull','swirl','draw','feed'];
 const TOOL_NAMES={off:'Інструмент вимкнено',push:'Відштовхування',pull:'Притягання',swirl:'Вихор',draw:'Додати сигнал',feed:'Додати їжу'};
-const TABS=['sim','phys','field','look','data','check'];
+const TABS=['sim','phys','field','look','data','check','hopf'];
 let look={...LOOK_DEFAULT};
 function loadLook(){
   try{
@@ -1830,6 +1930,10 @@ function buildPalettes(){
   PAL.strain=Array.from({length:16},(_,b)=>`hsl(${[158,42,322,208][b>>2]},${64+(b&3)*3}%,${46+(b&3)*4}%)`);
   PAL.dir=Array.from({length:16},(_,b)=>`hsl(${b*22.5},85%,62%)`);
   PAL.bio=Array.from({length:16},(_,b)=>{const t=Math.abs(Math.sin(b/16*Math.PI));return `hsl(${150+t*55},${62+t*14}%,${52+t*10}%)`;});
+  PAL.hopfBase=Array.from({length:16},(_,b)=>hopfBaseColor(b));
+  PAL.hopfX=Array.from({length:16},(_,b)=>`hsl(${220-b*13},78%,${40+b*2}%)`);
+  PAL.hopfY=Array.from({length:16},(_,b)=>`hsl(${150-b*9},78%,${40+b*2}%)`);
+  PAL.hopfZ=Array.from({length:16},(_,b)=>`hsl(${35+b*10},78%,${40+b*2}%)`);
 }
 
 /* ============================================================
@@ -1851,6 +1955,7 @@ function render(){
     else if(mode==='where')b=(((c>>2)&3)<<2)|(c&3);
     else if(mode==='when')b=((c&3)<<2)|((c>>4)&3);
     else if(mode==='strain')b=(((c>>4)&3)<<2)|((c>>2)&3);
+    else if(mode.startsWith('hopf')){const s=hopfCodeToWPT(c);if(mode==='hopfBase'){const base=hopfBase(s);b=base.w*4+base.d;}else{const axis=mode==='hopfX'?'x':mode==='hopfY'?'y':'z';b=Math.max(0,Math.min(15,Math.floor((hopfS2(s)[axis]+1)*8)));}}
     else if(mode==='dir'||mode==='bio'){let a=Math.floor((Math.atan2(P.vy[i],P.vx[i])+Math.PI)/(2*Math.PI)*16);if(!(a>=0))a=0;if(a>15)a=15;b=a;}
     else if(mode==='speed'){b=Math.floor(Math.hypot(P.vx[i],P.vy[i])/ms*16);if(b>15)b=15;if(!(b>=0))b=0;}
     else b=0;
@@ -2536,7 +2641,7 @@ function buildCard(){
   const card={
     type:CARD_TYPE,version:1,presetId:'',presetGen:{...CARD_GEN_DEFAULT},
     seeds:{pSeed:state.particleSeed,mSeed:state.matrixSeed},
-    config:{boundary:state.boundary,radius:state.interactionRadius,mode:state.interactionMode,
+    config:{boundary:state.boundary,radius:state.interactionRadius,mode:state.interactionMode,hopfCoupling:state.hopfCoupling,
       weights:{wWho:state.wWho,wWhere:state.wWhere,wWhen:state.wWhen,wCross:state.wCross},
       maxSpeed:state.maxSpeed,damping:state.damping,simSpeed:state.simSpeed,particleCount:state.particleCount},
     presentation:{fractalMode:'off',fractalOpacity:0,audioVolume:0,colorMode:look.colorMode},
@@ -2567,6 +2672,7 @@ function cardToConfig(c){
   const sd=reqObj(c.seeds,'seeds'),pSeed=reqSeed(sd.pSeed,'seeds.pSeed'),mSeed=reqSeed(sd.mSeed,'seeds.mSeed');
   const cfg=reqObj(c.config,'config'),L=LIMITS;
   const boundary=reqEnum(cfg.boundary,BOUNDARIES,'boundary'),radius=reqNum(cfg.radius,'radius',...L.radius),mode=reqEnum(cfg.mode,MODES,'mode');
+  const hopfCoupling=cfg.hopfCoupling===undefined?0.2:reqNum(cfg.hopfCoupling,'hopfCoupling',...L.hopfCoupling);
   const w=reqObj(cfg.weights,'config.weights'),W={};
   for(const k of['wWho','wWhere','wWhen','wCross']){
     try{W[k]=reqNum(w[k],k,...L.weight);}
@@ -2581,7 +2687,7 @@ function cardToConfig(c){
     color_mapping_version:COLOR_MAPPING.id,
     physics_parameters:{particleCount:count===undefined?state.particleCount:count,simSpeed:simSpeed===undefined?state.simSpeed:simSpeed,interactionRadius:radius,
       damping:damping===undefined?state.damping:damping,maxSpeed:maxSpeed===undefined?state.maxSpeed:maxSpeed,boundary},
-    interaction:{mode,...W},particle_seed:pSeed,matrix_seed:mSeed,provenance:{source:'import',preset_id:presetId}};
+    interaction:{mode,...W,hopfCoupling},particle_seed:pSeed,matrix_seed:mSeed,provenance:{source:'import',preset_id:presetId}};
   if(c.field!==undefined){
     const f=reqObj(c.field,'field');
     doc.engine=reqEnum(f.engine,ENGINES,'field.engine');
@@ -2704,6 +2810,11 @@ function syncUI(){
   syncParamSliders();syncSeg('seg-boundary',state.boundary);$('s-mode').value=state.interactionMode;
   for(const k of['Who','Where','When','Cross']){$('s-w'+k.toLowerCase()).value=state['w'+k];$('v-w'+k.toLowerCase()).textContent=state['w'+k].toFixed(1);}
   $('s-pseed').value=state.particleSeed;$('s-mseed').value=state.matrixSeed;
+  $('s-hopf-coupling').value=state.hopfCoupling;$('v-hopf-coupling').textContent=state.hopfCoupling.toFixed(2);
+  $('s-hopf-coupling').disabled=state.interactionMode!=='SUBIT_HOPF_S2';
+  const hopfActive=state.interactionMode==='SUBIT_HOPF_S2';
+  $('btn-hopf-activate').textContent=hopfActive?'Вимкнути Hopf S²':'Активувати Hopf S²';
+  $('s-hopf-coupling').disabled=state.interactionMode!=='SUBIT_HOPF_S2';
   syncRunButtons();syncLookUI();syncFieldUI();
 }
 const isPhone=()=>window.matchMedia('(max-width:720px)').matches;
@@ -2747,6 +2858,18 @@ function setupUI(){
   $('ui-toggle').addEventListener('click',()=>{document.body.classList.toggle('immersive');if(document.body.classList.contains('immersive'))openSheet(false);});
   $('integrityBadge').addEventListener('click',()=>openSheet(true,'check'));
   document.querySelectorAll('.tabbtn').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));
+  $('btn-hopf-activate').addEventListener('click',()=>{
+    const active=state.interactionMode==='SUBIT_HOPF_S2';
+    if(active){
+      const prev=hopfPreviousState||{interactionMode:'SUBIT_CONTEXTUAL'};
+      state.interactionMode=prev.interactionMode;hopfPreviousState=null;
+      rebuildMatrix();syncUI();runMonitor(false);toast('Hopf S² вимкнено','ok');
+    }else{
+      hopfPreviousState={interactionMode:state.interactionMode};
+      state.interactionMode='SUBIT_HOPF_S2';rebuildMatrix();syncUI();runMonitor(false);
+      toast('Hopf S² інтегровано в поточний рушій','ok');
+    }
+  });
   $('btn-check').addEventListener('click',()=>runMonitor(true));
   $('btn-selftest').addEventListener('click',()=>{toast('Виконую тести…');setTimeout(runSelfTests,30);});
 
@@ -2773,9 +2896,15 @@ function setupUI(){
   bind('s-damping','damping','v-damping',v=>v.toFixed(3));
   bind('s-maxspeed','maxSpeed','v-maxspeed',v=>v.toFixed(2),enforceSpeedLimit);
   $('seg-boundary').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;state.boundary=b.dataset.v;syncSeg('seg-boundary',state.boundary);});
-  $('s-mode').addEventListener('change',e=>{state.interactionMode=e.target.value;rebuildMatrix();});
+  $('s-mode').addEventListener('change',e=>{
+    const mode=e.target.value;
+    if(mode==='SUBIT_HOPF_S2'&&state.interactionMode!=='SUBIT_HOPF_S2')hopfPreviousState={interactionMode:state.interactionMode};
+    else if(mode!=='SUBIT_HOPF_S2')hopfPreviousState=null;
+    state.interactionMode=mode;rebuildMatrix();syncUI();
+  });
+  bind('s-hopf-coupling','hopfCoupling','v-hopf-coupling',v=>v.toFixed(2),()=>{if(state.interactionMode==='SUBIT_HOPF_S2')rebuildMatrix();});
   for(const k of['Who','Where','When','Cross']){
-    bind('s-w'+k.toLowerCase(),'w'+k,'v-w'+k.toLowerCase(),v=>v.toFixed(1),()=>{if(state.interactionMode==='SUBIT_CONTEXTUAL')rebuildMatrix();});
+    bind('s-w'+k.toLowerCase(),'w'+k,'v-w'+k.toLowerCase(),v=>v.toFixed(1),()=>{if(['SUBIT_CONTEXTUAL','SUBIT_HOPF_S2'].includes(state.interactionMode))rebuildMatrix();});
   }
   const seedField=(id,key,apply)=>{
     $(id).addEventListener('change',e=>{
@@ -2851,6 +2980,7 @@ function setupUI(){
 function init(){
   loadLook();buildPalettes();
   resize();
+  drawHopfProjection();
   /* first launch: a sensible particle count for the screen area */
   state.particleCount=Math.max(MIN_PARTICLES,Math.min(1500,Math.round(WORLD.width*WORLD.height/600/10)*10));
   buildLegend();setupUI();rebuildMatrix();initParticles(state.particleSeed);

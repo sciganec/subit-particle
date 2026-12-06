@@ -21,6 +21,7 @@
       <button class="tabbtn" role="tab" data-tab="look" type="button">Вигляд</button>
       <button class="tabbtn" role="tab" data-tab="data" type="button">Дані</button>
       <button class="tabbtn" role="tab" data-tab="check" type="button">Цілісність</button>
+      <button class="tabbtn" role="tab" data-tab="hopf" type="button">Hopf</button>
     </div>
     <button class="tbtn" id="sh-play" type="button"></button>
     <button class="tbtn" id="sh-close" type="button" aria-label="Закрити"></button>
@@ -168,6 +169,23 @@
         <button class="btn" id="btn-check" type="button">Перевірити зараз</button>
       </div>
       <div class="note">Монітор перевіряє скінченність, межі світу, maxSpeed і довжину масивів кожні 30 кроків. Порушення зупиняє симуляцію й показує індекс частинки, а не виправляється мовчки.</div>
+    </section>
+    <section class="tab" data-tab="hopf">
+      <h2>SUBIT-HOPF · S²</h2>
+      <canvas id="hopf-canvas" width="240" height="240" style="border:1px solid #333;border-radius:8px;max-width:100%;height:auto"></canvas>
+      <div class="note">64 коди у проєкції Гопфа. Точки з однаковим (w,d) збігаються на базі: чотири фази шару мають спільну проєкцію. Це аналітичне представлення, не фізична координата.</div>
+      <h2>Розподіл популяції</h2>
+      <div class="note" id="hopf-pop">–</div>
+      <div class="stats">
+        <div><span class="k">H(full), код</span><span class="v" id="hopf-hfull">–</span></div>
+        <div><span class="k">H(base), (w,d)</span><span class="v" id="hopf-hbase">–</span></div>
+        <div><span class="k">H(fiber | base)</span><span class="v" id="hopf-hfiber">–</span></div>
+      </div>
+      <div class="note">Ентропії Шеннона у бітах: H(full) = H(base) + H(fiber | base). Це діагностика розподілу, не спектральне твердження.</div>
+      <div class="hopf-base-grid" id="hopf-base-grid" aria-label="Кількість частинок у 16 базових класах"></div>
+      <h2>Аудит перестановок осей</h2>
+      <div class="note" id="hopf-axis-audit">–</div>
+      <div class="note">Перевіряється збереження напряму шару ΔZ₄: (0,1,1). Для цієї моделі очікуються id і swap(p,t).</div>
     </section>
   </div>
 </aside>
