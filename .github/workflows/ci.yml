@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Playwright
+        run: |
+          npm i --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Самотести (F1–F36)
+        run: node scripts/selftest.cjs index.html
+      - name: Міні-серія 5 seed × 3000 кроків (екосистема проти нейтральної моделі)
+        run: node scripts/series_cli.cjs neutral 5 3000 series-report.json web=0.8
+      - name: Повторюваність звіту (той самий хеш)
+        run: |
+          node scripts/series_cli.cjs neutral 2 1500 r1.json web=0.8
+          node scripts/series_cli.cjs neutral 2 1500 r2.json web=0.8
+          test "$(node -p "require('./r1.json').reportHash")" = "$(node -p "require('./r2.json').reportHash")"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: series-report
+          path: series-report.json
