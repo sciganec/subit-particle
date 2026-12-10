@@ -196,7 +196,7 @@
 
     <section class="tab" data-tab="sim">
       <div class="title">SUBIT-PARTICLE</div>
-      <div class="ver">v0.16.4 · Colonies · Hopf S² · еволюція</div>
+      <div class="ver">v0.16.5 · Colonies · Hopf S² · еволюція</div>
       <h2>Рушій</h2>
       <div class="row"><label>Взаємодія</label><div class="seg" id="seg-engine"><button type="button" data-v="FIELD">Бактерії</button><button type="button" data-v="PAIR">Парні сили</button></div></div>
       <div class="note" id="status-line"></div>
@@ -416,8 +416,8 @@
 /* ============================================================
    Constants and limits (single source for UI, validator, tests)
    ============================================================ */
-const ENGINE_VERSION='0.16.4';
-const COMPAT_ENGINES=['0.1.5','0.1.6','0.1.7','0.2.0','0.2.1','0.3.0','0.3.1','0.4.0','0.4.1','0.4.2','0.4.3','0.4.4','0.5.0','0.6.0','0.7.0','0.8.0','0.9.0','0.9.1','0.10.0','0.10.1','0.11.0','0.11.1','0.12.0','0.13.0','0.13.1','0.14.0','0.14.1','0.15.0','0.15.1','0.16.0','0.16.1','0.16.2','0.16.3','0.16.4'];
+const ENGINE_VERSION='0.16.5';
+const COMPAT_ENGINES=['0.1.5','0.1.6','0.1.7','0.2.0','0.2.1','0.3.0','0.3.1','0.4.0','0.4.1','0.4.2','0.4.3','0.4.4','0.5.0','0.6.0','0.7.0','0.8.0','0.9.0','0.9.1','0.10.0','0.10.1','0.11.0','0.11.1','0.12.0','0.13.0','0.13.1','0.14.0','0.14.1','0.15.0','0.15.1','0.16.0','0.16.1','0.16.2','0.16.3','0.16.4','0.16.5'];
 const ONTOLOGY_VERSION='SUBIT-64';
 const SCHEMA_VERSION=1;
 const CONTEXTUAL_MODEL_VERSION='cross-product-v1';
@@ -995,7 +995,7 @@ const generateStart=(n,seed,W,H,engine,R)=>engine==='FIELD'?generateInoculum(n,s
 
 /* ===== EVO: відкрита еволюція. Енергія, смерть, поділ з мутацією SUBIT-коду та дрейфом ознаки «дієта».
    Стадія 1: патчі їжі й сезони (env), колообіг відходів і перехресне живлення (loop), трекер стійких груп. Функції пристосованості немає. ===== */
-const EVO={on:false,chem:0,ckey:1,ecl:0,mort:0,cfull:0,chgt:0,dez:null,cinj:0,cinjAt:3000,itr:null,itop:0,cin:0.02,cdf:0,cy:0.8,cc:0.25,ctypes:12,cslots:4,cp:null,mez:0,dep:0,wscale:1,gmut:0,nturn:0,shift:0,gain:0.02,cost:0.01,div:2,mut:0.05,cap:3000,recycle:0.3,env:0,loop:0,drift:0.06,adh:0,ac:0.15,hmut:0,nc:0,meanNc:0,terra:1,patch0:null,neutral:false,web:0,wl:0.35,wc:0.2,w3:null,net:null,guilds:0,nlinks:0,nmutual:0,hgt:0,hiso:0,dcode:null,ddt:null,flux:null,wtag:null,xfeed:0,links:0,
+const EVO={on:false,chem:0,ckey:1,ecl:0,ecmap:null,mort:0,cfull:0,chgt:0,dez:null,cinj:0,cinjAt:3000,itr:null,itop:0,cin:0.02,cdf:0,cy:0.8,cc:0.25,ctypes:12,cslots:4,cp:null,mez:0,dep:0,wscale:1,gmut:0,nturn:0,shift:0,gain:0.02,cost:0.01,div:2,mut:0.05,cap:3000,recycle:0.3,env:0,loop:0,drift:0.06,adh:0,ac:0.15,hmut:0,nc:0,meanNc:0,terra:1,patch0:null,neutral:false,web:0,wl:0.35,wc:0.2,w3:null,net:null,guilds:0,nlinks:0,nmutual:0,hgt:0,hiso:0,dcode:null,ddt:null,flux:null,wtag:null,xfeed:0,links:0,
   births:0,deaths:0,tb:0,td:0,hist:[],extinct:false,patch:null,waste:null,wkey:'',tg:null,
   groups:0,stable:0,largest:0,oldest:0,fame:[],prevG:[],nextId:1,novel:0,persist:0,ecoH:0,seen:null,pring:[],labour:0,meanAd:0,species:0,codesP:[]};
 const EVO_LIM={gain:[0.002,0.06],cost:[0.002,0.04],div:[1.2,6],mut:[0,0.5],cap:[100,12000],env:[0,1],loop:[0,1],drift:[0,0.3],adh:[0,1],hmut:[0,1],nc:[0,1],hgt:[0,1],hiso:[0,1],web:[0,1],gmut:[0,1],nturn:[0,0.01],shift:[0,50000],wscale:[1,16],chem:[0,1],ctypes:[4,64],cslots:[1,8],cy:[0.3,1],cc:[0,1],cin:[0.002,0.2],cdf:[0,0.2],cinj:[0,1],cinjAt:[0,1000000],chgt:[0,1],cfull:[0,1],mort:[0,0.05],ckey:[0,1]};
@@ -1265,7 +1265,7 @@ function evoStep(){
     const h=new Float32Array(21),cc=new Uint16Array(64);let se=0;h[0]=w;
     let sa=0,sn=0;for(let i=0;i<w;i++){se+=en[i];sa+=adt[i];sn+=nct[i];cc[code[i]]++;h[3+(((code[i]>>4)&3)<<2|((code[i]>>2)&3))]++;}
     EVO.meanAd=w?sa/w:0;EVO.meanNc=w?sn/w:0;if(ncs){let a1=0,a0=0;const m=gw*gh;for(let q=0;q<m;q++){a1+=patch[q];a0+=EVO.patch0[q];}EVO.terra=a0>0?a1/a0:1;}h[1]=w?se/w:0;h[2]=EVO.td;EVO.tb=EVO.td=0;h[19]=EVO.groups;h[20]=EVO.stable;
-    if(chem){let se2=0,dp=0;for(let i=0;i<w;i++){let c=0;while(c<EZL&&ez[i*EZL+c]!==65535){const pd=ez[i*EZL+c]&255;if(pd>dp)dp=pd;c++;}se2+=c;}EVO.mez=w?se2/w:0;EVO.dep=dp;if(EVO.itr&&step>=EVO.cinjAt){let nt=0;for(let i=0;i<w;i++){let m2=0;for(let c=0;c<EZL;c++){const z=ez[i*EZL+c];if(z===65535)break;const pd=z&255;if(pd>m2)m2=pd;}if(m2>=EVO.itop)nt++;}EVO.itr.push([step,nt]);}const ecm=new Map();const dh=EVO.dh||(EVO.dh=new Float64Array(64));dh.fill(0);for(let i=0;i<w;i++){const seen=new Set();for(let c=0;c<EZL;c++){const z=ez[i*EZL+c];if(z===65535)break;seen.add(z&255);ecm.set(z,(ecm.get(z)||0)+1);}for(const pd of seen)dh[pd]++;}let ec=0;for(const v of ecm.values())if(v>=5)ec++;EVO.ecl=ec;}
+    if(chem){let se2=0,dp=0;for(let i=0;i<w;i++){let c=0;while(c<EZL&&ez[i*EZL+c]!==65535){const pd=ez[i*EZL+c]&255;if(pd>dp)dp=pd;c++;}se2+=c;}EVO.mez=w?se2/w:0;EVO.dep=dp;if(EVO.itr&&step>=EVO.cinjAt){let nt=0;for(let i=0;i<w;i++){let m2=0;for(let c=0;c<EZL;c++){const z=ez[i*EZL+c];if(z===65535)break;const pd=z&255;if(pd>m2)m2=pd;}if(m2>=EVO.itop)nt++;}EVO.itr.push([step,nt]);}const ecm=new Map();const dh=EVO.dh||(EVO.dh=new Float64Array(64));dh.fill(0);for(let i=0;i<w;i++){const seen=new Set();for(let c=0;c<EZL;c++){const z=ez[i*EZL+c];if(z===65535)break;seen.add(z&255);ecm.set(z,(ecm.get(z)||0)+1);}for(const pd of seen)dh[pd]++;}let ec=0;for(const v of ecm.values())if(v>=5)ec++;EVO.ecl=ec;EVO.ecmap=ecm;}
     EVO.hist.push(h);if(EVO.hist.length>EVO_HIST)EVO.hist.shift();
     /* MODES-lite: стійкий код = ≥5 клітин у ≥8 з останніх 10 вибірок */
     const pr=new Uint8Array(64);for(let c=0;c<64;c++)pr[c]=cc[c]>=5?1:0;
@@ -3582,6 +3582,7 @@ function seriesRun(seed,steps,cfg){
   const ezh=i=>{const a=[];for(let l=0;l<EZL;l++){const z=P.ez[i*EZL+l];if(z===65535)break;a.push(z);}a.sort((x,y)=>x-y);let h=0;for(const z of a)h=(h*193+z+1)%65521;return h;};
   const key0=i=>(P.code[i]*64+Math.min(3,P.dt[i]*4|0)*16+Math.min(3,P.ad[i]*4|0)*4+Math.min(3,P.nc[i]*4|0))*(cfg.gmut>0&&P.gd?81:1)+(cfg.gmut>0&&P.gd?gb(i,0)*27+gb(i,4)*9+gb(i,8)*3+gb(i,11):0);
   const key=cfg.chem>0&&cfg.ckey!==0?(i=>key0(i)*65536+ezh(i)):key0;
+  const fFirst=new Map();let fLast=-1,fGapS=0,fGapN=0,fCur=new Set();
   const ring=[],seen=new Set(),burn=Math.floor(steps/5),firstSeen=new Map(),invS=[0,0,0],invN=[0,0,0],actS=[0,0,0],actN=[0,0,0],divS=[0,0,0],cumA=[0,0,0];let nGu=0,nLn=0,nSus=0,nN=0,nMu=0,nMs=0,novel=0,maxOld=0,stSum=0,labSum=0,spSum=0,ecoSum=0,cnt=0,mezS=0,depS=0,eclS=0;
   for(let i=1;i<=steps;i++){
     step(STEP_DT);
@@ -3594,6 +3595,7 @@ function seriesRun(seed,steps,cfg){
        if(spRing.length>=8){let np=0;for(const q of cur){let c2=0;for(const r of spRing)if(r.has(q))c2++;if(c2>=8)np++;}if(i>steps/2){spMeanSum+=np;spMeanN++;}}}
       const m=new Map(),me=new Map();let pe=0,pe2=0;for(let k=0;k<P.count;k++){const q=key(k),en=P.en?P.en[k]:0;m.set(q,(m.get(q)||0)+1);me.set(q,(me.get(q)||0)+en);pe+=en;pe2+=en*en;}
       const cur=new Set();for(const[q,c]of m)if(c>=5)cur.add(q);
+      if(cfg.chem>0&&EVO.ecmap){fCur=new Set();for(const[z,c]of EVO.ecmap)if(c>=5)fCur.add(z);for(const z of fCur)if(!fFirst.has(z)){fFirst.set(z,i);if(i>burn){if(fLast>=0){fGapS+=i-fLast;fGapN++;}fLast=i;}}}
       /* v0.15: активність еволюції (Бедау) і надлишкова енергія нових генотипів у момент першої стійкості */
       {const pn=P.count||1,pm=pe/pn,ps=Math.sqrt(Math.max(1e-12,pe2/pn-pm*pm));let newNow=0;
        for(const q of cur){if(!firstSeen.has(q)){firstSeen.set(q,i);if(i>burn){const z=((me.get(q)/m.get(q))-pm)/ps,w=Math.min(2,Math.floor((i-burn)/((steps-burn)/3)));invS[w]+=z;invN[w]++;}}
@@ -3607,7 +3609,7 @@ function seriesRun(seed,steps,cfg){
   let spPers=0,spNew=0;{const m=new Map();for(let k=0;k<P.count;k++){const q=spKey(k);m.set(q,(m.get(q)||0)+1);}
     for(const[q,c]of m)if(c>=5){let c2=0;for(const r of spRing)if(r.has(q))c2++;if(spRing.length>=8&&c2>=8){spPers++;if(!spStart||!spStart.has(q))spNew++;}}}
   const iv=invS.map((v,j)=>invN[j]?v/invN[j]:0),ac=actS.map((v,j)=>actN[j]?v/actN[j]:0),sh=seriesShell(seed),lf=EVO.lifes.slice().sort((a,b)=>a-b),r={seed,inv1:r4(iv[0]),inv2:r4(iv[1]),inv3:r4(iv[2]),invAll:r4((invS[0]+invS[1]+invS[2])/Math.max(1,invN[0]+invN[1]+invN[2])),invN:invN[0]+invN[1]+invN[2],div1:r4(actN[0]?divS[0]/actN[0]:0),div2:r4(actN[1]?divS[1]/actN[1]:0),div3:r4(actN[2]?divS[2]/actN[2]:0),act1:r4(ac[0]),act2:r4(ac[1]),act3:r4(ac[2]),n:P.count,stable:r4(cnt?stSum/cnt:0),labour:r4(cnt?labSum/cnt:0),oldestSteps:maxOld*24,novel,species:r4(cnt?spSum/cnt:0),eco:r4(cnt?ecoSum/cnt:0),
-    guilds:r4(nN?nGu/nN:0),nlinks:r4(nN?nLn/nN:0),nsus:r4(nN?nSus/nN:0),nmutual:r4(nN?nMu/nN:0),nmsus:r4(nN?nMs/nN:0),spPers,spNew,spMean:r4(spMeanN?spMeanSum/spMeanN:0),xfeed:r4(EVO.xfeed),xnull:r4(EVO.xnull),links:EVO.links,lnull:EVO.lnull,merge:EVO.ev.merge,split:EVO.ev.split,medLife:lf.length?lf[lf.length>>1]*24:0,bigGroups:sh.big,shellNaive:r4(sh.big?sh.naive/sh.big:0),shellLin:r4(sh.big?sh.lin/sh.big:0),oldBig:sh.oldBig,oldShellNaive:r4(sh.oldBig?sh.oldNaive/sh.oldBig:0),oldShellLin:r4(sh.oldBig?sh.oldLin/sh.oldBig:0),itr:EVO.itr?EVO.itr.filter((_,k)=>k%10===0).map(x=>x[1]):[],births:EVO.births,deaths:EVO.deaths,dh:EVO.dh?Array.from(EVO.dh.slice(0,16)):[],dmut:EVO.dmut?Array.from(EVO.dmut.slice(0,16)):[],mez:r4(cnt?mezS/cnt:0),ecl:r4(cnt?eclS/cnt:0),dep:r4(cnt?depS/cnt:0),meanAd:r4(EVO.meanAd),meanNc:r4(EVO.meanNc),terra:r4(EVO.terra),live:liveCheck().length,hash:stateHash()+'|'+fieldFullHash()};
+    guilds:r4(nN?nGu/nN:0),nlinks:r4(nN?nLn/nN:0),nsus:r4(nN?nSus/nN:0),nmutual:r4(nN?nMu/nN:0),nmsus:r4(nN?nMs/nN:0),spPers,spNew,spMean:r4(spMeanN?spMeanSum/spMeanN:0),xfeed:r4(EVO.xfeed),xnull:r4(EVO.xnull),links:EVO.links,lnull:EVO.lnull,merge:EVO.ev.merge,split:EVO.ev.split,medLife:lf.length?lf[lf.length>>1]*24:0,bigGroups:sh.big,shellNaive:r4(sh.big?sh.naive/sh.big:0),shellLin:r4(sh.big?sh.lin/sh.big:0),oldBig:sh.oldBig,oldShellNaive:r4(sh.oldBig?sh.oldNaive/sh.oldBig:0),oldShellLin:r4(sh.oldBig?sh.oldLin/sh.oldBig:0),itr:EVO.itr?EVO.itr.filter((_,k)=>k%10===0).map(x=>x[1]):[],births:EVO.births,deaths:EVO.deaths,dh:EVO.dh?Array.from(EVO.dh.slice(0,16)):[],dmut:EVO.dmut?Array.from(EVO.dmut.slice(0,16)):[],mez:r4(cnt?mezS/cnt:0),ecl:r4(cnt?eclS/cnt:0),fnew:(()=>{let c=0;for(const v of fFirst.values())if(v>burn)c++;return c;})(),fkept:(()=>{let c=0;for(const z of fCur)if(fFirst.get(z)>burn)c++;return c;})(),flink:(()=>{if(!fCur.size)return 0;let c=0;const ps=new Set([...fCur].map(z=>z&255));for(const z of fCur){const sb=z>>8;if(sb===0||ps.has(sb))c++;}return r4(c/fCur.size);})(),fgap:r4(fGapN?fGapS/fGapN:0),dep:r4(cnt?depS/cnt:0),meanAd:r4(EVO.meanAd),meanNc:r4(EVO.meanNc),terra:r4(EVO.terra),live:liveCheck().length,hash:stateHash()+'|'+fieldFullHash()};
   EVO.on=false;evoReset();if(wk>1)setWorld(W0,H0);return r;
 }
 const SERIES_METRICS=['inv1','inv2','inv3','invAll','invN','act1','act2','act3','n','stable','labour','oldestSteps','novel','species','guilds','nlinks','nsus','nmutual','nmsus','spPers','spNew','spMean','eco','xfeed','xnull','links','lnull','merge','split','medLife','bigGroups','shellNaive','shellLin','oldShellNaive','oldShellLin','meanAd','meanNc','terra'];
