@@ -196,7 +196,7 @@
 
     <section class="tab" data-tab="sim">
       <div class="title">SUBIT-PARTICLE</div>
-      <div class="ver">v0.16.6 · Colonies · Hopf S² · еволюція</div>
+      <div class="ver">v0.16.7 · Colonies · Hopf S² · еволюція</div>
       <h2>Рушій</h2>
       <div class="row"><label>Взаємодія</label><div class="seg" id="seg-engine"><button type="button" data-v="FIELD">Бактерії</button><button type="button" data-v="PAIR">Парні сили</button></div></div>
       <div class="note" id="status-line"></div>
@@ -416,8 +416,8 @@
 /* ============================================================
    Constants and limits (single source for UI, validator, tests)
    ============================================================ */
-const ENGINE_VERSION='0.16.6';
-const COMPAT_ENGINES=['0.1.5','0.1.6','0.1.7','0.2.0','0.2.1','0.3.0','0.3.1','0.4.0','0.4.1','0.4.2','0.4.3','0.4.4','0.5.0','0.6.0','0.7.0','0.8.0','0.9.0','0.9.1','0.10.0','0.10.1','0.11.0','0.11.1','0.12.0','0.13.0','0.13.1','0.14.0','0.14.1','0.15.0','0.15.1','0.16.0','0.16.1','0.16.2','0.16.3','0.16.4','0.16.5','0.16.6'];
+const ENGINE_VERSION='0.16.7';
+const COMPAT_ENGINES=['0.1.5','0.1.6','0.1.7','0.2.0','0.2.1','0.3.0','0.3.1','0.4.0','0.4.1','0.4.2','0.4.3','0.4.4','0.5.0','0.6.0','0.7.0','0.8.0','0.9.0','0.9.1','0.10.0','0.10.1','0.11.0','0.11.1','0.12.0','0.13.0','0.13.1','0.14.0','0.14.1','0.15.0','0.15.1','0.16.0','0.16.1','0.16.2','0.16.3','0.16.4','0.16.5','0.16.6','0.16.7'];
 const ONTOLOGY_VERSION='SUBIT-64';
 const SCHEMA_VERSION=1;
 const CONTEXTUAL_MODEL_VERSION='cross-product-v1';
@@ -995,10 +995,10 @@ const generateStart=(n,seed,W,H,engine,R)=>engine==='FIELD'?generateInoculum(n,s
 
 /* ===== EVO: відкрита еволюція. Енергія, смерть, поділ з мутацією SUBIT-коду та дрейфом ознаки «дієта».
    Стадія 1: патчі їжі й сезони (env), колообіг відходів і перехресне живлення (loop), трекер стійких груп. Функції пристосованості немає. ===== */
-const EVO={on:false,mrt:0,mrm:0,chem:0,ckey:1,ecl:0,ecmap:null,mort:0,cfull:0,chgt:0,dez:null,cinj:0,cinjAt:3000,itr:null,itop:0,cin:0.02,cdf:0,cy:0.8,cc:0.25,ctypes:12,cslots:4,cp:null,mez:0,dep:0,wscale:1,gmut:0,nturn:0,shift:0,gain:0.02,cost:0.01,div:2,mut:0.05,cap:3000,recycle:0.3,env:0,loop:0,drift:0.06,adh:0,ac:0.15,hmut:0,nc:0,meanNc:0,terra:1,patch0:null,neutral:false,web:0,wl:0.35,wc:0.2,w3:null,net:null,guilds:0,nlinks:0,nmutual:0,hgt:0,hiso:0,dcode:null,ddt:null,flux:null,wtag:null,xfeed:0,links:0,
+const EVO={on:false,reg:0,gfr:0,mrt:0,mrm:0,chem:0,ckey:1,ecl:0,ecmap:null,mort:0,cfull:0,chgt:0,dez:null,cinj:0,cinjAt:3000,itr:null,itop:0,cin:0.02,cdf:0,cy:0.8,cc:0.25,ctypes:12,cslots:4,cp:null,mez:0,dep:0,wscale:1,gmut:0,nturn:0,shift:0,gain:0.02,cost:0.01,div:2,mut:0.05,cap:3000,recycle:0.3,env:0,loop:0,drift:0.06,adh:0,ac:0.15,hmut:0,nc:0,meanNc:0,terra:1,patch0:null,neutral:false,web:0,wl:0.35,wc:0.2,w3:null,net:null,guilds:0,nlinks:0,nmutual:0,hgt:0,hiso:0,dcode:null,ddt:null,flux:null,wtag:null,xfeed:0,links:0,
   births:0,deaths:0,tb:0,td:0,hist:[],extinct:false,patch:null,waste:null,wkey:'',tg:null,
   groups:0,stable:0,largest:0,oldest:0,fame:[],prevG:[],nextId:1,novel:0,persist:0,ecoH:0,seen:null,pring:[],labour:0,meanAd:0,species:0,codesP:[]};
-const EVO_LIM={gain:[0.002,0.06],cost:[0.002,0.04],div:[1.2,6],mut:[0,0.5],cap:[100,12000],env:[0,1],loop:[0,1],drift:[0,0.3],adh:[0,1],hmut:[0,1],nc:[0,1],hgt:[0,1],hiso:[0,1],web:[0,1],gmut:[0,1],nturn:[0,0.01],shift:[0,50000],wscale:[1,16],chem:[0,1],ctypes:[4,64],cslots:[1,8],cy:[0.3,1],cc:[0,1],cin:[0.002,0.2],cdf:[0,0.2],cinj:[0,1],cinjAt:[0,1000000],chgt:[0,1],cfull:[0,1],mort:[0,0.05],ckey:[0,1],mrt:[0,1]};
+const EVO_LIM={gain:[0.002,0.06],cost:[0.002,0.04],div:[1.2,6],mut:[0,0.5],cap:[100,12000],env:[0,1],loop:[0,1],drift:[0,0.3],adh:[0,1],hmut:[0,1],nc:[0,1],hgt:[0,1],hiso:[0,1],web:[0,1],gmut:[0,1],nturn:[0,0.01],shift:[0,50000],wscale:[1,16],chem:[0,1],ctypes:[4,64],cslots:[1,8],cy:[0.3,1],cc:[0,1],cin:[0.002,0.2],cdf:[0,0.2],cinj:[0,1],cinjAt:[0,1000000],chgt:[0,1],cfull:[0,1],mort:[0,0.05],ckey:[0,1],mrt:[0,1],reg:[0,1]};
 const EVO_MIN=10, EVO_HIST=480, EVO_EVERY=12, EVO_GROUP_MIN=8, EVO_STABLE=12;
 /* v0.14: відбиття на межах замість обрізання (обрізання створює атоми на межах: ~12% ліній при σ=0,1) */
 const EZL=8,EZK=64;
@@ -1159,7 +1159,7 @@ function evoStep(){
   if(chem&&EVO.cinj>0&&step===EVO.cinjAt&&EVO.dep>0){
     const top0=EVO.dep+1;EVO.itop=top0;EVO.itr=[];
     for(let i=0;i<n;i++){
-      let cn=0,mp=0;while(cn<EZL&&ez[i*EZL+cn]!==65535){const pd=ez[i*EZL+cn]&255;if(pd>mp)mp=pd;cn++;}
+      let cn=0,mp=0;while(cn<EZL&&ez[i*EZL+cn]!==65535){const pd=ez[i*EZL+cn]&63;if(pd>mp)mp=pd;cn++;}
       if(mp<EVO.dep-1||mp===0||hrand(i,step,74)>=EVO.cinj)continue;
       if(cn<EVO.cslots&&mp+1<EVO.ctypes){ez[i*EZL+cn++]=mp*256+mp+1;if(mp+1<top0&&cn<EVO.cslots&&mp+2<EVO.ctypes)ez[i*EZL+cn++]=(mp+1)*256+mp+2;}
     }
@@ -1214,7 +1214,7 @@ function evoStep(){
       }
       for(let l=0;l<EZL;l++)dz[o+l]=ez[i*EZL+l];
     }
-    if(cact){for(let l=0;l<EZL;l++){const z=ez[i*EZL+l];if(z===65535)break;const sb=z>>8,pd=z&255,sq=CP[sb*M3+q],x=Math.min(sq,0.03)*crowd;if(x>0){CP[sb*M3+q]=sq-x;gain+=EVO.gain*x*30;const nv=CP[pd*M3+q]+EVO.cy*x;CP[pd*M3+q]=nv>1?1:nv;}ccost+=EVO.cc;}}
+    if(cact){for(let l=0;l<EZL;l++){const z=ez[i*EZL+l];if(z===65535)break;const sb=(z>>8)&63,pd=z&63,rg=((z>>6)&3)|(((z>>14)&3)<<2);if(rg!==0&&CP[rg*M3+q]<=0.01)continue;const sq=CP[sb*M3+q],x=Math.min(sq,0.03)*crowd;if(x>0){CP[sb*M3+q]=sq-x;gain+=EVO.gain*x*30;const nv=CP[pd*M3+q]+EVO.cy*x;CP[pd*M3+q]=nv>1?1:nv;}ccost+=EVO.cc;}}
     if(ncs){const nci=nct[i],pq=patch[q]+EVO.nc*nci*0.03*eat;patch[q]=pq>1.6?1.6:pq;acost+=0.8*nci*EVO.nc;}
     if(adh){
       acost=EVO.ac*ai*EVO.adh;
@@ -1256,9 +1256,10 @@ function evoStep(){
       let mrk=1;if(mr){let v=mr[i]+hgauss(i,step,79)*EVO.mrt;v=evoRefl(v,-3,3);mr[k]=v;mrk=Math.pow(2,v);}
       if(hrand(i,step,70)<EVO.chem*mrk){
         let cn=0;while(cn<EZL&&ez[k*EZL+cn]!==65535)cn++;
-        const act=cn===0?0:hrand(i,step,71),u=hrand(i,step,72),v2=hrand(i,step,73);
-        if(act<0.5){if(cn<EVO.cslots){const ui=Math.floor(u*(cn+1)),sb=ui===0?0:(ez[k*EZL+ui-1]&255),pd=sb+1+(v2<0.3?1:0);if(sb<EVO.ctypes-1&&pd<EVO.ctypes){ez[k*EZL+cn]=sb*256+pd;(EVO.dmut||(EVO.dmut=new Float64Array(64)))[pd]++;}}}
-        else if(act<0.8){const l=Math.floor(u*cn),z=ez[k*EZL+l],sb=z>>8,pd=(z&255)+(v2<0.5?-1:1);if(pd>sb&&pd<EVO.ctypes){ez[k*EZL+l]=sb*256+pd;(EVO.dmut||(EVO.dmut=new Float64Array(64)))[pd]++;}}
+        let act=cn===0?0:hrand(i,step,71);const u=hrand(i,step,72),v2=hrand(i,step,73);let rgop=false;if(EVO.reg>0&&cn>0){if(act<EVO.reg)rgop=true;else act=(act-EVO.reg)/(1-EVO.reg);}
+        if(rgop){const l=Math.floor(u*cn),z=ez[k*EZL+l],R=Math.min(15,EVO.ctypes-1);let r=0;if(v2>=0.25)r=1+Math.floor((v2-0.25)/0.75*R);if(r>R)r=R;ez[k*EZL+l]=(z&0x3F3F)|((r&3)<<6)|(((r>>2)&3)<<14);}
+        else if(act<0.5){if(cn<EVO.cslots){const ui=Math.floor(u*(cn+1)),sb=ui===0?0:(ez[k*EZL+ui-1]&63),pd=sb+1+(v2<0.3?1:0);if(sb<EVO.ctypes-1&&pd<EVO.ctypes){ez[k*EZL+cn]=sb*256+pd;(EVO.dmut||(EVO.dmut=new Float64Array(64)))[pd]++;}}}
+        else if(act<0.8){const l=Math.floor(u*cn),z=ez[k*EZL+l],sb=(z>>8)&63,pd=(z&63)+(v2<0.5?-1:1);if(pd>sb&&pd<EVO.ctypes){ez[k*EZL+l]=(z&0xC0C0)|(sb*256)|pd;(EVO.dmut||(EVO.dmut=new Float64Array(64)))[pd]++;}}
         else{const l=Math.floor(u*cn);ez[k*EZL+l]=ez[k*EZL+cn-1];ez[k*EZL+cn-1]=65535;}
       }
     }
@@ -1269,7 +1270,7 @@ function evoStep(){
     const h=new Float32Array(21),cc=new Uint16Array(64);let se=0;h[0]=w;
     let sa=0,sn=0;for(let i=0;i<w;i++){se+=en[i];sa+=adt[i];sn+=nct[i];cc[code[i]]++;h[3+(((code[i]>>4)&3)<<2|((code[i]>>2)&3))]++;}
     EVO.meanAd=w?sa/w:0;EVO.meanNc=w?sn/w:0;if(ncs){let a1=0,a0=0;const m=gw*gh;for(let q=0;q<m;q++){a1+=patch[q];a0+=EVO.patch0[q];}EVO.terra=a0>0?a1/a0:1;}h[1]=w?se/w:0;h[2]=EVO.td;EVO.tb=EVO.td=0;h[19]=EVO.groups;h[20]=EVO.stable;
-    if(chem){let se2=0,dp=0;for(let i=0;i<w;i++){let c=0;while(c<EZL&&ez[i*EZL+c]!==65535){const pd=ez[i*EZL+c]&255;if(pd>dp)dp=pd;c++;}se2+=c;}EVO.mez=w?se2/w:0;if(mr){let sm=0;for(let i=0;i<w;i++)sm+=mr[i];EVO.mrm=w?sm/w:0;}EVO.dep=dp;if(EVO.itr&&step>=EVO.cinjAt){let nt=0;for(let i=0;i<w;i++){let m2=0;for(let c=0;c<EZL;c++){const z=ez[i*EZL+c];if(z===65535)break;const pd=z&255;if(pd>m2)m2=pd;}if(m2>=EVO.itop)nt++;}EVO.itr.push([step,nt]);}const ecm=new Map();const dh=EVO.dh||(EVO.dh=new Float64Array(64));dh.fill(0);for(let i=0;i<w;i++){const seen=new Set();for(let c=0;c<EZL;c++){const z=ez[i*EZL+c];if(z===65535)break;seen.add(z&255);ecm.set(z,(ecm.get(z)||0)+1);}for(const pd of seen)dh[pd]++;}let ec=0;for(const v of ecm.values())if(v>=5)ec++;EVO.ecl=ec;EVO.ecmap=ecm;}
+    if(chem){let se2=0,dp=0,ng=0;for(let i=0;i<w;i++){let c=0;while(c<EZL&&ez[i*EZL+c]!==65535){const zz=ez[i*EZL+c],pd=zz&63;if(pd>dp)dp=pd;if(zz&0xC0C0)ng++;c++;}se2+=c;}EVO.mez=w?se2/w:0;EVO.gfr=se2?ng/se2:0;if(mr){let sm=0;for(let i=0;i<w;i++)sm+=mr[i];EVO.mrm=w?sm/w:0;}EVO.dep=dp;if(EVO.itr&&step>=EVO.cinjAt){let nt=0;for(let i=0;i<w;i++){let m2=0;for(let c=0;c<EZL;c++){const z=ez[i*EZL+c];if(z===65535)break;const pd=z&63;if(pd>m2)m2=pd;}if(m2>=EVO.itop)nt++;}EVO.itr.push([step,nt]);}const ecm=new Map();const dh=EVO.dh||(EVO.dh=new Float64Array(64));dh.fill(0);for(let i=0;i<w;i++){const seen=new Set();for(let c=0;c<EZL;c++){const z=ez[i*EZL+c];if(z===65535)break;seen.add(z&63);ecm.set(z,(ecm.get(z)||0)+1);}for(const pd of seen)dh[pd]++;}let ec=0;for(const v of ecm.values())if(v>=5)ec++;EVO.ecl=ec;EVO.ecmap=ecm;}
     EVO.hist.push(h);if(EVO.hist.length>EVO_HIST)EVO.hist.shift();
     /* MODES-lite: стійкий код = ≥5 клітин у ≥8 з останніх 10 вибірок */
     const pr=new Uint8Array(64);for(let c=0;c<64;c++)pr[c]=cc[c]>=5?1:0;
@@ -3403,7 +3404,7 @@ T('F24','Таблиця сили збігається з формулою; ус�
 });
 /* ===== Еволюція: UI + тести ===== */
 const EVO_KEYS=[['gain','Приріст енергії','s-evo-gain','v-evo-gain',3],['cost','Витрати на життя','s-evo-cost','v-evo-cost',3],['div','Поріг поділу','s-evo-div','v-evo-div',1],['mut','Імовірність мутації коду','s-evo-mut','v-evo-mut',2],['cap','Ліміт популяції','s-evo-cap','v-evo-cap',0],['env','Плями їжі й сезони','s-evo-env','v-evo-env',2],['loop','Колообіг відходів','s-evo-loop','v-evo-loop',2],['drift','Дрейф ознак','s-evo-drift','v-evo-drift',2],['adh','Адгезія (злипання)','s-evo-adh','v-evo-adh',2],['hmut','Мутації вздовж S²','s-evo-hmut','v-evo-hmut',2],['nc','Конструювання ніші','s-evo-nc','v-evo-nc',2],['hgt','Обмін генами (HGT)','s-evo-hgt','v-evo-hgt',2],['hiso','Ізоляція за дієтою','s-evo-hiso','v-evo-hiso',2],['web','Харчова мережа (3 ресурси)','s-evo-web','v-evo-web',2],['gmut','Мутації геному (14 генів)','s-evo-gmut','v-evo-gmut',2]];
-const EVO_DEF={gain:0.02,cost:0.01,div:2,mut:0.05,cap:3000,env:0,loop:0,drift:0.06,adh:0,hmut:0,nc:0,hgt:0,hiso:0,web:0,gmut:0,nturn:0,shift:0,wscale:1,chem:0,ctypes:12,cslots:4,cy:0.8,cc:0.25,cin:0.02,cdf:0,cinj:0,cinjAt:3000,chgt:0,cfull:0,mort:0,ckey:1,mrt:0};
+const EVO_DEF={gain:0.02,cost:0.01,div:2,mut:0.05,cap:3000,env:0,loop:0,drift:0.06,adh:0,hmut:0,nc:0,hgt:0,hiso:0,web:0,gmut:0,nturn:0,shift:0,wscale:1,chem:0,ctypes:12,cslots:4,cy:0.8,cc:0.25,cin:0.02,cdf:0,cinj:0,cinjAt:3000,chgt:0,cfull:0,mort:0,ckey:1,mrt:0,reg:0};
 function evoApply(o){for(const k of Object.keys(EVO_LIM))if(typeof o[k]==='number'&&Number.isFinite(o[k]))EVO[k]=clampTo(o[k],EVO_LIM[k]);}
 function syncEvoUI(){
   const b=$('btn-evo');if(!b)return;
@@ -3532,7 +3533,7 @@ T('F30','Конструювання ніші: детермінізм, межі �
   return[ok&&Number.isFinite(t)&&t>0&&c0.live===0&&c0.hash===c1.hash,`N=${a.count}, родючість ×${t.toFixed(2)}, поле ∈[0,1.6], ознака ∈[0,1]; nc=0 — та сама траєкторія`,'400 кроків'];
 });
 /* ===== Серія експериментів: однакові seed для конфігурації й контролю, детермінований звіт ===== */
-const SERIES_KEYS=['gain','cost','div','mut','cap','env','loop','drift','adh','hmut','nc','hgt','hiso','web','gmut','shift','wscale','chem','ctypes','cslots','cy','cc','cin','cdf','cinj','cinjAt','chgt','cfull','mort','ckey','mrt'];
+const SERIES_KEYS=['gain','cost','div','mut','cap','env','loop','drift','adh','hmut','nc','hgt','hiso','web','gmut','shift','wscale','chem','ctypes','cslots','cy','cc','cin','cdf','cinj','cinjAt','chgt','cfull','mort','ckey','mrt','reg'];
 let SERIES_START=null;
 const SERIES_CTRL={
   neutral:{label:'нейтральна модель Мора (енергія не залежить від коду й ознак; випадкова заміна клітин з оберотом, як в екосистемі)',over:{neutral:true,adh:0,nc:0,loop:0,nturn:0.00018}},
@@ -3613,7 +3614,7 @@ function seriesRun(seed,steps,cfg){
   let spPers=0,spNew=0;{const m=new Map();for(let k=0;k<P.count;k++){const q=spKey(k);m.set(q,(m.get(q)||0)+1);}
     for(const[q,c]of m)if(c>=5){let c2=0;for(const r of spRing)if(r.has(q))c2++;if(spRing.length>=8&&c2>=8){spPers++;if(!spStart||!spStart.has(q))spNew++;}}}
   const iv=invS.map((v,j)=>invN[j]?v/invN[j]:0),ac=actS.map((v,j)=>actN[j]?v/actN[j]:0),sh=seriesShell(seed),lf=EVO.lifes.slice().sort((a,b)=>a-b),r={seed,inv1:r4(iv[0]),inv2:r4(iv[1]),inv3:r4(iv[2]),invAll:r4((invS[0]+invS[1]+invS[2])/Math.max(1,invN[0]+invN[1]+invN[2])),invN:invN[0]+invN[1]+invN[2],div1:r4(actN[0]?divS[0]/actN[0]:0),div2:r4(actN[1]?divS[1]/actN[1]:0),div3:r4(actN[2]?divS[2]/actN[2]:0),act1:r4(ac[0]),act2:r4(ac[1]),act3:r4(ac[2]),n:P.count,stable:r4(cnt?stSum/cnt:0),labour:r4(cnt?labSum/cnt:0),oldestSteps:maxOld*24,novel,species:r4(cnt?spSum/cnt:0),eco:r4(cnt?ecoSum/cnt:0),
-    guilds:r4(nN?nGu/nN:0),nlinks:r4(nN?nLn/nN:0),nsus:r4(nN?nSus/nN:0),nmutual:r4(nN?nMu/nN:0),nmsus:r4(nN?nMs/nN:0),spPers,spNew,spMean:r4(spMeanN?spMeanSum/spMeanN:0),xfeed:r4(EVO.xfeed),xnull:r4(EVO.xnull),links:EVO.links,lnull:EVO.lnull,merge:EVO.ev.merge,split:EVO.ev.split,medLife:lf.length?lf[lf.length>>1]*24:0,bigGroups:sh.big,shellNaive:r4(sh.big?sh.naive/sh.big:0),shellLin:r4(sh.big?sh.lin/sh.big:0),oldBig:sh.oldBig,oldShellNaive:r4(sh.oldBig?sh.oldNaive/sh.oldBig:0),oldShellLin:r4(sh.oldBig?sh.oldLin/sh.oldBig:0),itr:EVO.itr?EVO.itr.filter((_,k)=>k%10===0).map(x=>x[1]):[],births:EVO.births,deaths:EVO.deaths,dh:EVO.dh?Array.from(EVO.dh.slice(0,16)):[],dmut:EVO.dmut?Array.from(EVO.dmut.slice(0,16)):[],mrm:r4(EVO.mrm),mez:r4(cnt?mezS/cnt:0),ecl:r4(cnt?eclS/cnt:0),fnew:(()=>{let c=0;for(const v of fFirst.values())if(v>burn)c++;return c;})(),fkept:(()=>{let c=0;for(const z of fCur)if(fFirst.get(z)>burn)c++;return c;})(),flink:(()=>{if(!fCur.size)return 0;let c=0;const ps=new Set([...fCur].map(z=>z&255));for(const z of fCur){const sb=z>>8;if(sb===0||ps.has(sb))c++;}return r4(c/fCur.size);})(),fgap:r4(fGapN?fGapS/fGapN:0),dep:r4(cnt?depS/cnt:0),meanAd:r4(EVO.meanAd),meanNc:r4(EVO.meanNc),terra:r4(EVO.terra),live:liveCheck().length,hash:stateHash()+'|'+fieldFullHash()};
+    guilds:r4(nN?nGu/nN:0),nlinks:r4(nN?nLn/nN:0),nsus:r4(nN?nSus/nN:0),nmutual:r4(nN?nMu/nN:0),nmsus:r4(nN?nMs/nN:0),spPers,spNew,spMean:r4(spMeanN?spMeanSum/spMeanN:0),xfeed:r4(EVO.xfeed),xnull:r4(EVO.xnull),links:EVO.links,lnull:EVO.lnull,merge:EVO.ev.merge,split:EVO.ev.split,medLife:lf.length?lf[lf.length>>1]*24:0,bigGroups:sh.big,shellNaive:r4(sh.big?sh.naive/sh.big:0),shellLin:r4(sh.big?sh.lin/sh.big:0),oldBig:sh.oldBig,oldShellNaive:r4(sh.oldBig?sh.oldNaive/sh.oldBig:0),oldShellLin:r4(sh.oldBig?sh.oldLin/sh.oldBig:0),itr:EVO.itr?EVO.itr.filter((_,k)=>k%10===0).map(x=>x[1]):[],births:EVO.births,deaths:EVO.deaths,dh:EVO.dh?Array.from(EVO.dh.slice(0,16)):[],dmut:EVO.dmut?Array.from(EVO.dmut.slice(0,16)):[],mrm:r4(EVO.mrm),gfr:r4(EVO.gfr),mez:r4(cnt?mezS/cnt:0),ecl:r4(cnt?eclS/cnt:0),fnew:(()=>{let c=0;for(const v of fFirst.values())if(v>burn)c++;return c;})(),fkept:(()=>{let c=0;for(const z of fCur)if(fFirst.get(z)>burn)c++;return c;})(),flink:(()=>{if(!fCur.size)return 0;let c=0;const ps=new Set([...fCur].map(z=>z&63));for(const z of fCur){const sb=(z>>8)&63;if(sb===0||ps.has(sb))c++;}return r4(c/fCur.size);})(),fgap:r4(fGapN?fGapS/fGapN:0),dep:r4(cnt?depS/cnt:0),meanAd:r4(EVO.meanAd),meanNc:r4(EVO.meanNc),terra:r4(EVO.terra),live:liveCheck().length,hash:stateHash()+'|'+fieldFullHash()};
   EVO.on=false;evoReset();if(wk>1)setWorld(W0,H0);return r;
 }
 const SERIES_METRICS=['inv1','inv2','inv3','invAll','invN','act1','act2','act3','n','stable','labour','oldestSteps','novel','species','guilds','nlinks','nsus','nmutual','nmsus','spPers','spNew','spMean','eco','xfeed','xnull','links','lnull','merge','split','medLife','bigGroups','shellNaive','shellLin','oldShellNaive','oldShellLin','meanAd','meanNc','terra'];
