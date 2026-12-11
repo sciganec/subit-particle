@@ -43,9 +43,10 @@ def niche_key(d,nb=4):
     k=np.zeros(len(d),dtype=np.int64)
     for j in range(d.shape[1]): k=k*nb+q[:,j]
     return k
-def run(seed,steps,shadow=False,pred=0,stealamt=0.5,acost=0.03,rates=None,cap=12000,G=128,n0=3000,mutsig=0.05,Erep=10.0,dmax=0.25,base=0.06,cm=0.06,ce=0.03,regrow=0.02,E=100,thr=20,burn=0.4,sample=4000,verbose=False):
+def run(seed,steps,shadow=False,pred=0,stealamt=0.5,acost=0.03,rates=None,cap=12000,G=128,n0=3000,mutsig=0.05,Erep=10.0,dmax=0.25,base=0.06,cm=0.06,ce=0.03,regrow=0.02,drift=0,dper=2000,E=100,thr=20,burn=0.4,sample=4000,verbose=False):
     rng=np.random.default_rng(seed)
-    Rmax=(0.3+1.5*smooth_noise(G,rng)).astype(np.float32); R=Rmax.copy(); C=np.zeros((4,G,G),np.float32)
+    M0=smooth_noise(G,rng); M1=smooth_noise(G,rng) if drift else M0
+    Rmax=(0.3+1.5*M0).astype(np.float32); R=Rmax.copy(); C=np.zeros((4,G,G),np.float32)
     x=np.zeros(cap,np.float32); y=np.zeros(cap,np.float32); en=np.zeros(cap,np.float32); h=np.zeros((cap,H),np.float32)
     w=np.zeros((cap,NW),np.float32); alive=np.zeros(cap,bool)
     x[:n0]=rng.random(n0)*G; y[:n0]=rng.random(n0)*G; en[:n0]=5.0; w[:n0]=rng.normal(0,0.6,(n0,NW)); alive[:n0]=True
@@ -92,6 +93,9 @@ def run(seed,steps,shadow=False,pred=0,stealamt=0.5,acost=0.03,rates=None,cap=12
             intake+=float(got.sum()*2.0)/n; stolen+=stol/n; tcnt+=1
             for k in range(2):
                 C[k]+=np.bincount(cell,em[:,k]*0.1,minlength=G*G).reshape(G,G)
+            if drift:
+                if t%dper==0: M0=M1; M1=smooth_noise(G,rng)
+                f=(t%dper)/dper; Rmax=(0.3+1.5*((1-f)*M0+f*M1)).astype(np.float32)
             R+=regrow*(Rmax-R)
             L=(np.roll(C,1,1)+np.roll(C,-1,1)+np.roll(C,1,2)+np.roll(C,-1,2)-4*C)
             C=np.maximum(C*0.97+0.1*L,0)
