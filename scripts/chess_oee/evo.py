@@ -17,13 +17,17 @@ def score(Wa,Wb,seed,depth=1,noise=5.0):
 def fingerprint(W,seed=777,depth=1):
     r,mv,_,_=game(W,REF['mat'],depth,5.0,seed,maxply=9)
     return tuple(mv[:5])
-def run(seed,steps,shadow=False,rates=None,N=40,mut=8.0,bigp=0.1,big=30.0,init=30.0,E=250,thr=4,burn=0.4,depth=1,nbench=6,snapk=1000,verbose=False):
+def run(seed,steps,shadow=False,rates=None,N=40,mut=8.0,bigp=0.1,big=30.0,init=30.0,E=250,thr=4,burn=0.4,depth=1,nbench=6,snapk=1000,local=0.0,verbose=False):
     rng=np.random.default_rng(seed)
     P=rng.normal(0,init,(N,NF)).astype(np.float32)
     recs=[]; pers_hist=[]; ever=set(); first={}; newc=0; draws=0; dec=0; epdraw=[]; ad_hist=[]
     t0=time.time(); snaps=[]
+    fpc=[fingerprint(P[i]) for i in range(N)]
     for t in range(1,steps+1):
         a,b=rng.choice(N,2,replace=False)
+        if local>0 and rng.random()<local:
+            same=[j for j in range(N) if j!=a and fpc[j]==fpc[a]]
+            if same: b=same[rng.integers(len(same))]
         if not shadow:
             s=score(P[a],P[b],seed*1000003+t*3,depth)
             if s==0: draws+=1
@@ -39,7 +43,7 @@ def run(seed,steps,shadow=False,rates=None,N=40,mut=8.0,bigp=0.1,big=30.0,init=3
             child=P[w].copy()
             if rng.random()<bigp: child+=rng.normal(0,big,NF)
             else: child+=rng.normal(0,mut,NF)
-            P[l]=child
+            P[l]=child; fpc[l]=fingerprint(child)
         if t%snapk==0: snaps.append(P.mean(0).tolist())
         if t%E==0:
             ep=t//E
