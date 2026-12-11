@@ -14,10 +14,19 @@ def play2(Wa,Wb,seed,depth=1,noise=5.0,maxply=160):
 def score(Wa,Wb,seed,depth=1,noise=5.0):
     r1=game(Wa,Wb,depth,noise,seed); r2=game(Wb,Wa,depth,noise,seed+1)
     return (r1[0]-r2[0])  # in -2..2 from A's view
+FPMODE=[1]
 def fingerprint(W,seed=777,depth=1):
-    r,mv,_,_=game(W,REF['mat'],depth,5.0,seed,maxply=9)
-    return tuple(mv[:5])
-def run(seed,steps,shadow=False,rates=None,N=40,mut=8.0,bigp=0.1,big=30.0,init=30.0,E=250,thr=4,burn=0.4,depth=1,nbench=6,snapk=1000,local=0.0,verbose=False):
+    if FPMODE[0]==1:
+        r,mv,_,_=game(W,REF['mat'],depth,5.0,seed,maxply=9)
+        return tuple(mv[:5])
+    # dense: white repertoire (4 moves) vs two opponents plus black replies (3 moves) vs 'mat' and 'cen'
+    out=[]
+    for name in('mat','cen'):
+        r,mv,_,_=game(W,REF[name],depth,5.0,seed,maxply=8); out+=mv[0::2][:4]
+        r,mv,_,_=game(REF[name],W,depth,5.0,seed+1,maxply=7); out+=mv[1::2][:3]
+    return tuple(out)
+def run(seed,steps,shadow=False,rates=None,N=40,mut=8.0,bigp=0.1,big=30.0,init=30.0,E=250,thr=4,burn=0.4,depth=1,nbench=6,snapk=1000,local=0.0,fpmode=1,verbose=False):
+    FPMODE[0]=fpmode
     rng=np.random.default_rng(seed)
     P=rng.normal(0,init,(N,NF)).astype(np.float32)
     recs=[]; pers_hist=[]; ever=set(); first={}; newc=0; draws=0; dec=0; epdraw=[]; ad_hist=[]
