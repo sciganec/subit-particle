@@ -1,5 +1,5 @@
 import numpy as np, sys, json, time
-NI,H,NO=9,8,6
+NI,H,NO=9,8,7
 NW=NI*H+H*H+H+H*NO+NO
 def smooth_noise(G,rng,k=4):
     a=rng.random((G,G)).astype(np.float32)
@@ -37,13 +37,14 @@ def descriptors(w):
     d3=em[:,:,0].mean(1); d4=em[:,:,1].mean(1)
     at=1/(1+np.exp(-out[:,:,5]))
     d5=at[:,-2:].mean(1)
-    return np.stack([d0,d1,np.clip(d2,0,1),d3,d4,d5],1)
+    bd=1/(1+np.exp(-out[:,:,6])); d6=bd[:,-2:].mean(1)
+    return np.stack([d0,d1,np.clip(d2,0,1),d3,d4,d5,d6],1)
 def niche_key(d,nb=4):
     q=np.minimum((d*nb).astype(int),nb-1)
     k=np.zeros(len(d),dtype=np.int64)
     for j in range(d.shape[1]): k=k*nb+q[:,j]
     return k
-def run(seed,steps,shadow=False,pred=0,stealamt=0.5,acost=0.03,rates=None,cap=12000,G=128,n0=3000,mutsig=0.05,Erep=10.0,dmax=0.25,base=0.06,cm=0.06,ce=0.03,regrow=0.02,drift=0,dper=2000,E=100,thr=20,burn=0.4,sample=4000,verbose=False):
+def run(seed,steps,shadow=False,pred=0,bond=0,bcost=0.01,bb=0.5,stealamt=0.5,acost=0.03,rates=None,cap=12000,G=128,n0=3000,mutsig=0.05,Erep=10.0,dmax=0.25,base=0.06,cm=0.06,ce=0.03,regrow=0.02,drift=0,dper=2000,E=100,thr=20,burn=0.4,sample=4000,verbose=False):
     rng=np.random.default_rng(seed)
     M0=smooth_noise(G,rng); M1=smooth_noise(G,rng) if drift else M0
     Rmax=(0.3+1.5*M0).astype(np.float32); R=Rmax.copy(); C=np.zeros((4,G,G),np.float32)
@@ -51,7 +52,7 @@ def run(seed,steps,shadow=False,pred=0,stealamt=0.5,acost=0.03,rates=None,cap=12
     w=np.zeros((cap,NW),np.float32); alive=np.zeros(cap,bool)
     x[:n0]=rng.random(n0)*G; y[:n0]=rng.random(n0)*G; en[:n0]=5.0; w[:n0]=rng.normal(0,0.6,(n0,NW)); alive[:n0]=True
     hist=[]; rec=[]; pers_hist=[]; ever=set(); newc=0; first={}
-    births=deaths=0; intake=0.0; stolen=0.0; tcnt=0
+    births=deaths=0; intake=0.0; stolen=0.0; bonded=0.0; tcnt=0
     qb=rates['b'] if rates else None; qd=rates['d'] if rates else None
     epoch_b=epoch_d=epoch_alive=0
     for t in range(1,steps+1):
@@ -66,6 +67,16 @@ def run(seed,steps,shadow=False,pred=0,stealamt=0.5,acost=0.03,rates=None,cap=12
             hn,out=forward(w[idx],inp,h[idx]); h[idx]=hn
             mv=np.tanh(out[:,:2]); eat=1/(1+np.exp(-out[:,2])); em=1/(1+np.exp(-out[:,3:5]))
             x[idx]=(x[idx]+mv[:,0]*0.8)%G; y[idx]=(y[idx]+mv[:,1]*0.8)%G
+            pa=pb=None
+            if bond:
+                bw=np.flatnonzero(1/(1+np.exp(-out[:,6]))>0.5)
+                if len(bw)>1:
+                    bw=bw[rng.permutation(len(bw))]; bw=bw[np.argsort(cell0[bw],kind='stable')]
+                    cb=cell0[bw]; st=np.r_[0,np.flatnonzero(cb[1:]!=cb[:-1])+1]; gi=np.cumsum(np.r_[1,(cb[1:]!=cb[:-1]).astype(int)])-1
+                    rank=np.arange(len(bw))-st[gi]
+                    lead=np.flatnonzero((rank%2==0)&(np.r_[cb[1:]==cb[:-1],False]))
+                    pa=bw[lead]; pb=bw[lead+1]
+                    x[idx[pb]]=x[idx[pa]]; y[idx[pb]]=y[idx[pa]]
             ix=x[idx].astype(np.int64)%G; iy=y[idx].astype(np.int64)%G
             cell=ix*G+iy
             dem=eat*dmax; D=np.bincount(cell,dem,minlength=G*G).reshape(G,G)
@@ -89,6 +100,13 @@ def run(seed,steps,shadow=False,pred=0,stealamt=0.5,acost=0.03,rates=None,cap=12
                     enl[ai]+=gs-acost
                     enl-=np.bincount(vi,gs,minlength=n).astype(np.float32)
                     stol=float(gs.sum())
+            if bond:
+                enl-=bcost*(1/(1+np.exp(-out[:,6]))>0.5)
+                if pa is not None and len(pa):
+                    enl[pa]+=2.0*bb*got[pa]; enl[pb]+=2.0*bb*got[pb]
+                    m=(enl[pa]+enl[pb])/2; enl[pa]=m; enl[pb]=m
+                bf=0.0 if pa is None else 2*len(pa)/n
+                bonded+=bf
             en[idx]=enl
             intake+=float(got.sum()*2.0)/n; stolen+=stol/n; tcnt+=1
             for k in range(2):
@@ -131,8 +149,8 @@ def run(seed,steps,shadow=False,pred=0,stealamt=0.5,acost=0.03,rates=None,cap=12
             cur={int(k) for k,v in zip(u,c) if v>=thr*len(sub)/sample*1.0}
             pers_hist.append(cur)
             rec.append(dict(t=t,pop=int(len(idn)),b=epoch_b/max(epoch_alive,1),d=epoch_d/max(epoch_alive,1),
-                            intake=intake/max(tcnt,1),sf=stolen/max(intake+stolen,1e-9),dm=[round(float(v),3) for v in d.mean(0)],nic=len(u),pers_now=len(cur)))
-            epoch_b=epoch_d=epoch_alive=0; intake=0.0; stolen=0.0; tcnt=0
+                            intake=intake/max(tcnt,1),sf=stolen/max(intake+stolen,1e-9),bf=bonded/max(tcnt,1),dm=[round(float(v),3) for v in d.mean(0)],nic=len(u),pers_now=len(cur)))
+            epoch_b=epoch_d=epoch_alive=0; intake=0.0; stolen=0.0; bonded=0.0; tcnt=0
             if verbose: print(rec[-1],flush=True)
     # persistent: niche present in >=8 of last 10 samples
     P=len(pers_hist); stable=[]
@@ -152,7 +170,7 @@ def run(seed,steps,shadow=False,pred=0,stealamt=0.5,acost=0.03,rates=None,cap=12
     last=len(stable[-1]) if stable else 0
     rb=[r['b'] for r in rec]; rd=[r['d'] for r in rec]
     return dict(rec=rec,fnew=fnew,pers_end=last,pers_ever=len(seen),b=rb,d=rd,
-                pop_end=rec[-1]['pop'] if rec else 0,intake_end=float(np.mean([r['intake'] for r in rec[-5:]])) if rec else 0,sf_end=float(np.mean([r['sf'] for r in rec[-5:]])) if rec else 0,dm_end=rec[-1]['dm'] if rec else None)
+                pop_end=rec[-1]['pop'] if rec else 0,intake_end=float(np.mean([r['intake'] for r in rec[-5:]])) if rec else 0,sf_end=float(np.mean([r['sf'] for r in rec[-5:]])) if rec else 0,bf_end=float(np.mean([r['bf'] for r in rec[-5:]])) if rec else 0,dm_end=rec[-1]['dm'] if rec else None)
 if __name__=='__main__':
     seed=int(sys.argv[1]); steps=int(sys.argv[2])
     t0=time.time(); a=run(seed,steps,verbose=True); print('time',round(time.time()-t0,1),'fnew',a['fnew'],'pers_end',a['pers_end'],'ever',a['pers_ever'])
