@@ -9,6 +9,13 @@ def refs(game):
         for c in range(7):
             for r in range(6): cen[c*6+r]=2-abs(c-3)*0.6
         return dict(zero=z,cen=cen,hand=hand)
+    if game=='hex':
+        path=np.zeros(n); path[-1]=1.0
+        cen=np.zeros(n)
+        for r in range(7):
+            for c in range(7): cen[r*7+c]=1.0-0.25*max(abs(r-3),abs(c-3))
+        both=cen.copy(); both[-1]=1.0
+        return dict(zero=z,cen=cen,path=path)
     # othello: positional table + mobility
     pos=np.array([100,-20,10,5,5,10,-20,100, -20,-50,-2,-2,-2,-2,-50,-20, 10,-2,1,1,1,1,-2,10, 5,-2,1,0,0,1,-2,5]*1,float)
     full=np.concatenate([pos,pos[::-1][:0]]) if False else None
@@ -28,7 +35,7 @@ def fingerprint(game,W,REF,depth,noise,seed=777):
     r,mv=play(game,REF,W,depth,noise,seed+1); out+=mv[1:7:2]
     return tuple(out)
 def run(game,seed,steps,shadow=False,rates=None,N=40,mut=0.15,bigp=0.1,big=0.5,init=0.5,E=250,thr=4,burn=0.4,depth=2,noise=0.3,snapk=None,nbench=6):
-    rng=np.random.default_rng(seed); n=NF[game]; REF=refs(game); fref=REF['hand'] if game=='c4' else REF['pos']
+    rng=np.random.default_rng(seed); n=NF[game]; REF=refs(game); fref=REF[{'c4':'hand','oth':'pos','hex':'path'}[game]]
     P=rng.normal(0,init,(N,n)).astype(np.float32); snapk=snapk or max(1,steps//12)
     hist=[]; ever=set(); newc=0; rec=[]; draws=dec=0; epd=[]; seen=set(); newp=0; snaps=[]; Hh=[]
     for t in range(1,steps+1):
