@@ -1,10 +1,14 @@
 import sys, json, time, numpy as np
 H,W=32,64
+GS=8
+def setgeom(h,w,gs):
+    global H,W,GS
+    H,W,GS=h,w,gs
 def place(pat_r,pat_b,B):
     g=np.zeros((B,H,W),np.int8)
-    y0=H//2-4
-    g[:,y0:y0+8,8:16]=np.where(pat_r>0,1,0)
-    g[:,y0:y0+8,W-16:W-8]=np.where(pat_b[:,:,::-1]>0,2,0)
+    y0=H//2-GS//2
+    g[:,y0:y0+GS,8:8+GS]=np.where(pat_r>0,1,0)
+    g[:,y0:y0+GS,W-8-GS:W-8]=np.where(pat_b[:,:,::-1]>0,2,0)
     return g
 def step(g):
     r=(g==1).astype(np.int8); b=(g==2).astype(np.int8)
@@ -33,7 +37,7 @@ def play(pr,pb,T=200,desc=False):
     return res,None
 REFS=None
 def refs(rng,n=8,dens=0.35):
-    return (rng.random((n,8,8))<dens).astype(np.int8)
+    return (rng.random((n,GS,GS))<dens).astype(np.int8)
 def bench(P,idx,R,T=120):
     # play agents idx (red) vs each ref (blue), and swapped; return mean score 0..1
     tot=0; cnt=0
@@ -51,7 +55,7 @@ def niche_of(P,ref,T=160):
     return list(zip(k1.tolist(),k2.tolist(),k3.tolist()))
 def run(seed,steps,shadow=False,rates=None,N=40,K=20,E=25,burn=0.4,thr=4,T=200,snapk=1000):
     rng=np.random.default_rng(seed)
-    P=(rng.random((N,8,8))<0.35).astype(np.int8)
+    P=(rng.random((N,GS,GS))<0.35).astype(np.int8)
     R=refs(np.random.default_rng(1234+seed)); ref=refs(np.random.default_rng(99),1)[0]
     hist=[]; ever=set(); newc=0; rec=[]; draws=0;dec=0; epd=[]
     seen=set(); cumd=[]; newd=0; snaps=[]
@@ -67,8 +71,8 @@ def run(seed,steps,shadow=False,rates=None,N=40,K=20,E=25,burn=0.4,thr=4,T=200,s
         for i in range(K):
             if s[i]==0: continue
             w,l=(a[i],b[i]) if s[i]>0 else (b[i],a[i])
-            child=P[w].copy(); p=8/64 if rng.random()<0.1 else 2/64
-            flip=rng.random((8,8))<p; child=np.where(flip,1-child,child).astype(np.int8); P[l]=child
+            child=P[w].copy(); p=8/GS**2 if rng.random()<0.1 else 2/GS**2
+            flip=rng.random((GS,GS))<p; child=np.where(flip,1-child,child).astype(np.int8); P[l]=child
         if t%snapk==0:
             sc=[bench(P,np.array([i]),R) for i in range(N)]; snaps.append(P[int(np.argmax(sc))].copy())
         if t%E==0:
@@ -87,7 +91,11 @@ def run(seed,steps,shadow=False,rates=None,N=40,K=20,E=25,burn=0.4,thr=4,T=200,s
             nn=len(gset-seen); seen|=gset; cumd.append(len(seen))
             if t>burn*steps: newd+=nn
             idx=rng.choice(N,8,replace=False)
-            rec.append(dict(t=t,sk=float(bench(P,idx,R)),ncell=len(cnt),pers=len(pers),H=float(-(pt*np.log2(pt)).sum()),dens=float(P.mean())))
+            anc=float('nan')
+            if len(snaps)>=2:
+                olds=[snaps[i] for i in rng.choice(len(snaps)-1,min(4,len(snaps)-1),replace=False)]
+                anc=float(bench(P,idx,np.array(olds)))
+            rec.append(dict(t=t,anc=anc,sk=float(bench(P,idx,R)),ncell=len(cnt),pers=len(pers),H=float(-(pt*np.log2(pt)).sum()),dens=float(P.mean())))
     return dict(seed=seed,shadow=shadow,fnew=newc,pers_end=len(pers),ever=len(ever),newg=newd,
                 sk_end=float(np.mean([r['sk'] for r in rec[-4:]])),H_end=float(np.mean([r['H'] for r in rec[-4:]])),snaps=[x.tolist() for x in snaps],dens_end=float(np.mean([r['dens'] for r in rec[-4:]])),draw=epd,rec=rec)
 if __name__=='__main__':
