@@ -21,3 +21,11 @@ def perft(fen,d):
 
 L.set_phase.argtypes=[C.c_int]
 def set_phase(p): L.set_phase(int(p))
+
+L.play_variant.restype=C.c_int
+L.play_variant.argtypes=[C.POINTER(C.c_byte),C.POINTER(C.c_float),C.POINTER(C.c_float),C.c_int,C.c_float,C.c_uint64,C.c_int,C.c_long,C.POINTER(C.c_int),C.POINTER(C.c_int),C.POINTER(C.c_int),C.POINTER(C.c_int)]
+def game_variant(army,Ww,Wb,depth=1,noise=5.0,seed=0,maxply=160,maxn=20000):
+    a=(C.c_byte*16)(*[int(x) for x in army]); Ww=np.ascontiguousarray(Ww,np.float32); Wb=np.ascontiguousarray(Wb,np.float32)
+    mv=(C.c_int*1024)(); np_=C.c_int(); cp=C.c_int(); ck=C.c_int()
+    r=L.play_variant(a,Ww.ctypes.data_as(fp),Wb.ctypes.data_as(fp),depth,noise,seed,maxply,maxn,mv,C.byref(np_),C.byref(cp),C.byref(ck))
+    return r,np_.value,cp.value

@@ -121,8 +121,15 @@ Mv st_search(const St*s,const float*W,int depth,float noise,uint64_t seed,long m
   for(int i=0;i<n;i++){ St c=*s; domove(&c,mv[i]); float v=-ab(&c,&cx,depth-1,-1e9f,-a,1); if(v>best){best=v;bm=mv[i];} if(best>a)a=best; } return bm; }
 // ---------------- games ----------------
 // returns result from white's view: 1, 0, -1. moves written into mv_out (max maxply), nplies returned via *np.
-int play_game(const float*Ww,const float*Wb,int depth,float noise,uint64_t seed,int maxply,long maxn,int*mv_out,int*np,int*caps,int*chk){
-  St s; st_init(&s); uint64_t keys[1024]; int nk=0; keys[nk++]=st_key(&s); int ply=0; int ncap=0,nchk=0;
+static int play_core(St s,const float*Ww,const float*Wb,int depth,float noise,uint64_t seed,int maxply,long maxn,int*mv_out,int*np,int*caps,int*chk);
+int play_game(const float*Ww,const float*Wb,int depth,float noise,uint64_t seed,int maxply,long maxn,int*mv_out,int*np,int*caps,int*chk){ St s; st_init(&s); return play_core(s,Ww,Wb,depth,noise,seed,maxply,maxn,mv_out,np,caps,chk); }
+// start from a custom 16-square army (ranks 1-2, a1..h2), mirrored for black; no castling
+int play_variant(const signed char*army,const float*Ww,const float*Wb,int depth,float noise,uint64_t seed,int maxply,long maxn,int*mv_out,int*np,int*caps,int*chk){
+  St s; memset(&s,0,sizeof s); for(int i=0;i<16;i++){ s.b[i]=army[i]; s.b[63-((i&7)+8*(1-(i>>3)))-0]=0; }
+  for(int i=0;i<16;i++){ int f=i&7,r=i>>3; s.b[(7-r)*8+f]=-army[i]; }
+  s.side=1; s.castle=0; s.ep=-1; s.half=0; return play_core(s,Ww,Wb,depth,noise,seed,maxply,maxn,mv_out,np,caps,chk); }
+static int play_core(St s,const float*Ww,const float*Wb,int depth,float noise,uint64_t seed,int maxply,long maxn,int*mv_out,int*np,int*caps,int*chk){
+  uint64_t keys[1024]; int nk=0; keys[nk++]=st_key(&s); int ply=0; int ncap=0,nchk=0;
   while(ply<maxply){ Mv lm[256]; int n=st_legal(&s,lm,0); if(n==0){ *np=ply; *caps=ncap; *chk=nchk; return st_incheck(&s)?(s.side>0?-1:1):0; }
     if(s.half>=100){ break; }
     const float*W=s.side>0?Ww:Wb; Mv m=st_search(&s,W,depth,noise,seed+ply*7919ULL,maxn); if(s.b[MTO(m)]||MFLG(m)==1)ncap++; mv_out[ply++]=m; domove(&s,m); if(st_incheck(&s))nchk++;
