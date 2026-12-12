@@ -49,12 +49,12 @@ def niche_of(P,ref,T=160):
     k1=np.digitize(own,[1,20,60,150]); k2=np.digitize(d['cols'],[0.2,0.5]); 
     k3=np.digitize(d['traj'][2]-d['traj'][0] if len(d['traj'])==3 else np.zeros(B),[-10,10])
     return list(zip(k1.tolist(),k2.tolist(),k3.tolist()))
-def run(seed,steps,shadow=False,rates=None,N=40,K=20,E=25,burn=0.4,thr=4,T=200):
+def run(seed,steps,shadow=False,rates=None,N=40,K=20,E=25,burn=0.4,thr=4,T=200,snapk=1000):
     rng=np.random.default_rng(seed)
     P=(rng.random((N,8,8))<0.35).astype(np.int8)
     R=refs(np.random.default_rng(1234+seed)); ref=refs(np.random.default_rng(99),1)[0]
     hist=[]; ever=set(); newc=0; rec=[]; draws=0;dec=0; epd=[]
-    seen=set(); cumd=[]; newd=0
+    seen=set(); cumd=[]; newd=0; snaps=[]
     for t in range(1,steps+1):
         a=np.zeros(K,int); b=np.zeros(K,int)
         for i in range(K):
@@ -69,6 +69,8 @@ def run(seed,steps,shadow=False,rates=None,N=40,K=20,E=25,burn=0.4,thr=4,T=200):
             w,l=(a[i],b[i]) if s[i]>0 else (b[i],a[i])
             child=P[w].copy(); p=8/64 if rng.random()<0.1 else 2/64
             flip=rng.random((8,8))<p; child=np.where(flip,1-child,child).astype(np.int8); P[l]=child
+        if t%snapk==0:
+            sc=[bench(P,np.array([i]),R) for i in range(N)]; snaps.append(P[int(np.argmax(sc))].copy())
         if t%E==0:
             epd.append(draws/max(1,draws+dec)); draws=dec=0
             nk=niche_of(P,ref); cnt={}
@@ -87,7 +89,7 @@ def run(seed,steps,shadow=False,rates=None,N=40,K=20,E=25,burn=0.4,thr=4,T=200):
             idx=rng.choice(N,8,replace=False)
             rec.append(dict(t=t,sk=float(bench(P,idx,R)),ncell=len(cnt),pers=len(pers),H=float(-(pt*np.log2(pt)).sum()),dens=float(P.mean())))
     return dict(seed=seed,shadow=shadow,fnew=newc,pers_end=len(pers),ever=len(ever),newg=newd,
-                sk_end=float(np.mean([r['sk'] for r in rec[-4:]])),H_end=float(np.mean([r['H'] for r in rec[-4:]])),dens_end=float(np.mean([r['dens'] for r in rec[-4:]])),draw=epd,rec=rec)
+                sk_end=float(np.mean([r['sk'] for r in rec[-4:]])),H_end=float(np.mean([r['H'] for r in rec[-4:]])),snaps=[x.tolist() for x in snaps],dens_end=float(np.mean([r['dens'] for r in rec[-4:]])),draw=epd,rec=rec)
 if __name__=='__main__':
     steps=int(sys.argv[1]); seeds=[int(x) for x in sys.argv[2].split(',')]; out=sys.argv[3]; res=[]
     for s in seeds:
@@ -95,3 +97,12 @@ if __name__=='__main__':
         res.append(dict(seed=s,A=a,S=sh))
         f=lambda d:'sk %.2f fnew %d pers %d ever %d newg %d H %.2f dens %.2f'%(d['sk_end'],d['fnew'],d['pers_end'],d['ever'],d['newg'],d['H_end'],d['dens_end'])
         print(s,'A',f(a),'| S',f(sh),round(time.time()-t0),flush=True); json.dump(res,open(out,'w'))
+
+def archive(snaps,T=200):
+    S=np.array(snaps,np.int8); n=len(S); M=np.zeros((n,n))
+    for i in range(n):
+        for j in range(i+1,n):
+            s1,_=play(S[i:i+1],S[j:j+1],T); s2,_=play(S[j:j+1],S[i:i+1],T)
+            M[i,j]=(s1[0]-s2[0])/2.0; M[j,i]=-M[i,j]
+    later=[M[j,i] for i in range(n) for j in range(i+1,n)]
+    return dict(later_wins=float(np.mean([x>0 for x in later])),later_loses=float(np.mean([x<0 for x in later])))
