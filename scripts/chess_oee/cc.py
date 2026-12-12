@@ -18,3 +18,6 @@ def perft(fen,d):
     if fen is None: L.st_init(C.byref(s))
     else: L.st_fen(C.byref(s),fen.encode())
     return L.perft(C.byref(s),d)
+
+L.set_phase.argtypes=[C.c_int]
+def set_phase(p): L.set_phase(int(p))

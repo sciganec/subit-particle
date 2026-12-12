@@ -103,7 +103,10 @@ static void features(const St*s,float*F){
       if(t==1&&(f==3||f==4))F[35]+=sg*rel/6.0f; if(t==2&&(f==0||f==7))F[36]-=sg; if(t==1&&(f==0||f==7))F[37]+=sg*rel/6.0f; if(t==1&&rel>=4)F[38]+=sg*0.25f; if(t==1&&(f==2||f==5))F[39]+=sg*rel/6.0f; } }
 }
 static float W0[NF];
-static float evalw(const St*s,const float*W,float noise,uint64_t seed){ float F[NF]; features(s,F); float v=0; for(int i=0;i<NF;i++)v+=W[i]*F[i]; // F is white-minus-black; v from white's view
+static int PHASE=0; void set_phase(int p){PHASE=p;}
+static float evalw(const St*s,const float*W,float noise,uint64_t seed){ float F[NF]; features(s,F); float v=0;
+  if(!PHASE){ for(int i=0;i<NF;i++)v+=W[i]*F[i]; }
+  else { int m=0; for(int i=0;i<64;i++){ int t=abs(s->b[i]); if(t>=2&&t<=5) m+=BASEV[t]; } float ph=1.0f-fminf(1.0f,m/6200.0f); for(int i=0;i<NF;i++) v+=((1-ph)*W[i]+ph*W[NF+i])*F[i]; } // F is white-minus-black; v from white's view
   if(noise>0){ uint64_t k=st_key(s)^seed; k*=0x9E3779B97F4A7C15ULL; k^=k>>29; v+=noise*((int)(k&0xFFFF)-32768)/32768.0f; }
   return s->side>0?v:-v; }
 typedef struct { const float*W; float noise; uint64_t seed; long nodes; long maxn; } Ctx;
