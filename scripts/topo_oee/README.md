@@ -24,3 +24,5 @@
 ## E32 (`gl4.c`, `surfrun.py`): тор / сфера / рід 2, `results_E32.json`.
 
 ## E33 (`penrose.py`, `penrun.py`): мозаїка Пенроуза vs квадрат, `results_E33.json`.
+
+## E34 (`gl5.c`, `coevorun.py`): спільна еволюція правила й розмірності, `results_E34.json`.
