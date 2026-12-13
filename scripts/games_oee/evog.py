@@ -9,6 +9,22 @@ def refs(game):
         for c in range(7):
             for r in range(6): cen[c*6+r]=2-abs(c-3)*0.6
         return dict(zero=z,cen=cen,hand=hand)
+    if game=='gomoku':
+        cen=np.zeros(n)
+        for r in range(9):
+            for c in range(9): cen[r*9+c]=1.0-0.2*max(abs(r-4),abs(c-4))
+        win=np.zeros(n); win[162:165]=[1,5,25]; win[165:168]=[-1,-6,-30]
+        both=win.copy(); both[:81]=cen[:81]*0.3
+        return dict(zero=z,cen=cen,win=win,both=both)
+    if game=='dots':
+        gr=np.zeros(n); gr[40]=1.0; gr[41]=0.5
+        ch=gr.copy(); ch[42]=-0.1; ch[41]=1.0
+        return dict(zero=z,greedy=gr,chain=ch)
+    if game=='go5':
+        area=np.zeros(n); area[53]=1.0
+        cap=np.zeros(n); cap[52]=2.0; cap[53]=0.2
+        lib=np.zeros(n); lib[50]=0.3; lib[52]=1.0; lib[53]=0.3; lib[51]=0.5
+        return dict(zero=z,area=area,cap=cap,lib=lib)
     if game=='hex':
         path=np.zeros(n); path[-1]=1.0
         cen=np.zeros(n)
@@ -35,7 +51,7 @@ def fingerprint(game,W,REF,depth,noise,seed=777):
     r,mv=play(game,REF,W,depth,noise,seed+1); out+=mv[1:7:2]
     return tuple(out)
 def run(game,seed,steps,shadow=False,rates=None,N=40,mut=0.15,bigp=0.1,big=0.5,init=0.5,E=250,thr=4,burn=0.4,depth=2,noise=0.3,snapk=None,nbench=6):
-    rng=np.random.default_rng(seed); n=NF[game]; REF=refs(game); fref=REF[{'c4':'hand','oth':'pos','hex':'path'}[game]]
+    rng=np.random.default_rng(seed); n=NF[game]; REF=refs(game); fref=REF[{'c4':'hand','oth':'pos','hex':'path','gomoku':'win','dots':'greedy','go5':'area'}[game]]
     P=rng.normal(0,init,(N,n)).astype(np.float32); snapk=snapk or max(1,steps//12)
     hist=[]; ever=set(); newc=0; rec=[]; draws=dec=0; epd=[]; seen=set(); newp=0; snaps=[]; Hh=[]
     for t in range(1,steps+1):
