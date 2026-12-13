@@ -32,3 +32,5 @@
 ## E35 (`eco.c`, `ecorun.py`): екологічна коеволюція на різних топологіях, `results_E35.json`, опис `docs/OEE_TOPOLOGY_ECOLOGY.md`.
 
 ## E36 (`ecolw.py`): later_wins і чутливість, `results_E36_*.json`.
+
+## E37 (`ca.c`, `camap.py`): класи динаміки детермінованих правил за топологіями, `results_E37_*.json`.
