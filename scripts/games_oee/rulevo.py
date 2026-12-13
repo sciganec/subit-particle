@@ -1,9 +1,12 @@
 import sys, json, time, numpy as np
 sys.path.insert(0,'.')
 from rules import play
+import os
+MODE=os.environ.get('RMODE','base')
 MAT=np.array([1,1,.3,.3,.2,0.]); _cache={}
 def playable(R):
     k=tuple(R)
+    if MODE=='nofilter': return R[6]!=0 and R[8]!=0
     if k in _cache: return _cache[k]
     if R[6]==0 or R[8]==0: _cache[k]=False; return False
     res=[]; ln=[]
@@ -38,7 +41,8 @@ def run(seed,steps,shadow=False,rates=None,N=40,mut=.15,bigp=.1,big=.5,init=.5,p
         if s==0: dr+=1
         else:
             dc+=1; w,l=(a,b) if s>0 else (b,a); P[l]=P[w]+rng.normal(0,big if rng.random()<bigp else mut,6); nr=list(Rs[w])
-            if rng.random()<prule:
+            crowd=MODE=='crowd' and sum(1 for r in Rs if r==nr)>=6
+            if crowd or rng.random()<prule:
                 m=mutate_rule(nr,rng)
                 if playable(m): nr=m
             Rs[l]=nr
