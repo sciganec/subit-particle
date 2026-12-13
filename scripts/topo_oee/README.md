@@ -16,3 +16,5 @@
 ## E27 (`tg.c`, `tgrun.py`): функціональні зв'язки, `results_E27*.json`.
 
 ## E28 (`tgrun_dir.py`): спрямована перев'язка, `results_E28*.json`.
+
+## E29 (`tgrun_dir.py` з K, wc, worst), `results_E29{a,b,c}.json`.
