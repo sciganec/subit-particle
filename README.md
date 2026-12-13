@@ -66,3 +66,6 @@ npm run preview
 - Детермінованість зберігається у межах одного seed/config/engine version.
 - SUBIT-інтерпретації є аналітичним шаром і не замінюють фізичний рух.
 - CA Lab з попередньої лінії релізів не входить у цю reworked-архітектуру (збережений в історії git).
+
+
+**Провідний напрям:** OEE на складних топологіях — [docs/OEE_TOPOLOGY_ROADMAP.md](docs/OEE_TOPOLOGY_ROADMAP.md).

@@ -1,8 +1,8 @@
 import ctypes as C,numpy as np,sys,json,os
 L=C.CDLL(os.path.join(os.path.dirname(os.path.abspath(__file__)),'gl2.so')); L.run.restype=C.c_int; ip=C.POINTER(C.c_int)
-def run(seed,mode,steps=10000,E=200,H=64,W=64,mu=0.002,cap=0.25,dens=0.15,dm=0.02,rr=0.01,rad=8):
+def run(seed,mode,steps=10000,E=200,H=64,W=64,mu=0.002,cap=0.25,dens=0.15,dm=0.02,rr=0.01,rad=8,p0=0.0):
     ne=steps//E; hist=np.zeros((ne,65536),np.int32); pop=np.zeros(ne,np.int32); lr=np.zeros(ne)
-    L.run(H,W,steps,E,C.c_uint64(seed),mode,C.c_double(mu),C.c_double(cap),C.c_double(dens),C.c_double(dm),C.c_double(rr),int(rad),hist.ctypes.data_as(ip),pop.ctypes.data_as(ip),lr.ctypes.data_as(C.POINTER(C.c_double))); return hist,pop,lr
+    L.run(H,W,steps,E,C.c_uint64(seed),mode,C.c_double(mu),C.c_double(cap),C.c_double(dens),C.c_double(dm),C.c_double(rr),int(rad),C.c_double(p0),hist.ctypes.data_as(ip),pop.ctypes.data_as(ip),lr.ctypes.data_as(C.POINTER(C.c_double))); return hist,pop,lr
 def metrics(hist,pop,lr,mask=0xFFF,burn=.4,thr=20):
     ne=len(pop); seenP=set();newP=0;ever=set();newc=0;ph_h=[];H=[]
     for e in range(ne):
