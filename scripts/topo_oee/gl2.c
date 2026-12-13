@@ -10,7 +10,7 @@ static inline double ur(void){ return (nx()>>11)*(1.0/9007199254740992.0); }
  mode 1: evolution, heritable rewiring (rate = rr*gene/7)
  mode 3: evolution, static graph
  mode 4: evolution, non-heritable rewiring (constant rate rr*0.5) */
-int run(int H,int W,int steps,int E,uint64_t seed,int mode,double mu,double capfrac,double dens,double dmort,double rr,int rad,double p0,int*hist,int*pop,double*lr){
+int run(int H,int W,int steps,int E,uint64_t seed,int mode,double mu,double capfrac,double dens,double dmort,double rr,int rad,double p0,double cost,int*hist,int*pop,double*lr){
   S[0]=seed*0x9E3779B97F4A7C15ULL+1; S[1]=seed^0xD1B54A32D192ED03ULL; for(int i=0;i<20;i++)nx();
   int n=H*W; uint32_t*a=calloc(n,4),*b=calloc(n,4); int*cand=malloc(n*4); int cap=(int)(capfrac*n);
   int*nb=malloc((size_t)n*8*4); uint8_t*isl=calloc((size_t)n*8,1);
@@ -23,7 +23,7 @@ int run(int H,int W,int steps,int E,uint64_t seed,int mode,double mu,double capf
       if(ur()<q){ int j=nx()&7; int r=i/W,c=i%W; int dr=(int)(nx()%(2*rad+1))-rad, dc=(int)(nx()%(2*rad+1))-rad; int t2=((r+dr+H)%H)*W+((c+dc+W)%W); nb[i*8+j]=t2; isl[i*8+j]=1; } }
     int live=0,nbn=0;
     for(int i=0;i<n;i++){ int k=0; for(int m=0;m<8;m++) if(a[nb[i*8+m]]) k++;
-      if(a[i]){ int g=a[i]&0xFFFF; int surv= mode? ((g>>k)&1) : 1; if(surv&&ur()>=dmort){ b[i]=a[i]; live++; } else b[i]=0; }
+      if(a[i]){ int g=a[i]&0xFFFF; int surv= mode? ((g>>k)&1) : 1; double dm2=dmort+((mode==1)?cost*(((g>>9)&7)/7.0):0.0); if(surv&&ur()>=dm2){ b[i]=a[i]; live++; } else b[i]=0; }
       else if(k==3){ b[i]=0; cand[nbn++]=i; } else b[i]=0; }
     double p=1.0; if(live+nbn>cap){ p=(double)(cap-live)/nbn; if(p<0)p=0; }
     for(int j=0;j<nbn;j++){ if(p<1.0&&ur()>=p)continue; int i=cand[j]; uint32_t par[8]; int np=0;
