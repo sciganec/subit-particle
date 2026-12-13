@@ -28,3 +28,5 @@
 ## E34 (`gl5.c`, `coevorun.py`): спільна еволюція правила й розмірності, `results_E34.json`.
 
 ## E34b: режим N (нейтральний d), `results_E34.json` містить C, N, R, S.
+
+## E35 (`eco.c`, `ecorun.py`): екологічна коеволюція на різних топологіях, `results_E35.json`, опис `docs/OEE_TOPOLOGY_ECOLOGY.md`.
