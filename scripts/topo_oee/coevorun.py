@@ -10,7 +10,7 @@ if __name__=='__main__':
     seeds=[int(x) for x in sys.argv[1].split(',')]; steps=int(sys.argv[2]); out=sys.argv[3]; nb=lat4(); res=[]
     for s in seeds:
         r={'seed':s}
-        for mode,nm,init in((2,'C',-1),(1,'R',1),(0,'S',-1)):
+        for mode,nm,init in((2,'C',-1),(3,'N',-1),(1,'R',1),(0,'S',-1)):
             h,p,dh=run(nb,s,mode,steps,initd=init); m=metrics(h,p,0xFFFF); m['dfrac']=(dh[-10:].sum(0)/max(dh[-10:].sum(),1)).tolist(); m2=metrics(h,p,0x1FF); m['fnew_S']=m2['fnew']; r[nm]=m
         res.append(r); json.dump(res,open(out,'w'))
-        print(s,' | '.join('%s pop %.0f fnew %d fnewS %d newP %d H %.2f'%(k,r[k]['pop'],r[k]['fnew'],r[k]['fnew_S'],r[k]['newP'],r[k]['H']) for k in 'CRS'),'| dC',np.round(r['C']['dfrac'],2),flush=True)
+        print(s,' | '.join('%s pop %.0f fnew %d fnewS %d newP %d H %.2f'%(k,r[k]['pop'],r[k]['fnew'],r[k]['fnew_S'],r[k]['newP'],r[k]['H']) for k in 'CNRS'),'| dC',np.round(r['C']['dfrac'],2),flush=True)

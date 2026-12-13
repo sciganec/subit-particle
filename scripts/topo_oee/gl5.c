@@ -13,7 +13,7 @@ int run(int n,int steps,int E,uint64_t seed,int mode,double mu,double capfrac,do
   int ep=0;
   for(int t=1;t<=steps;t++){ int live=0,nbn=0;
     for(int i=0;i<n;i++){
-      if(a[i]){ int g=a[i]&0xFFFF; int surv=1; if(mode){ int d=(g>>9)&3; if(d>=nd)d=nd-1; int*L=nbd+((size_t)d*n+i)*8; int k=0; for(int m=0;m<8;m++) if(a[L[m]])k++; surv=(g>>k)&1; }
+      if(a[i]){ int g=a[i]&0xFFFF; int surv=1; if(mode){ int d=(mode==3)?1:((g>>9)&3); if(d>=nd)d=nd-1; int*L=nbd+((size_t)d*n+i)*8; int k=0; for(int m=0;m<8;m++) if(a[L[m]])k++; surv=(g>>k)&1; }
         if(surv&&ur()>=dmort){ b[i]=a[i]; live++; } else b[i]=0; }
       else { b[i]=0; int k=0; int*L=env+(size_t)i*8; for(int m=0;m<8;m++) if(a[L[m]])k++; if(k>=1) cand[nbn++]=i; } }
     double p=1.0; if(live+nbn>cap){ p=(double)(cap-live)/nbn; if(p<0)p=0; }
@@ -22,7 +22,7 @@ int run(int n,int steps,int E,uint64_t seed,int mode,double mu,double capfrac,do
       if(!np)continue; uint32_t pg=par[nx()%np]&0xFFFF; int ok;
       if(mode==0) ok=(np==3); else ok=(np>=1&&np<=5)&&((pg>>(11+np-1))&1);
       if(!ok)continue; if(p<1.0&&ur()>=p)continue;
-      uint32_t g=pg; for(int bt=0;bt<16;bt++) if(bt<9||bt>10||mode==2) if(ur()<mu) g^=1u<<bt; if(mode==1) g=(g&~(3u<<9))|((uint32_t)initd<<9);
+      uint32_t g=pg; for(int bt=0;bt<16;bt++) if(bt<9||bt>10||mode>=2) if(ur()<mu) g^=1u<<bt; if(mode==1) g=(g&~(3u<<9))|((uint32_t)initd<<9);
       if(((g>>9)&3)>=(uint32_t)nd) g=(g&~(3u<<9))|((uint32_t)(nd-1)<<9); b[i]=0x10000|g; }
     uint32_t*tmp=a;a=b;b=tmp;
     if(t%E==0){ int*h=hist+(size_t)ep*65536; int cnt=0; for(int i=0;i<n;i++) if(a[i]){ h[a[i]&0xFFFF]++; dh[ep*4+((a[i]>>9)&3)]++; cnt++; } pop[ep]=cnt; ep++; }
