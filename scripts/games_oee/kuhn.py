@@ -39,7 +39,7 @@ def run(seed,steps,shadow=False,rates=None,N=40,mut=.3,big=1.5,bigp=.1,E=250,thr
             nn=len(set(cnt)-seen); seen|=set(cnt); newp+= nn if t>burn*steps else 0
             p=np.array(list(cnt.values()),float)/N; Hh.append(float(-(p*np.log2(p)).sum()))
             rec.append({k:float(np.mean([ev(sig(L[i]),R) for i in range(N)])) for k,R in REF.items()})
-    return dict(fnew=newc,newp=newp,H=float(np.mean(Hh[-4:])),ever=len(ever),draw=epd,snaps=[s.tolist() for s in snaps],
+    return dict(hist=[{str(a):b for a,b in c.items()} for c in hist],fnew=newc,newp=newp,H=float(np.mean(Hh[-4:])),ever=len(ever),draw=epd,snaps=[s.tolist() for s in snaps],
         ev_end={k:float(np.mean([r[k] for r in rec[-4:]])) for k in REF},expl=float(np.mean([ -min(ev(R,sig(L[i])) for R in [np.eye(12)[0]*0+x for x in (np.random.default_rng(0).random((200,12)))]) for i in range(N)])))
 def archive(snaps):
     S=[sig(np.array(s)) for s in snaps]; n=len(S); later=[ev(S[j],S[i]) for i in range(n) for j in range(i+1,n)]

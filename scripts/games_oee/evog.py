@@ -73,14 +73,15 @@ def run(game,seed,steps,shadow=False,rates=None,N=40,mut=0.15,bigp=0.1,big=0.5,i
     hist=[]; ever=set(); newc=0; rec=[]; draws=dec=0; epd=[]; seen=set(); newp=0; snaps=[]; Hh=[]
     for t in range(1,steps+1):
         a,b=rng.choice(N,2,replace=False)
-        if not shadow: s=duel(game,P[a],P[b],seed*1000003+t*3,depth,noise)
-        if nov and not shadow:
-            cn={}
-            for f in fps: cn[f]=cn.get(f,0)+1
-            ra=1-cn[fps[a]]/N; rb=1-cn[fps[b]]/N
-            if nov==1:
-                x=s+lam*(ra-rb); s=0 if abs(x)<0.05 else (1 if x>0 else -1)
-            elif s==0 and abs(ra-rb)>1e-9: s=1 if ra>rb else -1
+        if not shadow:
+            s=duel(game,P[a],P[b],seed*1000003+t*3,depth,noise)
+            if nov:
+                cn={}
+                for f in fps: cn[f]=cn.get(f,0)+1
+                ra=1-cn[fps[a]]/N; rb=1-cn[fps[b]]/N
+                if nov==1:
+                    x=s+lam*(ra-rb); s=0 if abs(x)<0.05 else (1 if x>0 else -1)
+                elif s==0 and abs(ra-rb)>1e-9: s=1 if ra>rb else -1
         else:
             ph=min((t-1)//E,len(rates)-1); u=rng.random(); s=0 if u<rates[ph] else (1 if rng.random()<0.5 else -1)
         if s==0: draws+=1
@@ -107,7 +108,7 @@ def run(game,seed,steps,shadow=False,rates=None,N=40,mut=0.15,bigp=0.1,big=0.5,i
                 sc=sum(duel(game,P[i],Wr,seed*77+t+int(i),depth,noise) for i in idx); sk[name]=sc/(nbench*4.0)+0.5
             rec.append(dict(ep=ep,sk=sk,pers=len(pers),H=Hh[-1],nd=len(cnt)))
     names=list(REF)
-    return dict(seed=seed,shadow=shadow,fnew=newc,pers_end=len(pers),ever=len(ever),newp=newp,H_end=float(np.mean(Hh[-4:])),
+    return dict(hist=[{str(k):v for k,v in c.items()} for c in hist],seed=seed,shadow=shadow,fnew=newc,pers_end=len(pers),ever=len(ever),newp=newp,H_end=float(np.mean(Hh[-4:])),
                 sk_end={k:float(np.mean([r['sk'][k] for r in rec[-4:]])) for k in names},draw=epd,snaps=snaps,rec=rec)
 def archive(game,snaps,depth,noise,G=6):
     n=len(snaps); M=np.zeros((n,n))

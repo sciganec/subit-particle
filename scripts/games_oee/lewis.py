@@ -27,7 +27,7 @@ def run(seed,steps,shadow=False,rates=None,N=40,mut=.3,big=1.5,bigp=.1,E=250,thr
             nn=len(set(cnt)-seen); seen|=set(cnt); newp+= nn if t>burn*steps else 0
             p=np.array(list(cnt.values()),float)/N; Hh.append(float(-(p*np.log2(p)).sum()))
             suc.append(float(np.mean([pay(P[i],P[j]) for i in range(0,N,4) for j in range(2,N,5) if i!=j])))
-    return dict(fnew=newc,newp=newp,H=float(np.mean(Hh[-4:])),ever=len(ever),suc=float(np.mean(suc[-4:])),draw=epd,ndial=len(cnt))
+    return dict(hist=[{str(a):b for a,b in c.items()} for c in hist],fnew=newc,newp=newp,H=float(np.mean(Hh[-4:])),ever=len(ever),suc=float(np.mean(suc[-4:])),draw=epd,ndial=len(cnt))
 if __name__=='__main__':
     steps=int(sys.argv[1]); seeds=[int(x) for x in sys.argv[2].split(',')]; res=[]
     for s in seeds:
