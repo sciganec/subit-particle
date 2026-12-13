@@ -66,19 +66,28 @@ def fingerprint(game,W,REF,depth,noise,seed=777):
     r,mv=play(game,W,REF,depth,noise,seed); out+=mv[:5:2]+mv[1:5:2] if False else mv[0:6:2]
     r,mv=play(game,REF,W,depth,noise,seed+1); out+=mv[1:7:2]
     return tuple(out)
-def run(game,seed,steps,shadow=False,rates=None,N=40,mut=0.15,bigp=0.1,big=0.5,init=0.5,E=250,thr=4,burn=0.4,depth=2,noise=0.3,snapk=None,nbench=6):
+def run(game,seed,steps,shadow=False,rates=None,N=40,mut=0.15,bigp=0.1,big=0.5,init=0.5,E=250,thr=4,burn=0.4,depth=2,noise=0.3,snapk=None,nbench=6,nov=0,lam=1.5):
     rng=np.random.default_rng(seed); n=NF[game]; REF=refs(game); fref=REF[{'c4':'hand','oth':'pos','hex':'path','c4n':'hand','chk':'mat','gomoku':'win','dots':'greedy','go5':'area'}[game]]
     P=rng.normal(0,init,(N,n)).astype(np.float32); snapk=snapk or max(1,steps//12)
+    fps=[fingerprint(game,P[i],fref,depth,noise) for i in range(N)] if nov else None
     hist=[]; ever=set(); newc=0; rec=[]; draws=dec=0; epd=[]; seen=set(); newp=0; snaps=[]; Hh=[]
     for t in range(1,steps+1):
         a,b=rng.choice(N,2,replace=False)
         if not shadow: s=duel(game,P[a],P[b],seed*1000003+t*3,depth,noise)
+        if nov and not shadow:
+            cn={}
+            for f in fps: cn[f]=cn.get(f,0)+1
+            ra=1-cn[fps[a]]/N; rb=1-cn[fps[b]]/N
+            if nov==1:
+                x=s+lam*(ra-rb); s=0 if abs(x)<0.05 else (1 if x>0 else -1)
+            elif s==0 and abs(ra-rb)>1e-9: s=1 if ra>rb else -1
         else:
             ph=min((t-1)//E,len(rates)-1); u=rng.random(); s=0 if u<rates[ph] else (1 if rng.random()<0.5 else -1)
         if s==0: draws+=1
         else: dec+=1
         if s!=0:
             w,l=(a,b) if s>0 else (b,a); ch=P[w].copy(); ch+=rng.normal(0,big if rng.random()<bigp else mut,n); P[l]=ch
+            if nov: fps[l]=fingerprint(game,P[l],fref,depth,noise)
         if t%snapk==0: snaps.append(P.mean(0).tolist())
         if t%E==0:
             ep=t//E; epd.append(draws/max(1,draws+dec)); draws=dec=0
