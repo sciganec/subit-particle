@@ -22,3 +22,5 @@
 ## E30–E31 (`gl3.c`, `dimrun.py`): розмірність 0D–4D, `results_E30.json`, `results_E31_*.json`.
 
 ## E32 (`gl4.c`, `surfrun.py`): тор / сфера / рід 2, `results_E32.json`.
+
+## E33 (`penrose.py`, `penrun.py`): мозаїка Пенроуза vs квадрат, `results_E33.json`.
