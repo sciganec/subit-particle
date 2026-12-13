@@ -14,3 +14,5 @@
 ## E26 (`glrun4.py`): перев'язка з вартістю (cost) і локальністю (rad), `results_E26.json`.
 
 ## E27 (`tg.c`, `tgrun.py`): функціональні зв'язки, `results_E27*.json`.
+
+## E28 (`tgrun_dir.py`): спрямована перев'язка, `results_E28*.json`.
