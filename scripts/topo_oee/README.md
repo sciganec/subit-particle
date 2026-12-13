@@ -30,3 +30,5 @@
 ## E34b: режим N (нейтральний d), `results_E34.json` містить C, N, R, S.
 
 ## E35 (`eco.c`, `ecorun.py`): екологічна коеволюція на різних топологіях, `results_E35.json`, опис `docs/OEE_TOPOLOGY_ECOLOGY.md`.
+
+## E36 (`ecolw.py`): later_wins і чутливість, `results_E36_*.json`.
