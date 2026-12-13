@@ -18,3 +18,5 @@
 ## E28 (`tgrun_dir.py`): спрямована перев'язка, `results_E28*.json`.
 
 ## E29 (`tgrun_dir.py` з K, wc, worst), `results_E29{a,b,c}.json`.
+
+## E30–E31 (`gl3.c`, `dimrun.py`): розмірність 0D–4D, `results_E30.json`, `results_E31_*.json`.
