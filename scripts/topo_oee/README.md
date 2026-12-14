@@ -48,3 +48,5 @@
 ## E43 (`ecometrics.py`): метрики, стійкі до рівня опису, `results_E43.json`.
 
 ## E44 (`eco2.c`, `ecotopo.py`): динамічна топологія від станів, `results_E44_*.json`.
+
+## E45 (`eco3.c`, `ecomatter.py`): екологія зі збереженням матерії, `results_E45.json`.
