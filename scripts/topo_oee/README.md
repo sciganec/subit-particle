@@ -44,3 +44,5 @@
 ## E41 (`scale.py`): масштаб до 2.6·10⁶ вузлів, `results_E41.json`.
 
 ## E42 (`ecorun.py` з sf05/sf30/sf100): хаби в екології, `results_E42.json`. Роадмап 2: `docs/OEE_TOPOLOGY_ROADMAP_2.md`.
+
+## E43 (`ecometrics.py`): метрики, стійкі до рівня опису, `results_E43.json`.
