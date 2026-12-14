@@ -40,3 +40,5 @@
 ## E39 (`mover.py`): рухомі об'єкти, `results_E39.json`.
 
 ## E40 (`searchmov.py`): пошук правил під рухомі об'єкти, `results_E40.json`.
+
+## E41 (`scale.py`): масштаб до 2.6·10⁶ вузлів, `results_E41.json`.
