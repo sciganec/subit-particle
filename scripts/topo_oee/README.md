@@ -36,3 +36,5 @@
 ## E37 (`ca.c`, `camap.py`): класи динаміки детермінованих правил за топологіями, `results_E37_*.json`.
 
 ## E38 (`ca2.c`, `objnov.py`, `lifefam.py`): об'єктна новизна детермінованого CA, `results_E38*.json`.
+
+## E39 (`mover.py`): рухомі об'єкти, `results_E39.json`.
