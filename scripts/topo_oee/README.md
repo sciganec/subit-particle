@@ -42,3 +42,5 @@
 ## E40 (`searchmov.py`): пошук правил під рухомі об'єкти, `results_E40.json`.
 
 ## E41 (`scale.py`): масштаб до 2.6·10⁶ вузлів, `results_E41.json`.
+
+## E42 (`ecorun.py` з sf05/sf30/sf100): хаби в екології, `results_E42.json`. Роадмап 2: `docs/OEE_TOPOLOGY_ROADMAP_2.md`.

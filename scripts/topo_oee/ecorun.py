@@ -5,7 +5,12 @@ L=C.CDLL(os.path.join(os.path.dirname(os.path.abspath(__file__)),'eco.so')); L.r
 POP=np.array([bin(v).count('1') for v in range(65536)],np.int64)
 def sw(p0,seed=0):
     g=graph(2).copy(); rng=np.random.default_rng(seed); m=rng.random(g.shape)<p0; g[m]=rng.integers(0,g.shape[0],m.sum()); return g
+def sf(p0,seed=0):
+    g=graph(2).copy(); rng=np.random.default_rng(seed); n=g.shape[0]; w=rng.pareto(1.5,n)+1; w/=w.sum(); m=rng.random(g.shape)<p0; g[m]=rng.choice(n,size=m.sum(),p=w); return g
 def topo(name):
+    if name=='sf05': return sf(0.05)
+    if name=='sf30': return sf(0.3)
+    if name=='sf100': return sf(1.0)
     if name=='ring': return graph(1)
     if name=='torus': return graph(2)
     if name=='3d': return graph(3)
