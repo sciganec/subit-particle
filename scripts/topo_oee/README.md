@@ -57,3 +57,4 @@
 - E50 (`eco4.c`, `ecospace.py`): розмір простору геномів, `results_E50.json`.
 - E51 (`eco5.c`, `ecowipe.py`): патч-оборот, `results_E51.json`.
 - E52 (`eco6.c`, `ecogroup.py`): груповий добір, `results_E52.json`.
+- E53 (`hyp.py`): гіперболічний граф, `results_E53.json`.
