@@ -60,3 +60,4 @@
 - E53 (`hyp.py`): гіперболічний граф, `results_E53.json`.
 - E54–E55 (`manifolds.py`, `manrun.py`, `manecoeco.py`): CA і екологія на тор/Клейн/RP², `results_E54b.json`, `results_E55.json`.
 - E56 (`sphere.py`): куб-сфера, глайдери біля кутів.
+- E57 (`man3d.py`): плоскі 3-многовиди, `results_E57.json`.
