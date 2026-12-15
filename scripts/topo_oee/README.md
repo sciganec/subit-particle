@@ -64,3 +64,4 @@
 - E58 (`hyp38.py`, `hyp38run.py`): тесселяція {3,8}, `results_E58.json`.
 - E59 (`hypclosed.py`, `hypclosedrun.py`): замкнена {3,8} з PSL(2,47), `results_E59_*.json`.
 - E60 (`gl6.c`, `glmatter.py`): Genelife зі збереженням матерії, `results_E60.json`.
+- E61 (`eco7.c`, `ecoimode.py`): циклічна vs транзитивна взаємодія, `results_E61.json`.
