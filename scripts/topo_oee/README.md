@@ -50,3 +50,4 @@
 ## E44 (`eco2.c`, `ecotopo.py`): динамічна топологія від станів, `results_E44_*.json`.
 
 ## E45 (`eco3.c`, `ecomatter.py`): екологія зі збереженням матерії, `results_E45.json`.
+- E46 (`ecomlw.py`): later_wins у режимі дефіциту, `results_E46.json`.
