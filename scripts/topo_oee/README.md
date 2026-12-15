@@ -54,3 +54,4 @@
 - E47 (`ecomlw2.py`): повтор later_wins + чутливість, `results_E47.json`.
 - E48 (`ecofit.py`): придатність проти фіксованої панелі, `results_E48.json`.
 - E49 (`ecolong.py`): довгі прогони, `results_E49.json`.
+- E50 (`eco4.c`, `ecospace.py`): розмір простору геномів, `results_E50.json`.
