@@ -28,8 +28,8 @@ export function runSeed(seed, cfg, opt) {
 
 // Заздалегідь задані критерії (частка seed, де виконано).
 export function verdict(results) {
-  const last = (r, v, g) => r.runs[v].transfer.at(-1)[g].T;
-  const first = (r, v, g) => r.runs[v].transfer[0][g].T;
+  const last = (r, v, g) => r.runs[v]?.transfer.at(-1)[g].T;
+  const first = (r, v, g) => r.runs[v]?.transfer[0][g].T;
   const share = (f) => `${results.filter(f).length}/${results.length}`;
   const all = {
     'покращення M: пізні < ранніх': share((r) => last(r, 'M', 'all') < first(r, 'M', 'all')),
