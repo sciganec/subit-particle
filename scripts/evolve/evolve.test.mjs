@@ -58,3 +58,16 @@ test('пошук знаходить просту задачу', () => {
   const T = makeOps('subit');
   assert.ok(search(T, MU0, HELD.find((t) => t.name === 'nor').target, 1, 100000) < 100000);
 });
+
+test('потік задач: складені задачі нові й не з HELD', async () => {
+  const { makeStream } = await import('./stream.mjs');
+  const { TRAIN, HELD } = await import('./tasks.mjs');
+  const s = makeStream(mulberry32(1)), seen = new Set(TRAIN.map((t) => t.target.join()));
+  for (let i = 0; i < 300; i++) {
+    const t = s.harder(TRAIN[i % TRAIN.length]);
+    if (!t) continue;
+    assert.ok(!seen.has(t.target.join()));
+    assert.ok(!HELD.some((h) => h.target.join() === t.target.join()));
+    seen.add(t.target.join());
+  }
+});

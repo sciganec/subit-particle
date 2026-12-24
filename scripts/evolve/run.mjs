@@ -9,7 +9,7 @@ import { MU0 } from './mutator.mjs';
 export function runSeed(seed, cfg, opt) {
   const runs = {};
   const M = evolve('M', seed, cfg), cache = new Map(); // однакові набори μ (напр. F) оцінюються один раз
-  for (const name of Object.keys(VARIANTS)) {
+  for (const name of opt.variants || Object.keys(VARIANTS)) {
     const r = name === 'M' ? M : evolve(name, seed, cfg, name === 'S' ? M.births : null);
     const ops = VARIANTS[name].ops;
     runs[name] = {
@@ -17,12 +17,12 @@ export function runSeed(seed, cfg, opt) {
       births: r.births.reduce((a, b) => a + b, 0),
       transfer: r.snaps.map((s) => {
         const key = ops + JSON.stringify(s.mus);
-        if (!cache.has(key)) cache.set(key, assay(ops, s.mus, { ...opt, seed }));
+        if (!cache.has(key)) cache.set(key, assay(ops, s.mus, { trials: opt.trials, budget: opt.budget, seed }));
         return { step: s.step, ...cache.get(key) };
       }),
     };
   }
-  runs.mu0 = assay('subit', [MU0], { ...opt, seed });
+  runs.mu0 = assay('subit', [MU0], { trials: opt.trials, budget: opt.budget, seed });
   return { seed, runs };
 }
 
@@ -31,7 +31,7 @@ export function verdict(results) {
   const last = (r, v, g) => r.runs[v].transfer.at(-1)[g].T;
   const first = (r, v, g) => r.runs[v].transfer[0][g].T;
   const share = (f) => `${results.filter(f).length}/${results.length}`;
-  return {
+  const all = {
     'покращення M: пізні < ранніх': share((r) => last(r, 'M', 'all') < first(r, 'M', 'all')),
     'покращення M: пізні < тіні': share((r) => last(r, 'M', 'all') < last(r, 'S', 'all')),
     'рекурсія: M < H (пізні)': share((r) => last(r, 'M', 'all') < last(r, 'H', 'all')),
@@ -42,6 +42,10 @@ export function verdict(results) {
     'SUBIT: M < M-plain (лише logic)': share((r) => last(r, 'M', 'logic') < last(r, 'M-plain', 'logic')),
     'SUBIT: M < M-perm (лише logic)': share((r) => last(r, 'M', 'logic') < last(r, 'M-perm', 'logic')),
   };
+  // порівняння з варіантами, яких не запускали, пропускаються
+  const have = new Set(Object.keys(results[0].runs));
+  const need = { 'M < F (пізні)': ['F'], 'M0 < F (пізні)': ['M0', 'F'], 'M0: пізні < ранніх': ['M0'], 'SUBIT: M < M-plain (лише logic)': ['M-plain'], 'SUBIT: M < M-perm (лише logic)': ['M-perm'] };
+  return Object.fromEntries(Object.entries(all).filter(([k]) => (need[k] || []).every((n) => have.has(n))).map(([k, f]) => [k, f]));
 }
 
 function fnv1a(s) {
@@ -54,8 +58,9 @@ async function main() {
   const a = Object.fromEntries(process.argv.slice(2).join(' ').split('--').filter(Boolean).map((s) => s.trim().split(/\s+/)));
   const [lo, hi] = (a.seeds || '1-4').split('-').map(Number);
   const seeds = Array.from({ length: (hi || lo) - lo + 1 }, (_, i) => lo + i);
-  const cfg = { ...DEFAULTS, steps: +(a.steps || DEFAULTS.steps), shift: +(a.shift || 0) };
+  const cfg = { ...DEFAULTS, steps: +(a.steps || DEFAULTS.steps), shift: +(a.shift || 0), stream: +(a.stream || 0) };
   const opt = { trials: +(a.trials || 40), budget: +(a.budget || 3000) };
+  if (a.variants) opt.variants = a.variants.split(',');
   const results = [], queue = seeds.slice();
   const jobs = Math.min(+(a.jobs || availableParallelism()), seeds.length);
   await Promise.all(Array.from({ length: jobs }, async () => {

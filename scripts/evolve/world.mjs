@@ -1,12 +1,15 @@
 // Світ частинок: рух на торі, локальні запаси ресурсу на кожну задачу, енергія, поділ, смерть.
 import { mulberry32, rint, makeOps, run } from './vm.mjs';
 import { TRAIN } from './tasks.mjs';
+import { makeStream } from './stream.mjs';
 import { MU0, RHO0, META, founders, mutateProg, mutateMu } from './mutator.mjs';
 
 export const DEFAULTS = {
   grid: 10, cap: 1000, n0: 500, steps: 20000, death: 0.01, base: 0.1, div: 4,
   regen: 0.05, take: 0.2, speed: 0.15, snapshots: 2, sample: 40,
-  shift: 0, // >0: кожні shift кроків нагороду дає інша випадкова половина задач
+  shift: 0,
+  // потік задач: stream — період перевірки в кроках (0 — вимкнено)
+  stream: 0, high: 0.2, low: 0.01, patience: 4, // >0: кожні shift кроків нагороду дає інша випадкова половина задач
 };
 // F — заморожений μ0; H — різні μ без змін; M — μ змінює себе; S — тінь (задачі не впливають).
 export const VARIANTS = {
@@ -22,6 +25,9 @@ export function evolve(name, seed, cfg = {}, schedule = null) {
   if (v.shadow && !schedule) throw new Error('тіні потрібен розклад народжень');
   const rng = mulberry32(seed), T = makeOps(v.ops), out = new Uint8Array(64);
   const cells = c.grid * c.grid, nt = TRAIN.length;
+  const tasks = TRAIN.slice(), stale = new Array(nt).fill(0);
+  const stream = makeStream(mulberry32(seed ^ 0x51E4));
+  let mastered = 0, dropped = 0;
   const res = new Float64Array(cells * nt).fill(1);
   const pool = founders(mulberry32(seed ^ 0x9E3779B9));
 
@@ -29,7 +35,7 @@ export function evolve(name, seed, cfg = {}, schedule = null) {
     run(T, prog, out);
     let m = 0;
     for (let t = 0; t < nt; t++) {
-      const tg = TRAIN[t].target; let k = 0;
+      const tg = tasks[t].target; let k = 0;
       while (k < 64 && out[k] === tg[k]) k++;
       if (k === 64) m |= 1 << t;
     }
@@ -62,7 +68,7 @@ export function evolve(name, seed, cfg = {}, schedule = null) {
       if (!v.shadow && p.mask) {
         const q = cellOf(p) * nt;
         for (let t = 0; t < nt; t++) if (active[t] && p.mask & (1 << t)) {
-          const got = c.take * res[q + t]; res[q + t] -= got; p.e += got * TRAIN[t].value;
+          const got = c.take * res[q + t]; res[q + t] -= got; p.e += got * tasks[t].value;
         }
       }
     }
@@ -97,12 +103,27 @@ export function evolve(name, seed, cfg = {}, schedule = null) {
     while (P.length > c.cap) P.splice(rint(rng, P.length), 1);
     if (!P.length) break;
 
+    if (c.stream > 0 && !v.shadow && (step + 1) % c.stream === 0) {
+      // частки рахуються до замін, щоб порядок слотів не впливав
+      const share = tasks.map((_, t) => P.filter((p) => p.mask & (1 << t)).length / P.length);
+      const changed = [];
+      for (let t = 0; t < nt; t++) {
+        stale[t] = share[t] < c.low ? stale[t] + 1 : 0;
+        const next = share[t] > c.high ? stream.harder(tasks[t]) : stale[t] >= c.patience ? stream.easier(tasks) : null;
+        if (!next) continue;
+        if (share[t] > c.high) mastered++; else dropped++;
+        tasks[t] = next; stale[t] = 0; changed.push(t);
+        for (let q = 0; q < cells; q++) res[q * nt + t] = 1;
+      }
+      if (changed.length) for (const p of P) p.mask = solved(p.rho);
+    }
+
     if ((step + 1) % every === 0 || step === 0) {
       const sample = Array.from({ length: c.sample }, () => P[rint(rng, P.length)].mu);
       snaps.push({ step: step + 1, mus: sample });
       const n = P.length;
       log.push({
-        step: step + 1, n,
+        step: step + 1, n, mastered, dropped,
         gen: +(P.reduce((s, p) => s + p.gen, 0) / n).toFixed(1),
         progLen: +(P.reduce((s, p) => s + p.rho.length, 0) / n).toFixed(2),
         // очікувана кількість редагувань ρ та μ на одне народження
