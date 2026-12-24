@@ -37,6 +37,8 @@ export function verdict(results) {
     'рекурсія: M < H (пізні)': share((r) => last(r, 'M', 'all') < last(r, 'H', 'all')),
     'рекурсія: розрив H−M росте': share((r) => last(r, 'H', 'all') - last(r, 'M', 'all') > first(r, 'H', 'all') - first(r, 'M', 'all')),
     'M < F (пізні)': share((r) => last(r, 'M', 'all') < last(r, 'F', 'all')),
+    'M0 < F (пізні)': share((r) => last(r, 'M0', 'all') < last(r, 'F', 'all')),
+    'M0: пізні < ранніх': share((r) => last(r, 'M0', 'all') < first(r, 'M0', 'all')),
     'SUBIT: M < M-plain (лише logic)': share((r) => last(r, 'M', 'logic') < last(r, 'M-plain', 'logic')),
     'SUBIT: M < M-perm (лише logic)': share((r) => last(r, 'M', 'logic') < last(r, 'M-perm', 'logic')),
   };
