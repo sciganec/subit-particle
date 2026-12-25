@@ -5,15 +5,15 @@ import { HELD } from './tasks.mjs';
 import { RHO0, mutateProg } from './mutator.mjs';
 
 const POP = new Uint8Array(64).map((_, i) => { let n = 0; for (let x = i; x; x >>= 1) n += x & 1; return n; });
-function score(out, target) {
+export function score(out, target) {
   let wrong = 0;
   for (let k = 0; k < 64; k++) wrong += POP[out[k] ^ target[k]];
   return 384 - wrong;
 }
 
-export function search(T, mu, target, seed, budget) {
+export function search(T, mu, target, seed, budget, start = RHO0) {
   const rng = mulberry32(seed), out = new Uint8Array(64);
-  let prog = RHO0, best = score(run(T, prog, out), target);
+  let prog = start, best = score(run(T, prog, out), target);
   for (let e = 1; e <= budget; e++) {
     const child = mutateProg(rng, mu, prog);
     const s = score(run(T, child, out), target);

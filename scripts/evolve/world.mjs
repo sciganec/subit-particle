@@ -45,7 +45,7 @@ export function evolve(name, seed, cfg = {}, schedule = null) {
   const wrap = (z) => { const r = (z + c.grid) % c.grid; return r < c.grid ? r : 0; };
   const P = Array.from({ length: c.n0 }, (_, i) => ({
     x: rng() * c.grid, y: rng() * c.grid, e: rng() * c.div, rho: RHO0, mask: 0, gen: 0,
-    mu: v.mu === 'F' ? MU0 : v.start === 'mu0' ? pool[0] : pool[i % pool.length], dead: false,
+    mu: v.mu === 'F' ? c.fixedMu || MU0 : v.start === 'mu0' ? pool[0] : pool[i % pool.length], dead: false,
   }));
 
   const active = new Array(nt).fill(true), taskRng = mulberry32(seed ^ 0x7A5C);
