@@ -1,4 +1,4 @@
-// Додатковий (поза протоколом) аналіз кроку 3: порівняння з вирівняною частотою редагувань.
+// Кроки 3 і 5: відбір колоній, зокрема з вирівняною частотою редагувань.
 // node step3rate.mjs <seed> <select|random> <out.json>
 import { writeFileSync } from 'node:fs';
 import { runColonies } from './colonies.mjs';
@@ -10,4 +10,4 @@ const [seed, mode, out] = process.argv.slice(2);
 const r = runColonies(+seed, mode);
 const same = r.late.map((mu) => (edits(mu) > 0 ? scaleMu(mu, edits(MU0) / edits(mu)) : mu));
 const a = (mus) => assay('subit', mus, { trials: 40, budget: 3000, seed: +seed }).all;
-writeFileSync(out, JSON.stringify({ seed: +seed, mode, raw: a(r.late), same: a(same) }));
+writeFileSync(out, JSON.stringify({ seed: +seed, mode, early: a(r.early), raw: a(r.late), same: a(same) }));
