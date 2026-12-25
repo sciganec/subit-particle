@@ -74,7 +74,7 @@ export function runColonies(seed, mode, cfg = {}) {
     const born = [];
     for (const p of P) if (p.e >= c.div) {
       p.e /= 2;
-      const mu = mutateMu(rng, p.mu), rho = mutateProg(rng, mu, p.rho), ev = evaluate(rho);
+      const mu = c.frozen ? p.mu : mutateMu(rng, p.mu), rho = mutateProg(rng, mu, p.rho), ev = evaluate(rho);
       if (ev.bits > col.best) col.best = ev.bits;
       born.push({ x: p.x, y: p.y, e: p.e, rho, mu, ...ev });
     }
