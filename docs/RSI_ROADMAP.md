@@ -1,6 +1,6 @@
 # Роадмап: самозмінний мутатор у SUBIT-PARTICLE
 
-Огляд напрацювань: [RSI_SURVEY.md](RSI_SURVEY.md). Код і дані: [../scripts/evolve](../scripts/evolve/README.md).
+Підсумковий звіт: [RSI_REPORT.md](RSI_REPORT.md). Огляд напрацювань: [RSI_SURVEY.md](RSI_SURVEY.md). Код і дані: [../scripts/evolve](../scripts/evolve/README.md).
 
 Вихідна точка: у трьох перших серіях критерій успіху не виконано. Кожен крок має протокол,
 записаний у репозиторії до запуску.
