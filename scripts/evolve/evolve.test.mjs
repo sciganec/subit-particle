@@ -71,3 +71,11 @@ test('потік задач: складені задачі нові й не з H
     seen.add(t.target.join());
   }
 });
+
+test('колонії: детерміновано, пробні задачі не з HELD', async () => {
+  const { runColonies, probes } = await import('./colonies.mjs');
+  const { HELD } = await import('./tasks.mjs');
+  for (const t of probes(3, 40)) assert.ok(!HELD.some((h) => h.target.join() === t.join()));
+  const cfg = { rounds: 2, round: 50, colonies: 4, replace: 1 };
+  assert.deepEqual(runColonies(5, 'select', cfg), runColonies(5, 'select', cfg));
+});
