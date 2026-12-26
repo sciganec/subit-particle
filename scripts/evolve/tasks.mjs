@@ -1,6 +1,6 @@
 // Задачі. train — дають енергію під час еволюції; held — відкладені, бачить лише тест перенесення.
 import { INPUTS, zadd, zsub, zshift } from './vm.mjs';
-const task = (name, group, value, f) => ({ name, group, value, target: Uint8Array.from(INPUTS, ([a, b]) => f(a, b) & 63) });
+const task = (name, group, value, f) => ({ name, group, value, f, target: Uint8Array.from(INPUTS, ([a, b]) => f(a, b) & 63) });
 
 export const TRAIN = [
   task('not', 'logic', 1, (a) => ~a),
