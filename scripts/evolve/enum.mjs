@@ -5,8 +5,8 @@ import { mulberry32, rint, makeOps } from './vm.mjs';
 const BASE = makeOps('subit');
 // номери операцій у VM: 4 (~a), 8, 9 є одномісними; 5 (тотожність) не потрібна
 const UNARY = new Set([4, 8, 9]);
-const baseOps = [0, 1, 2, 3, 4, 6, 7, 8, 9].map((o) => ({ unary: UNARY.has(o), t: BASE.subarray(o << 12, (o + 1) << 12) }));
-const BINARY = baseOps.filter((o) => !o.unary);
+export const baseOps = [0, 1, 2, 3, 4, 6, 7, 8, 9].map((o) => ({ unary: UNARY.has(o), t: BASE.subarray(o << 12, (o + 1) << 12) }));
+export const BINARY = baseOps.filter((o) => !o.unary);
 const A = Uint8Array.from({ length: 4096 }, (_, i) => i >> 6), B = Uint8Array.from({ length: 4096 }, (_, i) => i & 63);
 // 128 фіксованих пар для швидкого порівняння поведінки; збіг перевіряється на всіх 4096
 const PTS = (() => { const r = mulberry32(77), s = new Set(); while (s.size < 128) s.add(rint(r, 4096)); return [...s]; })();
@@ -17,7 +17,7 @@ export function apply(op, x, y) {
   return out;
 }
 export const full = (e) => (e.leaf ? (e.leaf === 'a' ? A : B) : apply(e.op, full(e.x), e.y && full(e.y)));
-const key = (v) => String.fromCharCode.apply(null, v);
+export const key = (v) => String.fromCharCode.apply(null, v);
 const sample = (t) => Uint8Array.from(PTS, (p) => t[p]);
 
 // Перебирає вирази за зростанням розміру; шукає всі цілі одним проходом. budget — кількість кандидатів.
@@ -48,10 +48,10 @@ export function synth(ops, targets, budget) {
   return found;
 }
 
-const sizeOf = (e) => (e.leaf ? 0 : 1 + sizeOf(e.x) + (e.y ? sizeOf(e.y) : 0));
-const subexprs = (e, out = []) => { if (e.leaf) return out; out.push(e); subexprs(e.x, out); if (e.y) subexprs(e.y, out); return out; };
+export const sizeOf = (e) => (e.leaf ? 0 : 1 + sizeOf(e.x) + (e.y ? sizeOf(e.y) : 0));
+export const subexprs = (e, out = []) => { if (e.leaf) return out; out.push(e); subexprs(e.x, out); if (e.y) subexprs(e.y, out); return out; };
 
-function rich(t) {
+export function rich(t) {
   if (new Set(t).size < 16) return false;
   let da = false, db = false;
   for (let i = 0; i < 4096 && !(da && db); i++) { if (t[i] !== t[i & 63]) da = true; if (t[i] !== t[i & ~63]) db = true; }
@@ -74,7 +74,7 @@ export function family(seed, { nBlocks = 3, nTrain = 24, nTest = 20 } = {}) {
   const test = make(nTest, () => apply(pick(BINARY), use(pick(blocks), leaf(), leaf()), use(pick(blocks), leaf(), leaf())));
   return { blocks, train, test };
 }
-const asOp = (t) => ({ unary: false, t });
+export const asOp = (t) => ({ unary: false, t });
 
 export function runSeed(seed, budget) {
   const { blocks, train, test } = family(seed);
