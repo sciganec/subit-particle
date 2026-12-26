@@ -26,14 +26,23 @@ function compose(rng, blocks) {
   }
   return t;
 }
-export function family(seed, { n1 = 4, len1 = 3, n2 = 6, n3 = 6 } = {}) {
-  const base = makeOps('subit'), rng = mulberry32(seed ^ 0x41E2), seen = new Set();
-  const fresh = (make) => { for (;;) { const t = make(); const k = tableKey(t); if (rich(t) && !seen.has(k)) { seen.add(k); return t; } } };
-  const prog = () => Uint16Array.from({ length: len1 }, () => rint(rng, nops(base) * 64));
-  const L1 = Array.from({ length: n1 }, () => fresh(() => compile(base, prog())));
-  const L2 = Array.from({ length: n2 }, () => fresh(() => compose(rng, L1)));
-  const L3 = Array.from({ length: n3 }, () => fresh(() => compose(rng, L2)));
-  return { base, L1, L2, L3 };
+// Якщо з блоків не виходить досить різних функцій, родину генеруємо заново з тим самим потоком випадкових чисел.
+export function family(seed, { n1 = 4, len1 = 3, n2 = 6, n3 = 6, maxTries = 100000 } = {}) {
+  const base = makeOps('subit'), rng = mulberry32(seed ^ 0x41E2);
+  for (let attempt = 1; ; attempt++) {
+    const seen = new Set();
+    const fresh = (make) => {
+      for (let i = 0; i < maxTries; i++) { const t = make(), k = tableKey(t); if (rich(t) && !seen.has(k)) { seen.add(k); return t; } }
+      throw new Error('degenerate');
+    };
+    const prog = () => Uint16Array.from({ length: len1 }, () => rint(rng, nops(base) * 64));
+    try {
+      const L1 = Array.from({ length: n1 }, () => fresh(() => compile(base, prog())));
+      const L2 = Array.from({ length: n2 }, () => fresh(() => compose(rng, L1)));
+      const L3 = Array.from({ length: n3 }, () => fresh(() => compose(rng, L2)));
+      return { base, L1, L2, L3, attempt };
+    } catch (e) { if (e.message !== 'degenerate') throw e; }
+  }
 }
 export const withOps = (base, list) => list.reduce((T, t) => addOp(T, t), base);
 export function assay(T, targets, seed, trials, budget) {
