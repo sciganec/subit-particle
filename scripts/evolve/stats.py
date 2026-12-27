@@ -54,3 +54,15 @@ table('10 бібліотека', load('lib-*.json'), [('oracle', 'none'), ('lear
 table('11 повтор і раунд 2', load('lib2-*.json'), [('learned', 'none'), ('learned', 'random'), ('hier', 'flat'), ('hier', 'learned')])
 table('12 відсів', load('lib3-*.json'), [('pruned', 'hier'), ('pruned', 'randprune'), ('pruned', 'learned')])
 table('13 ієрархія', load('hier-*.json'), [('oracle', 'none'), ('learned', 'none'), ('learned', 'random'), ('hier', 'flat'), ('hier', 'learned')])
+
+def higher(title, pat, pairs):  # міра: частка розв'язаних, більше краще
+    rows = load(pat)
+    print(f'-- {title} (n={len(rows)})')
+    for a, b in pairs: cmp(f'{a}>{b}', [(-r[a], -r[b]) for r in rows])
+    for c in sorted({k for p in pairs for k in p}):
+        print(f'   {c}: solved {100 * sum(r[c] for r in rows) / len(rows):.1f}%')
+
+higher('15 перебір', 'enum-*.json', [('oracle', 'none'), ('freq', 'none'), ('freq', 'random')])
+higher('16 два раунди', 'enum2-*.json', [('oracle', 'lib1'), ('two', 'more1'), ('two', 'rand2'), ('two', 'lib1')])
+for t, pat in (('17 стиснення', 'enum3-*.json'), ('18 відтворення', 'enum4-*.json')):
+    higher(t, pat, [('oracle', 'compMore1'), ('compTwo', 'compMore1'), ('compTwo', 'freqTwo')])
