@@ -1,5 +1,4 @@
 // Система сама породжує проміжні цілі з власних блоків. node enum8.mjs <seedFrom> <seedTo> <out.json>
-import { writeFileSync } from 'node:fs';
 import { mulberry32, rint } from './vm.mjs';
 import { synth, apply, key, rich, baseOps, BINARY, asOp } from './enum.mjs';
 import { family2 } from './enum2.mjs';
@@ -15,7 +14,7 @@ export function invent(lib, n, rng) {
   return out;
 }
 
-export function runSeed(seed, budget = 5e5, K = 3) {
+export function runSeed(seed, budget = 5e5, K = 3, on) {
   const { H, G, train, mid: m1, test: t0 } = family2(seed, { nMid: 400, nTest: 60 });
   const solve = (lib, targets) => synth(baseOps.concat(lib.map(asOp)), targets, budget);
   const found = (lib, targets) => solve(lib, targets).filter(Boolean);
@@ -30,13 +29,15 @@ export function runSeed(seed, budget = 5e5, K = 3) {
     external: c1.concat(ext, c9.slice(K).filter((t) => !ext.some((e) => key(e) === key(t)))).slice(0, 3 * K),
     oracle: H.concat(G),
   };
+  on?.({ type: 'libs', nTest: test.length, more: c9, self: libs.self, external: libs.external });
   const got = (lib, set) => set.filter((h) => lib.some((t) => key(h) === key(t))).length;
   const row = { seed, nTest: test.length, gSelf: got(inv, G), gExt: got(ext, G) };
-  for (const [name, lib] of Object.entries(libs)) { row[name] = found(lib, test).length / test.length; row[name + 'Size'] = lib.length; }
+  for (const [name, lib] of Object.entries(libs)) { const ok = solve(lib, test).map(Boolean); row[name] = ok.filter(Boolean).length / test.length; row[name + 'Size'] = lib.length; on?.({ type: 'test', name, ok }); }
   return row;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (typeof process !== 'undefined' && import.meta.url === `file://${process.argv[1]}`) {
+  const { writeFileSync } = process.getBuiltinModule('node:fs');
   const [from, to, out] = process.argv.slice(2), rows = [];
   for (let seed = +from; seed <= +to; seed++) { rows.push(runSeed(seed)); writeFileSync(out, JSON.stringify(rows)); }
 }

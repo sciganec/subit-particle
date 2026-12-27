@@ -1,5 +1,4 @@
 // Відбір блоків за стисненням розв'язків. node enum3.mjs <seedFrom> <seedTo> <out.json> [budget]
-import { writeFileSync } from 'node:fs';
 import { mulberry32 } from './vm.mjs';
 import { synth, full, key, rich, sizeOf, subexprs, baseOps, asOp } from './enum.mjs';
 import { family2, extract } from './enum2.mjs';
@@ -48,7 +47,8 @@ export function runSeed(seed, budget, K = 3) {
   return row;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (typeof process !== 'undefined' && import.meta.url === `file://${process.argv[1]}`) {
+  const { writeFileSync } = process.getBuiltinModule('node:fs');
   const [from, to, out, budget = 5e5] = process.argv.slice(2), rows = [];
   for (let seed = +from; seed <= +to; seed++) { rows.push(runSeed(seed, +budget)); writeFileSync(out, JSON.stringify(rows)); }
 }

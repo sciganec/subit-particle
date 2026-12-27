@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SUBIT-PARTICLE · самовдосконалення</title>
+</head>
+<body>
+<header>
+  <h1>SUBIT-PARTICLE · самовдосконалення</h1>
+  <a id="back" href="./index.html">← симуляція</a>
+</header>
+<main>
+  <div class="seg" role="group" aria-label="Дослід">
+    <button type="button" data-mode="loop" aria-pressed="true">Накопичення</button>
+    <button type="button" data-mode="invent" aria-pressed="false">Без зовнішніх задач</button>
+  </div>
+  <p id="intro" class="note"></p>
+  <div class="ctl">
+    <label>Родина задач <input id="seed" type="number" inputmode="numeric"></label>
+    <button id="play" type="button" class="primary">▶ Показати</button>
+  </div>
+  <p id="status" class="note" role="status"></p>
+  <section id="loop-view">
+    <canvas id="stage" aria-label="Задачі як частинки: розв'язані опускаються в раунд, де їх розв'язано"></canvas>
+    <div class="legend"><span><i style="background:#5cc8c0"></i>рівень 1</span><span><i style="background:#e6b455"></i>рівень 2</span><span><i style="background:#b48cff"></i>рівень 3</span><span>система рівнів не бачить</span></div>
+    <h2>Нові операції (блоки)</h2>
+    <div id="rounds"></div>
+  </section>
+  <h2>Тест: задачі, яких не було під час накопичення</h2>
+  <div id="arms"></div>
+  <p id="verdict" class="note"></p>
+</main>
+<script type="module" src="./src/rsi/main.mjs"></script>
+</body>
+</html>

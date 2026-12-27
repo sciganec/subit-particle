@@ -1,5 +1,4 @@
 // Перебірний синтез знизу вгору з бібліотекою. node enum.mjs <seedFrom> <seedTo> <out.json> [budget]
-import { writeFileSync } from 'node:fs';
 import { mulberry32, rint, makeOps } from './vm.mjs';
 
 const BASE = makeOps('subit');
@@ -98,7 +97,8 @@ export function runSeed(seed, budget) {
   return row;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (typeof process !== 'undefined' && import.meta.url === `file://${process.argv[1]}`) {
+  const { writeFileSync } = process.getBuiltinModule('node:fs');
   const [from, to, out, budget = 2e6] = process.argv.slice(2), rows = [];
   for (let seed = +from; seed <= +to; seed++) { rows.push(runSeed(seed, +budget)); writeFileSync(out, JSON.stringify(rows)); }
 }

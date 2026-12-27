@@ -1,5 +1,4 @@
 // Два раунди перебірного синтезу. node enum2.mjs <seedFrom> <seedTo> <out.json> [budget] [K]
-import { writeFileSync } from 'node:fs';
 import { mulberry32, rint } from './vm.mjs';
 import { synth, family, apply, full, key, rich, sizeOf, subexprs, baseOps, BINARY, asOp } from './enum.mjs';
 
@@ -42,7 +41,8 @@ export function runSeed(seed, budget, K) {
   return row;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (typeof process !== 'undefined' && import.meta.url === `file://${process.argv[1]}`) {
+  const { writeFileSync } = process.getBuiltinModule('node:fs');
   const [from, to, out, budget = 5e5, K = 3] = process.argv.slice(2), rows = [];
   for (let seed = +from; seed <= +to; seed++) { rows.push(runSeed(seed, +budget, +K)); writeFileSync(out, JSON.stringify(rows)); }
 }

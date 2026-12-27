@@ -188,6 +188,7 @@
       <button class="tabbtn" role="tab" data-tab="look" type="button">Вигляд</button>
       <button class="tabbtn" role="tab" data-tab="data" type="button">Дані</button>
       <button class="tabbtn" role="tab" data-tab="check" type="button">Цілісність</button>
+      <button class="tabbtn" role="tab" data-tab="mod" type="button">Модулі</button>
     </div>
     <button class="tbtn" id="sh-play" type="button"></button>
     <button class="tbtn" id="sh-close" type="button" aria-label="Закрити"></button>
@@ -381,6 +382,13 @@
       <canvas id="spark" aria-label="Історія: порядок і ентропія"></canvas>
       <h2>Реєстр метрик</h2><div id="obs-list"></div>
       <div class="note"><span style="color:#5cc8c0">порядок</span> · <span style="color:#e6b455">ентропія зайнятості</span> — вимірювання без оцінки: «цікавість» поки не визначена (див. SUBIT-LIFE).</div>
+    </section>
+
+    <section class="tab" data-tab="mod">
+      <h2>Самовдосконалення <span class="tag st-EMPIRICAL">EMPIRICAL</span></h2>
+      <div class="note">Окремий модуль з дослідами про накопичення вмінь: задачі показано частинками, нові операції мозаїками 64×64, тест квадратами. Той самий код, що й у <code>scripts/evolve/</code>, рахує в браузері. На рушій і знімки симуляції модуль не впливає.</div>
+      <div class="btn-row"><a class="btn primary" id="mod-rsi" href="./rsi.html" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Відкрити модуль</a></div>
+      <div class="note">Відкривається в новій вкладці, симуляція тут не скидається. Модуль є у зібраній версії (GitHub Pages або <code>npm run dev</code>), а не в окремому файлі <code>index.html</code> з диска.</div>
     </section>
 
     <section class="tab" data-tab="check">
@@ -2252,7 +2260,7 @@ const LOOK_LIMITS={size:[1,6],trail:[0,0.95],toolRadius:[40,300],toolStrength:[1
 const COLOR_MODES={hypo:'Гіпотеза lowbit',energy:'Енергія (еволюція)',diet:'Дієта (еволюція)',adh:'Адгезія (еволюція)',guild:'Гільдія (смак до відходів)',nc:'Конструювання ніші (еволюція)',hopfBase:'Hopf: база',hopfX:'Hopf: вісь X',hopfY:'Hopf: вісь Y',hopfZ:'Hopf: вісь Z',who:'WHO',where:'WHERE',when:'WHEN',speed:'Швидкість',mono:'Моно',dir:'Напрямок руху',bio:'Біо (напрямок, зелено-блакитний)',strain:'Штами (флуоресцентні)'};
 const TOOLS=['off','push','pull','swirl','draw','feed'];
 const TOOL_NAMES={off:'Інструмент вимкнено',push:'Відштовхування',pull:'Притягання',swirl:'Вихор',draw:'Додати сигнал',feed:'Додати їжу'};
-const TABS=['sim','pre','phys','field','evo','look','data','check'];
+const TABS=['sim','pre','phys','field','evo','look','data','check','mod'];
 let look={...LOOK_DEFAULT};
 function loadLook(){
   try{
