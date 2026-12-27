@@ -3,6 +3,8 @@ import RsiWorker from './worker.mjs?worker&inline';
 import recorded from './recorded.json';
 
 const $ = (s) => document.querySelector(s);
+// усередині основного застосунку заголовок і посилання назад уже є в його рамці
+if (window.parent !== window) document.querySelector('body > header').hidden = true;
 const MODES = {
   loop: {
     seed: 3001, range: [3001, 3120],

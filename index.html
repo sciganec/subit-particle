@@ -27,6 +27,11 @@
   svg.ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
   svg.ico .f{fill:currentColor;stroke:none}
 
+  /* Вбудований модуль */
+  #modview{position:absolute;inset:0;z-index:150;display:flex;flex-direction:column;background:var(--bg)}
+  #modbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 6px 2px max(14px,var(--sl));border-bottom:1px solid var(--line);font:600 13px var(--f-ui)}
+  #modframe{flex:1;width:100%;border:0;min-height:0}
+
   /* HUD */
   #hud{position:absolute;left:max(12px,var(--sl));top:10px;z-index:5;font:11px/1.5 var(--f-mono);color:rgba(190,200,215,.72);pointer-events:none;max-width:calc(100% - 24px)}
   #integrityBadge{pointer-events:auto;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;
@@ -173,8 +178,14 @@
   <button class="dk" id="dk-step" type="button" aria-label="3 кроки"></button>
   <button class="dk" id="dk-reset" type="button" aria-label="Скинути частинки"></button>
   <button class="dk" id="dk-tool" type="button"></button>
+  <button class="dk" id="dk-mod" type="button" aria-label="Модуль самовдосконалення" title="Самовдосконалення"><svg class="ico" viewBox="0 0 24 24"><path d="M3 20h5v-5h5v-5h5V4"/><path d="M14 8l4-4 4 4"/></svg></button>
   <button class="dk" id="dk-gear" type="button" aria-label="Налаштування"></button>
 </nav>
+
+<div id="modview" role="dialog" aria-modal="true" aria-labelledby="modtitle" hidden>
+  <div id="modbar"><span id="modtitle">Самовдосконалення</span><button class="tbtn" id="mod-close" type="button" aria-label="Повернутися до симуляції">✕</button></div>
+  <iframe id="modframe" title="Модуль самовдосконалення"></iframe>
+</div>
 
 <aside id="sheet" aria-label="Налаштування">
   <div id="grab" role="separator" aria-label="Потягніть, щоб змінити висоту"><i></i></div>
@@ -387,8 +398,8 @@
     <section class="tab" data-tab="mod">
       <h2>Самовдосконалення <span class="tag st-EMPIRICAL">EMPIRICAL</span></h2>
       <div class="note">Окремий модуль з дослідами про накопичення вмінь: задачі показано частинками, нові операції мозаїками 64×64, тест квадратами. Той самий код, що й у <code>scripts/evolve/</code>, рахує в браузері. На рушій і знімки симуляції модуль не впливає.</div>
-      <div class="btn-row"><a class="btn primary" id="mod-rsi" href="./rsi.html" target="_blank" rel="noopener" style="display:flex;align-items:center;justify-content:center;text-decoration:none">Відкрити модуль</a></div>
-      <div class="note">Відкривається в новій вкладці, симуляція тут не скидається. Модуль є у зібраній версії (GitHub Pages або <code>npm run dev</code>), а не в окремому файлі <code>index.html</code> з диска.</div>
+      <div class="btn-row"><button class="btn primary" id="mod-rsi" type="button">Відкрити модуль</button></div>
+      <div class="note">Відкривається тут же поверх симуляції (або кнопкою зі сходинками внизу); на цей час симуляція стає на паузу й потім продовжується з того самого місця. Модуль є у зібраній версії (GitHub Pages або <code>npm run dev</code>), а не в окремому файлі <code>index.html</code> з диска.</div>
     </section>
 
     <section class="tab" data-tab="check">
@@ -3257,6 +3268,7 @@ function setupUxUI(){
   $('s-bloom').addEventListener('input',e=>{look.bloom=parseFloat(e.target.value);$('v-bloom').textContent=look.bloom.toFixed(2);saveLook();});
   $('s-hue').addEventListener('input',e=>{look.hue=parseFloat(e.target.value);$('v-hue').textContent=Math.round(look.hue)+'°';buildPalettes();saveLook();});
   addEventListener('keydown',e=>{
+    if(!$('modview').hidden)return;
     const t=e.target,tag=t&&t.tagName;if(tag==='INPUT'&&t.type!=='range'&&t.type!=='checkbox'||tag==='TEXTAREA'||tag==='SELECT'||e.ctrlKey||e.metaKey||e.altKey)return;
     const k=e.key;let done=true;
     if(k==='z'||k==='Z'){if(state.engine==='FIELD')dispatch({kind:e.shiftKey?'redo':'undo'});else done=false;}
@@ -3828,6 +3840,12 @@ function setupUI(){
   $('dk-reset').addEventListener('click',()=>{initParticles(state.particleSeed);runMonitor(false);toast('Частинки переініціалізовано');});
   $('dk-tool').addEventListener('click',()=>{look.tool=TOOLS[(TOOLS.indexOf(look.tool)+1)%TOOLS.length];saveLook();syncLookUI();toast(TOOL_NAMES[look.tool]);});
   $('dk-gear').addEventListener('click',()=>openSheet(true));
+  let modResume=false,modOpener=null;
+  const openModule=e=>{modOpener=e.currentTarget;modResume=state.running;if(state.running)toggleRun();
+    if(!$('modframe').getAttribute('src'))$('modframe').src='./rsi.html';$('modview').hidden=false;$('mod-close').focus();};
+  const closeModule=()=>{$('modview').hidden=true;if(modResume&&!state.running)toggleRun();modOpener?.focus();};
+  $('dk-mod').addEventListener('click',openModule);$('mod-rsi').addEventListener('click',openModule);$('mod-close').addEventListener('click',closeModule);
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modview').hidden)closeModule();});
   $('sh-close').addEventListener('click',()=>openSheet(false));
   $('ui-toggle').addEventListener('click',()=>{document.body.classList.toggle('immersive');if(document.body.classList.contains('immersive'))openSheet(false);});
   $('integrityBadge').addEventListener('click',()=>openSheet(true,'check'));
