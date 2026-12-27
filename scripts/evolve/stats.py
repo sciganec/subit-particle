@@ -70,3 +70,4 @@ higher('19 композиція', 'comp-*.json', [('compTwo', 'flatTwo'), ('comp
 higher('20 недосяжні без блоків', 'depth-*.json', [('compTwo', 'compMore1'), ('compTwo', 'randTwo')])
 higher('21 третій щабель', 'third-*.json', [('three', 'twoMore'), ('three', 'two')])
 higher('22 самостійний добір', 'self-*.json', [('loop', 'oneShot')])
+higher('23 самопороджені цілі', 'invent-*.json', [('self', 'more'), ('external', 'self')])
