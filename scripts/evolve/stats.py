@@ -66,3 +66,4 @@ higher('15 перебір', 'enum-*.json', [('oracle', 'none'), ('freq', 'none')
 higher('16 два раунди', 'enum2-*.json', [('oracle', 'lib1'), ('two', 'more1'), ('two', 'rand2'), ('two', 'lib1')])
 for t, pat in (('17 стиснення', 'enum3-*.json'), ('18 відтворення', 'enum4-*.json')):
     higher(t, pat, [('oracle', 'compMore1'), ('compTwo', 'compMore1'), ('compTwo', 'freqTwo')])
+higher('19 композиція', 'comp-*.json', [('compTwo', 'flatTwo'), ('compTwo', 'flat4')])
