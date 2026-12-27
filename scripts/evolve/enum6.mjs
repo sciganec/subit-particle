@@ -1,5 +1,4 @@
 // Третій щабель ієрархії. node enum6.mjs <seedFrom> <seedTo> <out.json>
-import { writeFileSync } from 'node:fs';
 import { mulberry32, rint } from './vm.mjs';
 import { synth, apply, key, rich, baseOps, BINARY, asOp } from './enum.mjs';
 import { family2 } from './enum2.mjs';
@@ -44,7 +43,8 @@ export function runSeed(seed, budget = 5e5, K = 3) {
   return row;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (typeof process !== 'undefined' && import.meta.url === `file://${process.argv[1]}`) {
+  const { writeFileSync } = process.getBuiltinModule('node:fs');
   const [from, to, out] = process.argv.slice(2), rows = [];
   for (let seed = +from; seed <= +to; seed++) { rows.push(runSeed(seed)); writeFileSync(out, JSON.stringify(rows)); }
 }
