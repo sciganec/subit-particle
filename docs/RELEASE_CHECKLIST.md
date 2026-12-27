@@ -3,7 +3,7 @@
 ## Перед релізом
 
 - [ ] `npm run build` проходить без помилок.
-- [ ] Self-tests у UI: **127/127 PASS** (або зафіксувати відхилення).
+- [ ] Self-tests у UI: **73/73 PASS** (або зафіксувати відхилення).
 - [ ] Перевірено застосування нових/змінених пресетів.
 - [ ] Перевірено `PresetGenConfig`: velScale/jitter/angle/codeShift/flipX/flipY/seedOffset/symmetry.
 - [ ] Prediction checks повертають очікувані статуси на базовому конфігу.
