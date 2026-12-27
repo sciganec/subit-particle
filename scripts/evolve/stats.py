@@ -71,4 +71,7 @@ higher('20 недосяжні без блоків', 'depth-*.json', [('compTwo',
 higher('21 третій щабель', 'third-*.json', [('three', 'twoMore'), ('three', 'two')])
 higher('22 самостійний добір', 'self-*.json', [('loop', 'oneShot')])
 higher('23 самопороджені цілі', 'invent-*.json', [('self', 'more'), ('external', 'self')])
-higher('25 біти (p не тлумачити: розбиття залежні)', 'bits-*.json', [('loop', 'once'), ('loop', 'none')])
+rows = [{k: r[k] / r['nTest'] for k in ('loop', 'once', 'none')} for r in load('bits-*.json')]
+print(f'-- 25 біти (n={len(rows)}; розбиття залежні, p не тлумачити)')
+for a, b in (('loop', 'once'), ('loop', 'none')): cmp(f'{a}>{b}', [(-r[a], -r[b]) for r in rows])
+for c in ('loop', 'none', 'once'): print(f'   {c}: solved {100 * sum(r[c] for r in rows) / len(rows):.1f}%')
