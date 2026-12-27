@@ -75,3 +75,4 @@ rows = [{k: r[k] / r['nTest'] for k in ('loop', 'once', 'none')} for r in load('
 print(f'-- 25 біти (n={len(rows)}; розбиття залежні, p не тлумачити)')
 for a, b in (('loop', 'once'), ('loop', 'none')): cmp(f'{a}>{b}', [(-r[a], -r[b]) for r in rows])
 for c in ('loop', 'none', 'once'): print(f'   {c}: solved {100 * sum(r[c] for r in rows) / len(rows):.1f}%')
+higher('26 доза сигналу', 'dose-*.json', [(f'k{k}', 'k0') for k in (1, 2, 4, 8, 24)])
