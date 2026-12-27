@@ -71,3 +71,4 @@ higher('20 недосяжні без блоків', 'depth-*.json', [('compTwo',
 higher('21 третій щабель', 'third-*.json', [('three', 'twoMore'), ('three', 'two')])
 higher('22 самостійний добір', 'self-*.json', [('loop', 'oneShot')])
 higher('23 самопороджені цілі', 'invent-*.json', [('self', 'more'), ('external', 'self')])
+higher('25 біти (p не тлумачити: розбиття залежні)', 'bits-*.json', [('loop', 'once'), ('loop', 'none')])
