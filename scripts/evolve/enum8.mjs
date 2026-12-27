@@ -11,7 +11,7 @@ export function invent(lib, n, rng) {
   const pick = (xs) => xs[rint(rng, xs.length)], leaf = () => (rng() < 0.5 ? A : B);
   const use = (h) => { const x = leaf(), y = leaf(); return Uint8Array.from(x, (v, i) => h[(v << 6) | y[i]]); };
   const out = [], seen = new Set(lib.map(key));
-  for (let t = 0; out.length < n && t < 20000; t++) { const v = apply(pick(BINARY), use(pick(lib)), use(pick(lib))), k = key(v); if (rich(v) && !seen.has(k)) { seen.add(k); out.push(v); } }
+  for (let t = 0; lib.length && out.length < n && t < 20000; t++) { const v = apply(pick(BINARY), use(pick(lib)), use(pick(lib))), k = key(v); if (rich(v) && !seen.has(k)) { seen.add(k); out.push(v); } }
   return out;
 }
 
