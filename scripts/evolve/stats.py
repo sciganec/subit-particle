@@ -76,3 +76,4 @@ print(f'-- 25 біти (n={len(rows)}; розбиття залежні, p не �
 for a, b in (('loop', 'once'), ('loop', 'none')): cmp(f'{a}>{b}', [(-r[a], -r[b]) for r in rows])
 for c in ('loop', 'none', 'once'): print(f'   {c}: solved {100 * sum(r[c] for r in rows) / len(rows):.1f}%')
 higher('26 доза сигналу', 'dose-*.json', [(f'k{k}', 'k0') for k in (1, 2, 4, 8, 24)])
+higher('27 рідкісний сигнал', 'ladder-*.json', [(f'three{k}', f'twoMore{k}') for k in (1, 2, 4, 24)])
