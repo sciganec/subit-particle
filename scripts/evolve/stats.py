@@ -68,3 +68,4 @@ for t, pat in (('17 стиснення', 'enum3-*.json'), ('18 відтворе�
     higher(t, pat, [('oracle', 'compMore1'), ('compTwo', 'compMore1'), ('compTwo', 'freqTwo')])
 higher('19 композиція', 'comp-*.json', [('compTwo', 'flatTwo'), ('compTwo', 'flat4')])
 higher('20 недосяжні без блоків', 'depth-*.json', [('compTwo', 'compMore1'), ('compTwo', 'randTwo')])
+higher('21 третій щабель', 'third-*.json', [('three', 'twoMore'), ('three', 'two')])
