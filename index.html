@@ -400,9 +400,9 @@
       <div class="note">Окремий модуль з дослідами про накопичення вмінь: задачі показано частинками, нові операції мозаїками 64×64, тест квадратами. Той самий код, що й у <code>scripts/evolve/</code>, рахує в браузері. На рушій і знімки симуляції модуль не впливає.</div>
       <div class="btn-row"><button class="btn primary" id="mod-rsi" type="button">Відкрити модуль</button></div>
       <div class="note">Відкривається тут же поверх симуляції (або кнопкою зі сходинками внизу); на цей час симуляція стає на паузу й потім продовжується з того самого місця. Модуль є у зібраній версії (GitHub Pages або <code>npm run dev</code>), а не в окремому файлі <code>index.html</code> з диска.</div>
-      <h2>OEE-пресети <span class="tag st-EMPIRICAL">EMPIRICAL</span></h2>
-      <div class="note">П'ять окремих пресетів <code>oee.*</code> зі своїми рушіями: Hash Chemistry, SUBIT-64 Hash, OTCA-lite, Orbium, Flow-Lenia-inspired. Наявні пресети й рушій симуляції не змінені.</div>
-      <div class="btn-row"><button class="btn primary" id="mod-oee" type="button">Відкрити OEE-пресети</button></div>
+      <h2>SUBIT-64 Hash <span class="tag st-EMPIRICAL">EMPIRICAL</span></h2>
+      <div class="note">Пресет <code>oee.subit64-hash</code> зі своїм рушієм: агенти несуть послідовності субітів, які копіюються, мутують і зливаються. Наявні пресети й рушій симуляції не змінені.</div>
+      <div class="btn-row"><button class="btn primary" id="mod-oee" type="button">Відкрити SUBIT-64 Hash</button></div>
     </section>
 
     <section class="tab" data-tab="check">
@@ -3845,7 +3845,7 @@ function setupUI(){
   $('dk-gear').addEventListener('click',()=>openSheet(true));
   let modResume=false,modOpener=null;
   const openModule=e=>{modOpener=e.currentTarget;modResume=state.running;if(state.running)toggleRun();
-    const oee=e.currentTarget.id==='mod-oee',src=oee?'./oee.html':'./rsi.html',title=oee?'OEE-пресети':'Самовдосконалення';
+    const oee=e.currentTarget.id==='mod-oee',src=oee?'./oee.html':'./rsi.html',title=oee?'SUBIT-64 Hash':'Самовдосконалення';
     if($('modframe').getAttribute('src')!==src)$('modframe').src=src;$('modtitle').textContent=title;$('modframe').title='Модуль: '+title;$('modview').hidden=false;$('mod-close').focus();};
   const closeModule=()=>{$('modview').hidden=true;$('modframe').contentWindow?.postMessage('mod-close','*');if(modResume&&!state.running)toggleRun();modOpener?.focus();};
   $('dk-mod').addEventListener('click',openModule);$('mod-rsi').addEventListener('click',openModule);$('mod-oee').addEventListener('click',openModule);$('mod-close').addEventListener('click',closeModule);
