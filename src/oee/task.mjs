@@ -56,10 +56,14 @@ export function create(seed, options = {}) {
     const key = String.fromCharCode(...seq);
     let r = cache.get(key);
     if (!r) { r = evaluate(seq); cache.set(key, r); }
-    if (r.solved) found.add(r.task);
     return r;
   };
-  const make = (x, y, seq, energy) => ({ x, y, seq, energy, ...judge(seq), dead: false });
+  // found рахує лише агентів, які справді народилися, а не відхилені кандидати на злиття
+  const make = (x, y, seq, energy) => {
+    const r = judge(seq);
+    if (r.solved) found.add(r.task);
+    return { x, y, seq, energy, ...r, dead: false };
+  };
   for (let i = 0; i < 160; i++) agents.push(make(rng() * W, rng() * W, Uint8Array.from({ length: 2 + ((rng() * 3) | 0) }, sym), 60));
   const drop = (n) => { for (let i = 0; i < n; i++) food[(rng() * W * W) | 0] = 1; };
   drop(1500);
