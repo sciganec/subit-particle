@@ -79,3 +79,6 @@ higher('26 доза сигналу', 'dose-*.json', [(f'k{k}', 'k0') for k in (1
 higher('27 рідкісний сигнал', 'ladder-*.json', [(f'three{k}', f'twoMore{k}') for k in (1, 2, 4, 24)])
 higher('28 шумні задачі', 'noise-*.json', [(f'three{m}', f'twoMore{m}') for m in (0, 4, 16, 64)])
 higher('29 відбір за бібліотекою', 'reuse-*.json', [(f'threeF{m}', f'twoMoreF{m}') for m in (0, 4, 16, 64)] + [(f'threeF{m}', f'three{m}') for m in (4, 16, 64)])
+_d = [r for r in load('decoy-*.json') if r['nTest']]
+print(f'-- 30 хибні сходинки (n={len(_d)})')
+for m in (0, 4, 16): cmp(f'threeF{m}>twoMoreF{m}', [(-r[f'threeF{m}'], -r[f'twoMoreF{m}']) for r in _d])
