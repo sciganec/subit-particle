@@ -15,7 +15,7 @@ export function decoys(seed, H, G, F, used, n = 200) {
   const two = (xs) => apply(pick(BINARY), use(pick(xs), leaf(), leaf()), use(pick(xs), leaf(), leaf()));
   const step = (xs) => () => apply(pick(BINARY), use(pick(xs), leaf(), leaf()), leaf());
   const G2 = make(3, () => two(H)), F2 = make(3, () => two(G));
-  return { d2: make(n, step(G2)), d3: make(n, step(F2)) };
+  return { d2: G2.length ? make(n, step(G2)) : [], d3: F2.length ? make(n, step(F2)) : [] };
 }
 
 export function runSeed(seed, budget = 5e5, K = 3, k = 4) {
