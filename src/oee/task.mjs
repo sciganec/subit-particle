@@ -89,7 +89,7 @@ export function create(seed, options = {}) {
     // ресурс кожної задачі ділиться між тими, хто її виконує, пропорційно якості
     const total = new Float64Array(tasks.length);
     for (const a of agents) if (a.task >= 0) total[a.task] += a.q;
-    const income = agents.map((a) => (a.task >= 0 ? params.pool * a.q / Math.max(1, total[a.task]) : 0));
+    const income = agents.map((a) => (a.task >= 0 ? (params.pools ? params.pools[a.task] : params.pool) * a.q / Math.max(1, total[a.task]) : 0));
     if (params.neutral !== null) for (let i = income.length - 1; i > 0; i--) { const j = (rng() * (i + 1)) | 0; [income[i], income[j]] = [income[j], income[i]]; }
     const grid = new Map(), born = [];
     agents.forEach((a, n) => {
