@@ -27,35 +27,44 @@ export const TASKS = [
   ['a XOR b', (a, b) => a ^ b], ['a + b', (a, b) => (a + b) & 63], ['a AND NOT b', (a, b) => a & ~b & 63], ['a - b', (a, b) => (a - b) & 63],
 ];
 const SAMPLES = (() => { const r = mulberry32(5), out = []; for (let i = 0; i < 48; i++) out.push([(r() * 64) | 0, (r() * 64) | 0]); return out; })();
-const WANT = TASKS.map(([, f]) => SAMPLES.map(([a, b]) => f(a, b)));
+// складні задачі, складені з простих (крок 2)
+export const HARD = [
+  ['NOT (a + b)', (a, b) => ~(a + b) & 63], ['a - b', (a, b) => (a - b) & 63],
+  ['ROL(a + b) XOR a', (a, b) => rot((a + b) & 63) ^ a], ['(a AND b) XOR ROL a', (a, b) => (a & b) ^ rot(a)],
+];
+export const SIMPLE = TASKS.slice(0, 6);
+const WANTED = new Map();
+const want = (f) => WANTED.get(f) || WANTED.set(f, SAMPLES.map(([a, b]) => f(a, b))).get(f);
 const bits = (x) => { let n = 0; for (; x; x &= x - 1) n++; return n; };
 
 // якість 0..1 за найкращою задачею та чи розв'язано її повністю (усі 4096 пар)
-export function evaluate(seq) {
+export function evaluate(seq, tasks = TASKS) {
   const out = SAMPLES.map(([a, b]) => execute(seq, a, b));
   let task = -1, q = 0;
-  for (let t = 0; t < TASKS.length; t++) {
+  for (let t = 0; t < tasks.length; t++) {
+    const w = want(tasks[t][1]);
     let wrong = 0;
-    for (let i = 0; i < out.length; i++) wrong += bits(out[i] ^ WANT[t][i]);
+    for (let i = 0; i < out.length; i++) wrong += bits(out[i] ^ w[i]);
     const v = Math.max(0, 1 - (2 * wrong) / (6 * out.length)) ** 4;
     if (v > q) { q = v; task = t; }
   }
   let solved = q === 1;
-  if (solved) for (let p = 0; p < 4096 && solved; p++) solved = execute(seq, p >> 6, p & 63) === TASKS[task][1](p >> 6, p & 63);
+  if (solved) for (let p = 0; p < 4096 && solved; p++) solved = execute(seq, p >> 6, p & 63) === tasks[task][1](p >> 6, p & 63);
   return { task, q, solved };
 }
 
 // neutral: null означає відбір; число p означає контроль: дохід роздається випадковим агентам,
 // а злиття приймається з імовірністю p
 export function create(seed, options = {}) {
-  const params = { mutation: 0.02, food: 3, pool: 4, neutral: null, ...options };
+  const params = { mutation: 0.02, food: 3, pool: 4, neutral: null, tasks: TASKS, ...options };
+  const tasks = params.tasks;
   const rng = mulberry32(seed), sym = () => (rng() * 64) | 0;
   const food = new Uint8Array(W * W), cache = new Map(), found = new Set();
   let agents = [], tick = 0, attempts = 0, merges = 0, births = 0;
   const judge = (seq) => {
     const key = String.fromCharCode(...seq);
     let r = cache.get(key);
-    if (!r) { r = evaluate(seq); cache.set(key, r); }
+    if (!r) { r = evaluate(seq, tasks); cache.set(key, r); }
     return r;
   };
   // found рахує лише агентів, які справді народилися, а не відхилені кандидати на злиття
@@ -78,9 +87,9 @@ export function create(seed, options = {}) {
     tick++;
     drop(params.food);
     // ресурс кожної задачі ділиться між тими, хто її виконує, пропорційно якості
-    const total = new Float64Array(TASKS.length);
+    const total = new Float64Array(tasks.length);
     for (const a of agents) if (a.task >= 0) total[a.task] += a.q;
-    const income = agents.map((a) => (a.task >= 0 ? params.pool * a.q / Math.max(1, total[a.task]) : 0));
+    const income = agents.map((a) => (a.task >= 0 ? (params.pools ? params.pools[a.task] : params.pool) * a.q / Math.max(1, total[a.task]) : 0));
     if (params.neutral !== null) for (let i = income.length - 1; i > 0; i--) { const j = (rng() * (i + 1)) | 0; [income[i], income[j]] = [income[j], income[i]]; }
     const grid = new Map(), born = [];
     agents.forEach((a, n) => {
@@ -114,7 +123,7 @@ export function create(seed, options = {}) {
   return {
     step, params,
     stats() {
-      const solvers = new Array(TASKS.length).fill(0);
+      const solvers = new Array(tasks.length).fill(0);
       for (const a of agents) if (a.solved) solvers[a.task]++;
       const n = agents.length || 1;
       return {
