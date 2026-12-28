@@ -65,3 +65,8 @@
 - E59 (`hypclosed.py`, `hypclosedrun.py`): замкнена {3,8} з PSL(2,47), `results_E59_*.json`.
 - E60 (`gl6.c`, `glmatter.py`): Genelife зі збереженням матерії, `results_E60.json`.
 - E61 (`eco7.c`, `ecoimode.py`): циклічна vs транзитивна взаємодія, `results_E61.json`.
+
+## Збірка
+Бібліотеки `*.so` не зберігаються в git. Перед запуском зберіть їх у `scripts/topo_oee/` (Linux, macOS або WSL):
+
+    for f in *.c; do gcc -O2 -shared -fPIC -o "${f%.c}.so" "$f" -lm; done
