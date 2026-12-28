@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SUBIT-PARTICLE · OEE-пресети</title>
+</head>
+<body>
+<header><h1>OEE-пресети</h1><a href="./index.html">← симуляція</a></header>
+<nav id="presets" aria-label="Пресети"></nav>
+<main id="view"><canvas id="c" aria-label="Візуалізація пресета"></canvas></main>
+<p id="err" role="alert" hidden></p>
+<dl id="metrics">
+  <div><dt>Тік</dt><dd id="m-tick">0</dd></div><div><dt>Change</dt><dd id="m-change">0</dd></div>
+  <div><dt>Novelty</dt><dd id="m-novelty">0</dd></div><div><dt>Complexity</dt><dd id="m-complexity">0</dd></div>
+  <div><dt>Ecology H</dt><dd id="m-ecology">0</dd></div><div><dt>Взаємодії</dt><dd id="m-inter">0</dd></div>
+</dl>
+<div id="controls">
+  <button id="play" type="button" class="primary">❚❚</button>
+  <button id="step" type="button" aria-label="Один крок">+1</button>
+  <button id="reset" type="button" aria-label="Почати заново">↺</button>
+  <label>Seed <input id="seed" type="number" inputmode="numeric" value="1"></label>
+  <label>Швидк. <input id="speed" type="range" min="1" max="20" value="4"><output id="speed-v">4</output></label>
+  <button id="save" type="button">JSON</button>
+</div>
+<details id="adv"><summary>Розширені параметри</summary><p id="desc"></p><div id="params"></div></details>
+<script type="module" src="./src/oee/main.mjs"></script>
+</body>
+</html>

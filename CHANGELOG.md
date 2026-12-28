@@ -6,6 +6,9 @@
 
 ## [Unreleased]
 
+### Added
+- **Модуль OEE-пресетів** (`oee.html`, `src/oee/`): `oee.schc`, `oee.subit64-hash`, `oee.otca-lite`, `oee.orbium`, `oee.flow-lenia`; відкривається з вкладки «Модулі». Наявні пресети й версія рушія не змінені. Деталі й відхилення від специфікації: `docs/OEE_PRESETS.md`.
+
 ## [0.17.0] - 2026-12-27
 
 ### Added
