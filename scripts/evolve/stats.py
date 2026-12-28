@@ -82,3 +82,4 @@ higher('29 відбір за бібліотекою', 'reuse-*.json', [(f'threeF
 _d = [r for r in load('decoy-*.json') if r['nTest']]
 print(f'-- 30 хибні сходинки (n={len(_d)})')
 for m in (0, 4, 16): cmp(f'threeF{m}>twoMoreF{m}', [(-r[f'threeF{m}'], -r[f'twoMoreF{m}']) for r in _d])
+higher('31 пізніший успіх', 'later-*.json', [(f'threeL{m}', f'three{m}') for m in (0, 4, 16)])
