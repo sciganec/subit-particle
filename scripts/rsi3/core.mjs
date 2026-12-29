@@ -27,17 +27,21 @@ export function propose(t,k,s,V){
   return v;
 }
 export function solve(mu,ep,budget=300,rules=16,stats=null){
-  const V=new Int8Array(64).fill(-1),tried=new Uint8Array(64);
-  let q=0,solved=0;
-  for(const s of ep.order){
-    if(q>=budget)break;
-    tried.fill(0);const f=ep.f[s];let ok=false;
-    for(let k=0;k<rules&&q<budget&&!ok;k++){
-      const v=propose(mu,k,s,V);if(v<0||tried[v])continue;tried[v]=1;q++;
-      if(v===f){ok=true;if(stats)stats[k]++}
-    }
-    for(const v of ep.guess[s]){if(ok||q>=budget)break;if(tried[v])continue;q++;ok=v===f}
-    if(ok){V[s]=f;solved++}
+  const V=new Int8Array(64).fill(-1),T0=new Int32Array(64),T1=new Int32Array(64); // бітові маски перевірених значень
+  let q=0,solved=0,next=0;
+  const was=(s,v)=>(v<32?T0[s]>>>v:T1[s]>>>(v-32))&1;
+  const ask=(s,v)=>{q++;if(v<32)T0[s]|=1<<v;else T1[s]|=1<<(v-32);if(ep.f[s]!==v)return false;V[s]=v;solved++;return true};
+  const byRules=()=>{ // одна спроба за правилом; false, якщо жодне не застосовне
+    for(let i=0;i<64;i++){const s=ep.order[i];if(V[s]>=0)continue;
+      for(let k=0;k<rules;k++){const v=propose(mu,k,s,V);if(v<0||was(s,v))continue;if(ask(s,v)&&stats)stats[k]++;return true}}
+    return false;
+  };
+  while(q<budget&&solved<64){
+    if(byRules())continue;
+    while(V[ep.order[next%64]]>=0)next++;
+    const s=ep.order[next%64];
+    for(const v of ep.guess[s]){if(was(s,v))continue;ask(s,v);break}
+    // вгадуємо одну адресу до успіху; правила отримують чергу після кожного успіху
   }
   return solved;
 }
