@@ -1,0 +1,19 @@
+{
+  "handCorrectRules": 16,
+  "hand": 52.18,
+  "random": 8.884199999999993,
+  "guess": 8.988,
+  "vsGuess": {
+    "diff": 43.192,
+    "wins": 470,
+    "losses": 0,
+    "p": 3.280212943148102e-142
+  },
+  "vsRandom": {
+    "diff": 43.29580000000001,
+    "wins": 480,
+    "losses": 18,
+    "p": 5.156524200858865e-118
+  },
+  "pass": true
+}
