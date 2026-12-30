@@ -10,12 +10,21 @@ const PALETTES = {
   contrast: [[230, 60, 60], [240, 220, 60], [50, 120, 240], [10, 10, 10]],
 };
 const BASE = { r: 2, moore: false, threshold: [3, 3, 3], back: [0, 0, 0], gate: 0, dir: [1, 1, 1], on: [true, true, true], noise: 0, wall: false };
+// назва, опис, зміни правила відносно BASE, початковий стан
 const PRESETS = {
-  spiral: {},
-  two: { moore: true, threshold: [5, 5, 5], back: [7, 7, 7] },
-  gate: { gate: 1 },
-  chiral: { dir: [-1, 1, -1] },
+  spiral: ['Спіралі', 'Ромб r=2, поріг 3: спіральні хвилі приблизно після 300 тактів.', {}],
+  wall: ['Вир у стінах', 'Ті самі спіралі, але краї не замкнені.', { wall: true }],
+  noisy: ['Спіралі з шумом', 'Шум 0,5 %: вири народжуються й зникають.', { noise: 0.005 }],
+  seed: ['Зерно', 'Випадковий центр на однорідному полі розходиться квадратними хвилями.', { r: 1, moore: true, threshold: [1, 1, 1] }, 'seed'],
+  stripes: ['Смуги', 'Біжучі смуги з тремтячими краями.', { noise: 0.01 }, 'stripes'],
+  two: ['Два напрямки', 'Кроки вперед і назад: великі плями з дрібним візерунком.', { moore: true, threshold: [5, 5, 5], back: [7, 7, 7] }],
+  weave: ['Візерунчасті вири', 'Низький поріг назад: спіралі з фактурою.', { back: [4, 4, 4] }],
+  maze: ['Лабіринт', 'Ближні сусіди, кроки в обидва боки.', { r: 1, moore: true, back: [3, 3, 3] }],
+  mixed: ['Осі по-різному', 'Пороги 3, 5, 1: порівняйте вигляд WHO, WHERE і WHEN.', { threshold: [3, 5, 1] }],
+  gate: ['Звʼязок осей', 'Одна вісь підвищує поріг наступної: рух майже згасає.', { gate: 1 }],
+  chiral: ['Хіральність', 'Орієнтація осей обернена.', { dir: [-1, 1, -1] }],
 };
+const OWN = 'subit-trit-own';
 let p = structuredClone(BASE), w, n = 128, img, view = '0', axis = 'all', sel = -1, last = 0, history = [];
 let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -97,10 +106,10 @@ const SELECTS = ['size', 'init', 'seed', 'speed', 'palette'];
 function toHash() {
   return '#' + encodeURIComponent(JSON.stringify({ p, view, ui: Object.fromEntries(SELECTS.map((id) => [id, $(id).value])) }));
 }
-function fromHash() {
-  if (location.hash.length < 2) return;
+function fromHash(hash = location.hash) {
+  if (hash.length < 2) return;
   try {
-    const h = JSON.parse(decodeURIComponent(location.hash.slice(1)));
+    const h = JSON.parse(decodeURIComponent(hash.slice(1)));
     const num = (v, lo, hi, def) => (Number.isFinite(v) && v >= lo && v <= hi ? v : def);
     const three = (v, f, def) => (Array.isArray(v) && v.length === 3 ? v.map((x, i) => f(x, def[i])) : def);
     const q = h.p || {};
@@ -130,7 +139,32 @@ $('step').onclick = () => { setPlay(false); advance(1); };
 $('skip').onclick = () => advance(100);
 $('reset').onclick = reset;
 for (const id of ['seed', 'size', 'init']) $(id).onchange = reset;
-$('presets').onclick = (e) => { if (e.target.dataset.p) { p = structuredClone({ ...BASE, ...PRESETS[e.target.dataset.p] }); sync(); reset(); } };
+for (const [id, [name]] of Object.entries(PRESETS)) {
+  const b = document.createElement('button'); b.type = 'button'; b.dataset.p = id; b.textContent = name; $('presets').append(b);
+}
+$('presets').onclick = (e) => {
+  const preset = PRESETS[e.target.dataset.p];
+  if (!preset) return;
+  const [, note, change, init = 'random'] = preset;
+  p = structuredClone({ ...BASE, ...change }); $('init').value = init; $('preset-note').textContent = note; sync(); reset();
+};
+$('random').onclick = () => {
+  const int = (lo, hi) => lo + ((Math.random() * (hi - lo + 1)) | 0);
+  const r = int(1, 3), moore = Math.random() < 0.5, size = moore ? (2 * r + 1) ** 2 - 1 : 2 * r * (r + 1);
+  const t = int(1, Math.max(2, Math.round(size / 4))), back = Math.random() < 0.3 ? int(t, Math.min(15, t + 4)) : 0;
+  p = { ...structuredClone(BASE), r, moore, threshold: [t, t, t].map((v) => Math.min(15, v)), back: [back, back, back] };
+  $('preset-note').textContent = `Випадкове правило: ${moore ? 'квадрат' : 'ромб'} r=${r}, пороги ${p.threshold[0]} і ${back}.`;
+  sync(); reset();
+};
+const storage = (value) => {
+  try { if (value) localStorage.setItem(OWN, value); return localStorage.getItem(OWN); } catch { return null; }
+};
+$('save').onclick = () => { $('preset-note').textContent = storage(toHash()) ? 'Збережено в цьому браузері.' : 'Браузер не дозволяє зберегти.'; };
+$('load').onclick = () => {
+  const saved = storage();
+  if (!saved) { $('preset-note').textContent = 'Ще нічого не збережено.'; return; }
+  fromHash(saved); setView(view); sync(); reset(); $('preset-note').textContent = 'Відновлено збережені налаштування.';
+};
 $('view').onclick = (e) => { if (e.target.dataset.v) { setView(e.target.dataset.v); draw(); } };
 $('moore').onchange = (e) => { p.moore = e.target.value === '1'; };
 $('wall').onchange = (e) => { p.wall = e.target.value === '1'; };
