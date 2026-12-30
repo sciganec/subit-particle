@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SUBIT-PARTICLE · SUBIT-TRIT</title>
+</head>
+<body>
+<header>
+  <h1>SUBIT-TRIT · клітинний автомат</h1>
+  <a id="back" href="./index.html">← симуляція</a>
+</header>
+<main>
+  <p class="note">Кожна клітина тримає стан SUBIT-64. Кожна вісь (WHO, WHERE, WHEN) на кожному такті обирає трит: <b>+</b> крок по циклу T→B→F→N, <b>0</b> стояти, <b>−</b> крок назад. Це дослідницька візуалізація, не доказ нових властивостей.</p>
+  <div class="seg" id="view" role="group" aria-label="Що показувати">
+    <button type="button" data-v="all" aria-pressed="false">Разом</button>
+    <button type="button" data-v="0" aria-pressed="true">WHO</button>
+    <button type="button" data-v="1">WHERE</button>
+    <button type="button" data-v="2">WHEN</button>
+    <button type="button" data-v="move">Трити</button>
+  </div>
+  <canvas id="stage" width="128" height="128" aria-label="Поле клітинного автомата; торкніться клітини, щоб побачити її SUBIT-TRIT"></canvas>
+  <div class="legend" id="legend"></div>
+  <div class="ctl">
+    <button id="play" type="button" class="primary">❚❚ Пауза</button>
+    <button id="step" type="button">Такт</button>
+    <button id="reset" type="button">Заново</button>
+    <label>Насіння <input id="seed" type="number" inputmode="numeric" value="99"></label>
+  </div>
+  <p id="status" class="note" role="status"></p>
+
+  <h2>Правило</h2>
+  <div class="ctl" id="presets">
+    <button type="button" data-p="spiral">Спіралі</button>
+    <button type="button" data-p="two">Два напрямки</button>
+    <button type="button" data-p="gate">Зі звʼязком осей</button>
+    <button type="button" data-p="chiral">Хіральність</button>
+  </div>
+  <label class="row">Сусідство <select id="moore"><option value="0">Ромб</option><option value="1">Квадрат</option></select></label>
+  <label class="row">Радіус сусідства <input id="radius" type="range" min="1" max="3"><output></output></label>
+  <label class="row">Поріг кроку вперед <input id="threshold" type="range" min="1" max="15"><output></output></label>
+  <label class="row">Поріг кроку назад (0 = вимк.) <input id="back2" type="range" min="0" max="15"><output></output></label>
+  <label class="row">Звʼязок осей <input id="gate" type="range" min="0" max="2"><output></output></label>
+  <div class="ctl" id="dirs">
+    <span class="note">Орієнтація циклу:</span>
+    <button type="button" data-k="0">WHO +</button>
+    <button type="button" data-k="1">WHERE +</button>
+    <button type="button" data-k="2">WHEN +</button>
+  </div>
+  <p class="note">Звʼязок: коли попередня вісь клітини у фазі F або N, поріг наступної вищий на це число (WHO → WHERE → WHEN → WHO). Це доповнення модуля; специфікація v0.2 вважає осі незалежними.</p>
+
+  <h2>SUBIT-TRIT клітини</h2>
+  <p id="cell" class="cell">Торкніться клітини на полі.</p>
+</main>
+<script type="module" src="./src/trit/main.mjs"></script>
+</body>
+</html>
