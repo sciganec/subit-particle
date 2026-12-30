@@ -21,4 +21,17 @@ for (let i = 0; i < 48 * 48; i += 37) {
   const x = tritOf(a, i);
   assert.deepEqual(x.A, hist[37].map((v) => v[i])); assert.deepEqual(x.M, hist[38].map((v) => v[i]));
 }
+// нові параметри: однакові пороги числом і масивом дають те саме; заморожена вісь не змінюється
+const q = { ...p, threshold: [1, 1, 1], back: [3, 3, 3], noise: 0, wall: false, on: [true, true, true] };
+const c = createWorld(48, 7);
+for (let t = 0; t < 40; t++) tick(c, q);
+assert.deepEqual(c.s, a.s);
+for (const init of ['random', 'blocks', 'stripes', 'seed']) {
+  const d = createWorld(32, 3, init), before = d.s[1].slice();
+  for (let t = 0; t < 5; t++) tick(d, { ...p, on: [true, false, true], noise: 0.1, wall: true });
+  assert.deepEqual(d.s[1], before);
+  const x = tritOf(d, 100);
+  assert.deepEqual(x.B, d.s.map((v) => v[100]));
+  assert.ok(d.s.every((v) => v.every((u) => u < 4)));
+}
 console.log('TRIT: усі перевірки пройдено');

@@ -2,34 +2,55 @@ import './style.css';
 import { BITS, NAMES, code, createWorld, tick, tritOf } from './core.mjs';
 
 const $ = (id) => document.getElementById(id);
-const N = 128, cv = $('stage'), cx = cv.getContext('2d'), img = cx.createImageData(N, N);
-const PHASE = [[92, 200, 192], [230, 180, 85], [180, 140, 255], [28, 36, 52]]; // T B F N
-const PRESETS = {
-  spiral: { r: 2, moore: false, threshold: 3, back: 0, gate: 0, dir: [1, 1, 1] },
-  two: { r: 2, moore: true, threshold: 5, back: 7, gate: 0, dir: [1, 1, 1] },
-  gate: { r: 2, moore: false, threshold: 3, back: 0, gate: 1, dir: [1, 1, 1] },
-  chiral: { r: 2, moore: false, threshold: 3, back: 0, gate: 0, dir: [-1, 1, -1] },
+const cv = $('stage'), cx = cv.getContext('2d'), hx = $('history').getContext('2d');
+const AX = ['WHO', 'WHERE', 'WHEN'];
+const PALETTES = {
+  phase: [[92, 200, 192], [230, 180, 85], [180, 140, 255], [28, 36, 52]],
+  mono: [[235, 235, 235], [165, 165, 165], [95, 95, 95], [20, 20, 20]],
+  contrast: [[230, 60, 60], [240, 220, 60], [50, 120, 240], [10, 10, 10]],
 };
-let p, w, view = '0', sel = -1, playing = !matchMedia('(prefers-reduced-motion: reduce)').matches, last = 0;
+const BASE = { r: 2, moore: false, threshold: [3, 3, 3], back: [0, 0, 0], gate: 0, dir: [1, 1, 1], on: [true, true, true], noise: 0, wall: false };
+const PRESETS = {
+  spiral: {},
+  two: { moore: true, threshold: [5, 5, 5], back: [7, 7, 7] },
+  gate: { gate: 1 },
+  chiral: { dir: [-1, 1, -1] },
+};
+let p = structuredClone(BASE), w, n = 128, img, view = '0', axis = 'all', sel = -1, last = 0, history = [];
+let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function counts() {
+  let plus = 0, minus = 0;
+  for (const d of w.d2) for (let i = 0; i < d.length; i++) { if (d[i] > 0) plus++; else if (d[i] < 0) minus++; }
+  return [plus / (3 * n * n), minus / (3 * n * n)];
+}
+function advance(times) {
+  for (let t = 0; t < times; t++) { tick(w, p); history.push(counts()); }
+  history = history.slice(-600);
+  draw();
+}
 
 function draw() {
-  const d = img.data, [a, b, c] = w.s;
-  for (let i = 0; i < N * N; i++) {
-    let r, g, bl;
-    if (view === 'all') [r, g, bl] = [50 + a[i] * 68, 50 + b[i] * 68, 50 + c[i] * 68];
-    else if (view === 'move') [r, g, bl] = [0, 1, 2].map((k) => 90 + w.d2[k][i] * 90);
-    else [r, g, bl] = PHASE[w.s[+view][i]];
-    d.set([r, g, bl, 255], i * 4);
+  const d = img.data, [a, b, c] = w.s, pal = PALETTES[$('palette').value];
+  for (let i = 0; i < n * n; i++) {
+    let rgb;
+    if (view === 'all') rgb = [50 + a[i] * 68, 50 + b[i] * 68, 50 + c[i] * 68];
+    else if (view === 'move') rgb = [0, 1, 2].map((k) => 90 + w.d2[k][i] * 90);
+    else rgb = pal[w.s[+view][i]];
+    d.set(rgb, i * 4); d[i * 4 + 3] = 255;
   }
   if (sel >= 0) d.set([255, 255, 255, 255], sel * 4);
   cx.putImageData(img, 0, 0);
-  let plus = 0, minus = 0; const seen = new Set();
-  for (let i = 0; i < N * N; i++) {
-    for (let k = 0; k < 3; k++) { if (w.d2[k][i] > 0) plus++; else if (w.d2[k][i] < 0) minus++; }
-    seen.add(a[i] * 16 + b[i] * 4 + c[i]);
+  const seen = new Set();
+  for (let i = 0; i < n * n; i++) seen.add(a[i] * 16 + b[i] * 4 + c[i]);
+  const [plus, minus] = counts().map((v) => Math.round(100 * v));
+  $('status').textContent = `Такт ${w.t} · трити: + ${plus}%, − ${minus}%, 0 ${100 - plus - minus}% · станів SUBIT-64 на полі: ${seen.size}`;
+  hx.clearRect(0, 0, 600, 60);
+  for (const [k, color] of [[0, '#5cc8c0'], [1, '#e6b455']]) {
+    hx.strokeStyle = color; hx.beginPath();
+    history.forEach((h, x) => hx[x ? 'lineTo' : 'moveTo'](x, 58 - h[k] * 56));
+    hx.stroke();
   }
-  const pc = (v) => Math.round((100 * v) / (3 * N * N));
-  $('status').textContent = `Такт ${w.t} · трити: + ${pc(plus)}%, − ${pc(minus)}%, 0 ${100 - pc(plus) - pc(minus)}% · станів SUBIT-64 на полі: ${seen.size}`;
   drawCell();
 }
 
@@ -45,42 +66,122 @@ function legend() {
   const sw = (c, l) => `<span><i style="background:rgb(${c})"></i>${l}</span>`;
   $('legend').innerHTML = view === 'all' ? 'Червоний = WHO, зелений = WHERE, синій = WHEN (яскравість = позиція в циклі)'
     : view === 'move' ? 'Канали R/G/B = трити WHO/WHERE/WHEN: темний −, середній 0, яскравий +'
-      : PHASE.map((c, q) => sw(c, `${BITS[q]} ${NAMES[+view][q]}`)).join('');
+      : PALETTES[$('palette').value].map((c, q) => sw(c, `${BITS[q]} ${NAMES[+view][q]}`)).join('');
 }
 
+const SLIDERS = [['radius', 'r'], ['threshold', 'threshold'], ['back2', 'back'], ['gate', 'gate'], ['noise', 'noise']];
 function sync() {
+  const k = axis === 'all' ? 0 : +axis;
   $('moore').value = p.moore ? '1' : '0';
-  for (const [id, key] of [['radius', 'r'], ['threshold', 'threshold'], ['back2', 'back'], ['gate', 'gate']]) { $(id).value = p[key]; $(id).nextElementSibling.textContent = p[key]; }
-  for (const b of $('dirs').querySelectorAll('button')) b.textContent = `${['WHO', 'WHERE', 'WHEN'][b.dataset.k]} ${p.dir[b.dataset.k] > 0 ? '+' : '−'}`;
+  $('wall').value = p.wall ? '1' : '0';
+  for (const [id, key] of SLIDERS) {
+    let v = Array.isArray(p[key]) ? p[key][k] : p[key];
+    if (key === 'noise') v = +(v * 100).toFixed(1);
+    $(id).value = v;
+    const differ = axis === 'all' && Array.isArray(p[key]) && new Set(p[key]).size > 1;
+    $(id).nextElementSibling.textContent = differ ? 'різні' : v;
+  }
+  for (const b of $('dirs').querySelectorAll('button')) b.textContent = `${AX[b.dataset.k]} ${p.dir[b.dataset.k] > 0 ? '+' : '−'}`;
+  for (const b of $('ons').querySelectorAll('button')) { b.textContent = `${AX[b.dataset.k]} ${p.on[b.dataset.k] ? '▶' : '■'}`; b.setAttribute('aria-pressed', p.on[b.dataset.k]); }
 }
-const reset = () => { w = createWorld(N, Number($('seed').value) || 99); draw(); };
+
+function reset() {
+  n = +$('size').value; cv.width = cv.height = n; img = cx.createImageData(n, n);
+  w = createWorld(n, Number($('seed').value) || 99, $('init').value);
+  sel = -1; history = []; $('cell').textContent = 'Торкніться клітини на полі.'; draw();
+}
 const setPlay = (v) => { playing = v; $('play').textContent = v ? '❚❚ Пауза' : '▶ Пуск'; };
-const preset = (name) => { p = structuredClone(PRESETS[name]); sync(); reset(); };
+
+// Налаштування в адресі: тільки відомі поля в дозволених межах.
+const SELECTS = ['size', 'init', 'seed', 'speed', 'palette'];
+function toHash() {
+  return '#' + encodeURIComponent(JSON.stringify({ p, view, ui: Object.fromEntries(SELECTS.map((id) => [id, $(id).value])) }));
+}
+function fromHash() {
+  if (location.hash.length < 2) return;
+  try {
+    const h = JSON.parse(decodeURIComponent(location.hash.slice(1)));
+    const num = (v, lo, hi, def) => (Number.isFinite(v) && v >= lo && v <= hi ? v : def);
+    const three = (v, f, def) => (Array.isArray(v) && v.length === 3 ? v.map((x, i) => f(x, def[i])) : def);
+    const q = h.p || {};
+    p = {
+      r: Math.round(num(q.r, 1, 3, BASE.r)), moore: !!q.moore, wall: !!q.wall,
+      threshold: three(q.threshold, (x, d) => Math.round(num(x, 1, 15, d)), BASE.threshold),
+      back: three(q.back, (x, d) => Math.round(num(x, 0, 15, d)), BASE.back),
+      gate: Math.round(num(q.gate, 0, 6, 0)), noise: num(q.noise, 0, 0.05, 0),
+      dir: three(q.dir, (x) => (x < 0 ? -1 : 1), BASE.dir), on: three(q.on, (x) => !!x, BASE.on),
+    };
+    for (const id of SELECTS) if (h.ui && h.ui[id] !== undefined) {
+      const el = $(id), v = String(h.ui[id]);
+      if (el.tagName !== 'SELECT' || [...el.options].some((o) => o.value === v)) el.value = v;
+    }
+    if (['all', '0', '1', '2', 'move'].includes(h.view)) view = h.view;
+  } catch { /* зіпсоване посилання: лишаються типові значення */ }
+}
+
+function setView(v) {
+  view = v;
+  for (const b of $('view').children) b.setAttribute('aria-pressed', b.dataset.v === v);
+  legend();
+}
 
 $('play').onclick = () => setPlay(!playing);
-$('step').onclick = () => { setPlay(false); tick(w, p); draw(); };
+$('step').onclick = () => { setPlay(false); advance(1); };
+$('skip').onclick = () => advance(100);
 $('reset').onclick = reset;
-$('seed').onchange = reset;
-$('presets').onclick = (e) => { if (e.target.dataset.p) preset(e.target.dataset.p); };
-$('view').onclick = (e) => {
-  if (!e.target.dataset.v) return;
-  view = e.target.dataset.v;
-  for (const b of $('view').children) b.setAttribute('aria-pressed', b === e.target);
-  legend(); draw();
-};
+for (const id of ['seed', 'size', 'init']) $(id).onchange = reset;
+$('presets').onclick = (e) => { if (e.target.dataset.p) { p = structuredClone({ ...BASE, ...PRESETS[e.target.dataset.p] }); sync(); reset(); } };
+$('view').onclick = (e) => { if (e.target.dataset.v) { setView(e.target.dataset.v); draw(); } };
 $('moore').onchange = (e) => { p.moore = e.target.value === '1'; };
-for (const [id, key] of [['radius', 'r'], ['threshold', 'threshold'], ['back2', 'back'], ['gate', 'gate']]) $(id).oninput = (e) => { p[key] = +e.target.value; sync(); };
-$('dirs').onclick = (e) => { const k = e.target.dataset.k; if (k !== undefined) { p.dir[k] *= -1; sync(); } };
+$('wall').onchange = (e) => { p.wall = e.target.value === '1'; };
+$('axis').onchange = (e) => { axis = e.target.value; sync(); };
+$('palette').onchange = () => { legend(); draw(); };
+$('speed').oninput = (e) => { e.target.nextElementSibling.textContent = e.target.value; };
+for (const [id, key] of SLIDERS) $(id).oninput = (e) => {
+  const v = key === 'noise' ? +e.target.value / 100 : +e.target.value;
+  if (!Array.isArray(p[key])) p[key] = v;
+  else if (axis === 'all') p[key] = [v, v, v];
+  else p[key][+axis] = v;
+  sync();
+};
+for (const [id, key] of [['dirs', 'dir'], ['ons', 'on']]) $(id).onclick = (e) => {
+  const k = e.target.dataset.k;
+  if (k === undefined) return;
+  p[key][k] = key === 'dir' ? -p[key][k] : !p[key][k]; sync();
+};
 cv.onclick = (e) => {
-  const r = cv.getBoundingClientRect(), at = (v, len) => Math.max(0, Math.min(N - 1, Math.floor((v / len) * N)));
-  sel = at(e.clientY - r.top, r.height) * N + at(e.clientX - r.left, r.width); draw();
+  const r = cv.getBoundingClientRect(), pos = (v, len) => Math.max(0, Math.min(n - 1, Math.floor((v / len) * n)));
+  const x = pos(e.clientX - r.left, r.width), y = pos(e.clientY - r.top, r.height), tool = $('tool').value;
+  if (tool === 'inspect') sel = y * n + x;
+  else {
+    const k = view === 'all' || view === 'move' ? [0, 1, 2] : [+view];
+    for (let dy = -5; dy <= 5; dy++) for (let dx = -5; dx <= 5; dx++) {
+      const i = ((y + dy + n) % n) * n + ((x + dx + n) % n);
+      for (const a of k) w.s[a][i] = tool === 'noise' ? (Math.random() * 4) | 0 : +tool;
+    }
+    // після ручної зміни історія переходів цих клітин уже не відповідає стану
+    sel = -1; $('cell').textContent = 'Торкніться клітини на полі.';
+  }
+  draw();
+};
+$('link').onclick = async () => {
+  window.history.replaceState(null, '', toHash());
+  const url = new URL('trit.html' + toHash(), location.href).href;
+  try { await navigator.clipboard.writeText(url); $('link').textContent = 'Скопійовано'; } catch { $('link').textContent = 'Посилання в адресному рядку'; }
+  setTimeout(() => { $('link').textContent = 'Копіювати посилання на налаштування'; }, 2000);
+};
+$('png').onclick = () => {
+  const big = document.createElement('canvas'); big.width = big.height = n * 6;
+  const b = big.getContext('2d'); b.imageSmoothingEnabled = false; b.drawImage(cv, 0, 0, big.width, big.height);
+  const a = document.createElement('a'); a.href = big.toDataURL('image/png'); a.download = `subit-trit-${w.t}.png`; a.click();
 };
 
-preset('spiral'); legend(); setPlay(playing);
+fromHash(); setView(view); sync(); reset(); setPlay(playing);
 requestAnimationFrame(function loop(ts) {
-  if (playing && !document.hidden && ts - last > 80) { last = ts; tick(w, p); draw(); }
+  if (playing && !document.hidden && ts - last >= 1000 / +$('speed').value) { last = ts; advance(1); }
   requestAnimationFrame(loop);
 });
+$('speed').nextElementSibling.textContent = $('speed').value;
 // У вбудованому режимі шапка зайва; при закритті модуля зупиняємося.
 if (window.parent !== window) document.querySelector('body > header').hidden = true;
 addEventListener('message', (e) => { if (e.origin === location.origin && e.data === 'mod-close') setPlay(false); });

@@ -24,3 +24,5 @@ canvas#stage{display:block;width:100%;max-width:640px;aspect-ratio:1;margin:8px 
 .row input[type=range]{width:150px;margin-left:auto;padding:0;border:0;background:transparent}
 .row output{width:1.5em;text-align:right;color:var(--text)}
 .cell{white-space:pre-wrap;font:13px/1.6 ui-monospace,Menlo,monospace;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:24px}
+canvas#history{display:block;width:100%;height:60px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.row select,.row input{max-width:180px}

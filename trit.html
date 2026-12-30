@@ -24,30 +24,54 @@
   <div class="ctl">
     <button id="play" type="button" class="primary">❚❚ Пауза</button>
     <button id="step" type="button">Такт</button>
+    <button id="skip" type="button">+100 тактів</button>
     <button id="reset" type="button">Заново</button>
-    <label>Насіння <input id="seed" type="number" inputmode="numeric" value="99"></label>
   </div>
   <p id="status" class="note" role="status"></p>
+  <canvas id="history" width="600" height="60" aria-label="Історія частки тритів + і −"></canvas>
 
-  <h2>Правило</h2>
+  <h2>Готові правила</h2>
   <div class="ctl" id="presets">
     <button type="button" data-p="spiral">Спіралі</button>
     <button type="button" data-p="two">Два напрямки</button>
     <button type="button" data-p="gate">Зі звʼязком осей</button>
     <button type="button" data-p="chiral">Хіральність</button>
   </div>
+
+  <h2>Правило</h2>
   <label class="row">Сусідство <select id="moore"><option value="0">Ромб</option><option value="1">Квадрат</option></select></label>
-  <label class="row">Радіус сусідства <input id="radius" type="range" min="1" max="3"><output></output></label>
+  <label class="row">Радіус <input id="radius" type="range" min="1" max="3"><output></output></label>
+  <label class="row">Налаштовувати вісь <select id="axis"><option value="all">усі разом</option><option value="0">WHO</option><option value="1">WHERE</option><option value="2">WHEN</option></select></label>
   <label class="row">Поріг кроку вперед <input id="threshold" type="range" min="1" max="15"><output></output></label>
   <label class="row">Поріг кроку назад (0 = вимк.) <input id="back2" type="range" min="0" max="15"><output></output></label>
-  <label class="row">Звʼязок осей <input id="gate" type="range" min="0" max="2"><output></output></label>
+  <label class="row">Звʼязок осей <input id="gate" type="range" min="0" max="6"><output></output></label>
+  <label class="row">Шум, % <input id="noise" type="range" min="0" max="5" step="0.1"><output></output></label>
   <div class="ctl" id="dirs">
     <span class="note">Орієнтація циклу:</span>
-    <button type="button" data-k="0">WHO +</button>
-    <button type="button" data-k="1">WHERE +</button>
-    <button type="button" data-k="2">WHEN +</button>
+    <button type="button" data-k="0"></button>
+    <button type="button" data-k="1"></button>
+    <button type="button" data-k="2"></button>
   </div>
-  <p class="note">Звʼязок: коли попередня вісь клітини у фазі F або N, поріг наступної вищий на це число (WHO → WHERE → WHEN → WHO). Це доповнення модуля; специфікація v0.2 вважає осі незалежними.</p>
+  <div class="ctl" id="ons">
+    <span class="note">Осі, що рухаються:</span>
+    <button type="button" data-k="0"></button>
+    <button type="button" data-k="1"></button>
+    <button type="button" data-k="2"></button>
+  </div>
+
+  <h2>Поле</h2>
+  <label class="row">Розмір <select id="size"><option>64</option><option selected>128</option><option>192</option></select></label>
+  <label class="row">Початковий стан <select id="init"><option value="random">випадковий</option><option value="blocks">квадрати</option><option value="stripes">смуги</option><option value="seed">зерно в центрі</option></select></label>
+  <label class="row">Краї <select id="wall"><option value="0">замкнені в тор</option><option value="1">стіни</option></select></label>
+  <label class="row">Насіння <input id="seed" type="number" inputmode="numeric" value="99"></label>
+  <label class="row">Швидкість, тактів за секунду <input id="speed" type="range" min="1" max="30" value="12"><output>12</output></label>
+  <label class="row">Палітра <select id="palette"><option value="phase">фази</option><option value="mono">сіра</option><option value="contrast">контрастна</option></select></label>
+  <label class="row">Дотик по полю <select id="tool"><option value="inspect">показати клітину</option><option value="0">малювати фазу T</option><option value="1">малювати фазу B</option><option value="2">малювати фазу F</option><option value="3">малювати фазу N</option><option value="noise">кинути випадкову пляму</option></select></label>
+  <div class="ctl">
+    <button id="link" type="button">Копіювати посилання на налаштування</button>
+    <button id="png" type="button">Зберегти PNG</button>
+  </div>
+  <p class="note">Звʼязок: коли попередня вісь клітини у фазі F або N, поріг наступної вищий на це число (WHO → WHERE → WHEN → WHO). Це доповнення модуля; специфікація v0.2 вважає осі незалежними. Повний опис: <a href="https://github.com/sciganec/subit-particle/blob/main/docs/TRIT_MODULE.md" target="_blank" rel="noopener">docs/TRIT_MODULE.md</a>.</p>
 
   <h2>SUBIT-TRIT клітини</h2>
   <p id="cell" class="cell">Торкніться клітини на полі.</p>

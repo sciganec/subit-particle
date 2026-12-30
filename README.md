@@ -22,7 +22,7 @@
 
 ## Модуль SUBIT-TRIT
 
-Вкладка «Модулі» → «Відкрити SUBIT-TRIT», або окремо `trit.html`. Кожна клітина тримає стан SUBIT-64; кожна вісь на такті обирає трит −/0/+ по циклу T→B→F→N (`spec/subit_trit` у [subit-subit](https://github.com/sciganec/subit-subit/tree/main/spec/subit_trit)). Правила переходу (пороги сусідів, радіус, звʼязок осей) є рішеннями модуля, специфікація їх не визначає. Це візуалізація, а не дослід про нові властивості. Перевірки: `node scripts/trit/test.mjs`.
+Вкладка «Модулі» → «Відкрити SUBIT-TRIT», або окремо `trit.html`. Кожна клітина тримає стан SUBIT-64; кожна вісь на такті обирає трит −/0/+ по циклу T→B→F→N (`spec/subit_trit` у [subit-subit](https://github.com/sciganec/subit-subit/tree/main/spec/subit_trit)). Правила переходу (пороги сусідів, радіус, звʼязок осей) є рішеннями модуля, специфікація їх не визначає. Це візуалізація, а не дослід про нові властивості. Повний опис і проєкт досліду: [docs/TRIT_MODULE.md](docs/TRIT_MODULE.md). Перевірки: `node scripts/trit/test.mjs`.
 
 ## Модуль «Самовдосконалення»
 

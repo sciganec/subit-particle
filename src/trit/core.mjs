@@ -17,13 +17,23 @@ export function rng(seed) {
   };
 }
 
-export function createWorld(n, seed) {
+// init: 'random' | 'blocks' (квадрати 8×8) | 'stripes' (фаза росте вздовж x) | 'seed' (випадковий центр на полі T)
+export function createWorld(n, seed, init = 'random') {
   const r = rng(seed), size = n * n;
   const axes = () => [0, 1, 2].map(() => new Uint8Array(size));
   const s = axes();
-  for (const a of s) for (let i = 0; i < size; i++) a[i] = (r() * 4) | 0;
-  // d1, d2: два останні переходи кожної клітини (трити −1, 0, +1)
-  return { n, t: 0, s, next: axes(), d1: [0, 1, 2].map(() => new Int8Array(size)), d2: [0, 1, 2].map(() => new Int8Array(size)) };
+  s.forEach((a, k) => {
+    const cells = Math.ceil(n / 8), block = Array.from({ length: cells * cells }, () => (r() * 4) | 0);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const i = y * n + x;
+      if (init === 'blocks') a[i] = block[((y / 8) | 0) * cells + ((x / 8) | 0)];
+      else if (init === 'stripes') a[i] = (((k === 1 ? y : k === 2 ? x + y : x) / 4) | 0) & 3;
+      else if (init === 'seed') a[i] = Math.max(Math.abs(x - n / 2), Math.abs(y - n / 2)) < n / 6 ? (r() * 4) | 0 : 0;
+      else a[i] = (r() * 4) | 0;
+    }
+  });
+  // d1, d2: два останні переходи кожної клітини (трити −1, 0, +1); noise: окремий генератор шуму
+  return { n, t: 0, s, next: axes(), noise: rng(seed ^ 0x5eed), d1: [0, 1, 2].map(() => new Int8Array(size)), d2: [0, 1, 2].map(() => new Int8Array(size)) };
 }
 
 // Сусідство радіуса r: квадрат (moore) або ромб.
@@ -34,7 +44,10 @@ export function neighbours(r, moore) {
   return out;
 }
 
-// p = { r, moore, threshold, back, gate, dir:[±1,±1,±1] }
+// p = { r, moore, threshold, back, gate, dir:[±1,±1,±1], on?:[bool×3], noise?:0..1, wall?:bool }
+// threshold і back: число для всіх осей або масив із трьох. on=false заморожує вісь. noise — частка
+// переходів, замінених випадковим тритом. wall=true: краї не замикаються.
+const at = (v, k) => (Array.isArray(v) ? v[k] : v);
 // Крок +dir, якщо принаймні threshold сусідів на крок попереду; інакше крок −dir, якщо back>0 і
 // принаймні back сусідів на крок позаду. gate підвищує поріг осі, коли попередня вісь у F або N.
 export function tick(w, p) {
@@ -42,14 +55,18 @@ export function tick(w, p) {
   for (let k = 0; k < 3; k++) {
     const a = s[k], g = s[(k + 2) % 3], out = next[k], dir = p.dir[k];
     d1[k].set(d2[k]);
+    const thr = at(p.threshold, k), back = at(p.back, k), on = p.on ? p.on[k] : true;
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
       const i = y * n + x, q = a[i], ahead = (q + dir + 4) & 3, behind = (q - dir + 4) & 3;
       let f = 0, b = 0;
       for (const [dx, dy] of nb) {
-        const v = a[((y + dy + n) % n) * n + ((x + dx + n) % n)];
+        let X = x + dx, Y = y + dy;
+        if (X < 0 || X >= n || Y < 0 || Y >= n) { if (p.wall) continue; X = (X + n) % n; Y = (Y + n) % n; }
+        const v = a[Y * n + X];
         if (v === ahead) f++; else if (v === behind) b++;
       }
-      const d = f >= p.threshold + (g[i] >= 2 ? p.gate : 0) ? dir : p.back > 0 && b >= p.back ? -dir : 0;
+      let d = !on ? 0 : f >= thr + (g[i] >= 2 ? p.gate : 0) ? dir : back > 0 && b >= back ? -dir : 0;
+      if (on && p.noise > 0 && w.noise() < p.noise) d = ((w.noise() * 3) | 0) - 1;
       d2[k][i] = d;
       out[i] = (q + d + 4) & 3;
     }
