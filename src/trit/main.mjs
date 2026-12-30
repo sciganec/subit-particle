@@ -26,6 +26,18 @@ const PRESETS = {
 };
 const OWN = 'subit-trit-own';
 let p = structuredClone(BASE), w, n = 128, img, view = '0', axis = 'all', sel = -1, last = 0, history = [];
+// Атрактор: без шуму повтор стану означає цикл. Зміна правила або поля починає відлік знову.
+let seen = new Map(), signature = '', attractor = '';
+function watch() {
+  const now = JSON.stringify(p);
+  if (now !== signature) { signature = now; seen = new Map(); attractor = ''; }
+  if (p.noise > 0 || attractor) return;
+  let a = 0x811c9dc5, b = 0x1000193;
+  for (const s of w.s) for (let i = 0; i < s.length; i++) { a = Math.imul(a ^ s[i], 16777619); b = Math.imul(b ^ (s[i] + 7), 2246822519); }
+  const key = `${a >>> 0}.${b >>> 0}`, first = seen.get(key);
+  if (first !== undefined) { const period = w.t - first; attractor = period === 1 ? ` · нерухома точка з такту ${first}` : ` · цикл із періодом ${period} з такту ${first}`; }
+  else if (seen.size < 20000) seen.set(key, w.t);
+}
 let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function counts() {
@@ -34,7 +46,7 @@ function counts() {
   return [plus / (3 * n * n), minus / (3 * n * n)];
 }
 function advance(times) {
-  for (let t = 0; t < times; t++) { tick(w, p); history.push(counts()); }
+  for (let t = 0; t < times; t++) { watch(); tick(w, p); history.push(counts()); watch(); }
   history = history.slice(-600);
   draw();
 }
@@ -50,10 +62,10 @@ function draw() {
   }
   if (sel >= 0) d.set([255, 255, 255, 255], sel * 4);
   cx.putImageData(img, 0, 0);
-  const seen = new Set();
-  for (let i = 0; i < n * n; i++) seen.add(a[i] * 16 + b[i] * 4 + c[i]);
+  const present = new Set();
+  for (let i = 0; i < n * n; i++) present.add(a[i] * 16 + b[i] * 4 + c[i]);
   const [plus, minus] = counts().map((v) => Math.round(100 * v));
-  $('status').textContent = `Такт ${w.t} · трити: + ${plus}%, − ${minus}%, 0 ${100 - plus - minus}% · станів SUBIT-64 на полі: ${seen.size}`;
+  $('status').textContent = `Такт ${w.t} · трити: + ${plus}%, − ${minus}%, 0 ${100 - plus - minus}% · станів SUBIT-64 на полі: ${present.size}${attractor}`;
   hx.clearRect(0, 0, 600, 60);
   for (const [k, color] of [[0, '#5cc8c0'], [1, '#e6b455']]) {
     hx.strokeStyle = color; hx.beginPath();
@@ -97,7 +109,7 @@ function sync() {
 function reset() {
   n = +$('size').value; cv.width = cv.height = n; img = cx.createImageData(n, n);
   w = createWorld(n, Number($('seed').value) || 99, $('init').value);
-  sel = -1; history = []; $('cell').textContent = 'Торкніться клітини на полі.'; draw();
+  sel = -1; history = []; signature = ''; attractor = ''; $('cell').textContent = 'Торкніться клітини на полі.'; draw();
 }
 const setPlay = (v) => { playing = v; $('play').textContent = v ? '❚❚ Пауза' : '▶ Пуск'; };
 
@@ -193,6 +205,7 @@ cv.onclick = (e) => {
       const i = ((y + dy + n) % n) * n + ((x + dx + n) % n);
       for (const a of k) w.s[a][i] = tool === 'noise' ? (Math.random() * 4) | 0 : +tool;
     }
+    signature = '';
     // після ручної зміни історія переходів цих клітин уже не відповідає стану
     sel = -1; $('cell').textContent = 'Торкніться клітини на полі.';
   }
