@@ -5,45 +5,54 @@ import { rng } from '../../src/trit/core.mjs';
 export { rng };
 export const N = 32, TICKS = 32, TAIL = 8;
 const BUCKET = [0, 1, 2, 2, 3, 3, 3, 3, 3];
-const NB = new Int32Array(N * N * 8);
-for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-  let j = (y * N + x) * 8;
-  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (dx || dy) NB[j++] = ((y + dy + N) % N) * N + ((x + dx + N) % N);
+const tables = new Map();
+function neighbourTable(n) {
+  if (!tables.has(n)) {
+    const nb = new Int32Array(n * n * 8);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      let j = (y * n + x) * 8;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (dx || dy) nb[j++] = ((y + dy + n) % n) * n + ((x + dx + n) % n);
+    }
+    tables.set(n, nb);
+  }
+  return tables.get(n);
 }
-export function initial(seed) {
+export function initial(seed, n = N) {
   const r = rng(seed);
-  return [0, 1, 2].map(() => Uint8Array.from({ length: N * N }, () => (r() * 4) | 0));
+  return [0, 1, 2].map(() => Uint8Array.from({ length: n * n }, () => (r() * 4) | 0));
 }
 // rules: таблиці осей 0..k (k = номер задачі). Оцінка: частка клітин у цілі, середня за TAIL тактів.
 // k=0: частка сусідніх пар (вісім сусідів) з однаковою фазою WHO; k=1: WHERE − WHO = 1; k=2: WHEN − WHERE = 1.
-export function evaluate(rules, inits, visits) {
+// opts: ticks (тривалість), noise (частка переходів, замінених випадковим тритом).
+export function evaluate(rules, inits, visits, { ticks = TICKS, noise = 0 } = {}) {
+  const n = Math.round(Math.sqrt(inits[0][0].length)), N2 = n * n, NB = neighbourTable(n), random = rng(12345);
   const k = rules.length - 1;
   let total = 0;
   for (const init of inits) {
-    let cur = [0, 1, 2].map((a) => init[a].slice()), nxt = [0, 1, 2].map(() => new Uint8Array(N * N));
-    for (let t = 0; t < TICKS; t++) {
+    let cur = [0, 1, 2].map((a) => init[a].slice()), nxt = [0, 1, 2].map(() => new Uint8Array(N2));
+    for (let t = 0; t < ticks; t++) {
       for (let a = 0; a <= k; a++) {
         const s = cur[a], prev = cur[(a + 2) % 3], rule = rules[a], out = nxt[a];
-        for (let i = 0; i < N * N; i++) {
+        for (let i = 0; i < N2; i++) {
           const q = s[i], up = (q + 1) & 3, down = (q + 3) & 3;
           let f = 0, b = 0;
           for (let j = i * 8, end = j + 8; j < end; j++) { const v = s[NB[j]]; if (v === up) f++; else if (v === down) b++; }
           const row = ((prev[i] - q) & 3) * 16 + BUCKET[f] * 4 + BUCKET[b];
           if (visits && a === k) visits[row]++;
-          out[i] = (q + rule[row] + 4) & 3;
+          out[i] = (q + (noise && random() < noise ? ((random() * 3) | 0) - 1 : rule[row]) + 4) & 3;
         }
       }
       for (let a = 0; a <= k; a++) { const x = cur[a]; cur[a] = nxt[a]; nxt[a] = x; }
-      if (t >= TICKS - TAIL) {
+      if (t >= ticks - TAIL) {
         if (k === 0) {
           const s = cur[0];
           let same = 0;
-          for (let i = 0; i < N * N; i++) for (let j = i * 8, end = j + 8; j < end; j++) if (s[NB[j]] === s[i]) same++;
-          total += same / (8 * N * N);
+          for (let i = 0; i < N2; i++) for (let j = i * 8, end = j + 8; j < end; j++) if (s[NB[j]] === s[i]) same++;
+          total += same / (8 * N2);
         } else {
           let hit = 0;
-          for (let i = 0; i < N * N; i++) if (((cur[k][i] - cur[k - 1][i]) & 3) === 1) hit++;
-          total += hit / (N * N);
+          for (let i = 0; i < N2; i++) if (((cur[k][i] - cur[k - 1][i]) & 3) === 1) hit++;
+          total += hit / N2;
         }
       }
     }
