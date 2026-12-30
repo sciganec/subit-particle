@@ -35,6 +35,7 @@ function watch() {
   let a = 0x811c9dc5, b = 0x1000193;
   for (const s of w.s) for (let i = 0; i < s.length; i++) { a = Math.imul(a ^ s[i], 16777619); b = Math.imul(b ^ (s[i] + 7), 2246822519); }
   const key = `${a >>> 0}.${b >>> 0}`, first = seen.get(key);
+  if (first === w.t) return;
   if (first !== undefined) { const period = w.t - first; attractor = period === 1 ? ` · нерухома точка з такту ${first}` : ` · цикл із періодом ${period} з такту ${first}`; }
   else if (seen.size < 20000) seen.set(key, w.t);
 }
