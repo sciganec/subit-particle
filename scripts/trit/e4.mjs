@@ -79,7 +79,7 @@ if (!isMainThread) {
     const add = (m) => {
       got++;
       if (m.ok) { const k = bin(m.cl); if (!archive[k] || Number(m.F) > Number(archive[k].F)) archive[k] = { table: m.table, a: m.a, cl: m.cl, turn: m.turn, F: m.F }; }
-      if (got % 50 === 0) console.log(mode, got, archive.map((e, k) => `${k}:${e ? e.F : '-'}`).join(' '));
+      if (got % 25 === 0) console.log(new Date().toISOString().slice(11, 19), mode, got, archive.map((e, k) => `${k}:${e ? e.F : '-'}`).join(' '));
     };
     // випадковий початок: доки не буде 10 придатних або 600 спроб
     const q = rng(41);
