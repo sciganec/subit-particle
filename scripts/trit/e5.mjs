@@ -1,4 +1,4 @@
-// E5: запуск за PROTOCOL_E5.md. Потребує gcc. node scripts/trit/e5.mjs
+// E5b: запуск за PROTOCOL_E5b.md. Потребує gcc. node scripts/trit/e5.mjs
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -12,7 +12,7 @@ const src = readFileSync(new URL('./e4.mjs', import.meta.url), 'utf8');
 const make = new Function('BK', src.slice(src.indexOf('function make'), src.indexOf('if (!isMainThread)')) + 'return make;')((c) => (c < 2 ? c : c < 4 ? 2 : 3));
 const dec = (s) => Int8Array.from(s, (c) => '-0+'.indexOf(c) - 1);
 
-function axes(f, init, seed, warm = 2000) {
+function axes(f, init, seed, warm = 400) {
   let s = init(seed), o = new Uint8Array(s.length);
   const go = () => { f(s, o); [s, o] = [o, s]; };
   for (let t = 0; t < warm; t++) go();
@@ -47,7 +47,7 @@ const NEG = { random: tri('c', random), oneRandom: layered([oneRandom(), null, n
 const out = { order: {}, duration: {} };
 let valid = true;
 for (const [group, list, ok] of [['позитивний', POS, (p) => p >= 8], ['негативний', NEG, (p) => p <= 2]]) for (const [name, [f, init]] of Object.entries(list)) {
-  const xs = Array.from({ length: 10 }, (_, i) => axes(f, init, 41 + i)), pass = xs.filter(ordered).length;
+  const xs = Array.from({ length: 10 }, (_, i) => axes(f, init, 51 + i)), pass = xs.filter(ordered).length;
   out.order[name] = { group, pass };
   valid &&= ok(pass);
   console.log(group, name, `${pass}/10`, ok(pass) ? 'ok' : 'ПОМИЛКА');
@@ -82,8 +82,9 @@ if (valid) {
     if (ordered(xs)) {
       long = kinds.some((q, i) => q === 'порядок' && T(mode === 'h' ? [`M:h:${table}`, 'axes', String(i + 1)] : mode === 'i' ? [`M:i:${table.slice(i * 64, i * 64 + 64).repeat(3)}`, 'axes', '1'] : [`M:c:${table}`]) >= 66400);
     }
-    out.applied.push({ exp, mode, k, kinds, ordered: ordered(xs), long });
-    console.log(exp, mode, k, kinds.join(','), ordered(xs) ? (long ? 'ПРОХОДИТЬ' : 'порядок, коротко') : 'без порядку');
+    const later = axes(...tri(mode, table), 7, 10000).map(kind);
+    out.applied.push({ exp, mode, k, kinds, ordered: ordered(xs), long, later });
+    console.log(exp, mode, k, kinds.join(','), '| 10000:', later.join(','), '|', ordered(xs) ? (long ? 'ПРОХОДИТЬ' : 'порядок, коротко') : 'без порядку');
   }
 }
-writeFileSync(new URL('./e5_results.json', import.meta.url), JSON.stringify(out));
+writeFileSync(new URL('./e5b_results.json', import.meta.url), JSON.stringify(out));
