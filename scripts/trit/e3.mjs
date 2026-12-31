@@ -38,8 +38,10 @@ if (!isMainThread) {
     ...e2.runs.filter((x) => x.select).map((x) => x.table)];
   const workers = range(0, availableParallelism()).map(() => new Worker(new URL(import.meta.url), { workerData: { exe } }));
   const pool = (next, done) => Promise.all(workers.map((w) => new Promise((ok, fail) => {
-    const feed = () => { const job = next(); if (!job) { w.removeAllListeners(); return ok(); } w.postMessage(job); };
-    w.on('message', (m) => { done(m); feed(); }); w.on('error', fail); feed();
+    const finish = () => { w.off('message', onMessage); w.off('error', fail); ok(); };
+    const feed = () => { const job = next(); if (!job) return finish(); w.postMessage(job); };
+    const onMessage = (m) => { done(m); console.log('.', got, m.cl?.toFixed(2) ?? '', m.F ?? ''); feed(); };
+    w.on('message', onMessage); w.on('error', fail); feed();
   })));
   const archive = new Array(BINS.length + 1).fill(null), r = rng(31), int = (k) => (r() * k) | 0;
   let sent = 0, got = 0;
