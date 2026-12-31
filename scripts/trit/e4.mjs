@@ -1,4 +1,4 @@
-// E4: запуск за PROTOCOL_E4.md. Потребує gcc. node scripts/trit/e4.mjs
+// E4b: запуск за PROTOCOL_E4b.md (E4 з іншим початковим набором). Потребує gcc. node scripts/trit/e4.mjs
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir, availableParallelism } from 'node:os';
@@ -52,10 +52,7 @@ if (!isMainThread) {
   const exe = mkdtempSync(`${tmpdir()}/e4-`) + '/period';
   execFileSync('gcc', ['-O3', '-march=native', new URL('./e1_period.c', import.meta.url).pathname, '-o', exe]);
   const main = readFileSync(new URL('../../src/trit/main.mjs', import.meta.url), 'utf8');
-  const e2 = JSON.parse(readFileSync(new URL('./e2_results.json', import.meta.url)));
-  const pool0 = [...['fronts', 'wander', 'coast', 'islands', 'tides', 'boil'].map((k) => main.match(new RegExp(`^ {2}${k}: \\[.*table: '([-0+]{64})'`, 'm'))[1]),
-    ...e2.runs.filter((x) => x.select).map((x) => x.table)];
-  const pick = rng(41), initial = range(0, 10).map(() => range(0, 3).map(() => pool0[(pick() * pool0.length) | 0]).join(''));
+  const boil = main.match(/^ {2}boil: \[.*table: '([-0+]{64})'/m)[1], initial = [boil + boil + boil];
   // паритет C і JS у всіх трьох архітектурах
   for (const mode of ['c', 'h', 'i']) {
     let a = start(3, 16), b = new Uint8Array(a.length);
@@ -73,7 +70,7 @@ if (!isMainThread) {
     w.on('message', onMessage); w.on('error', fail); feed();
   })));
   const out = {};
-  const save = () => writeFileSync(new URL('./e4_results.json', import.meta.url), JSON.stringify(out));
+  const save = () => writeFileSync(new URL('./e4b_results.json', import.meta.url), JSON.stringify(out));
   for (const mode of ['h', 'c', 'i']) {
     // рядки, які читає архітектура
     const used = range(0, 192).filter((j) => (mode === 'c' || j % 64 < 16 || (mode === 'h' && j >= 64)));
@@ -84,18 +81,28 @@ if (!isMainThread) {
       if (m.ok) { const k = bin(m.cl); if (!archive[k] || Number(m.F) > Number(archive[k].F)) archive[k] = { table: m.table, a: m.a, cl: m.cl, turn: m.turn, F: m.F }; }
       if (got % 50 === 0) console.log(mode, got, archive.map((e, k) => `${k}:${e ? e.F : '-'}`).join(' '));
     };
-    const first = [...initial];
-    await pool(() => (first.length ? { kind: 'score', mode, table: first.shift() } : null), add);
+    // випадковий початок: доки не буде 10 придатних або 600 спроб
+    const q = rng(41);
+    let tries = 0, fit = 0;
+    await pool(() => {
+      if (tries >= 600 || fit >= 10) return null;
+      tries++;
+      const zero = [q(), q(), q()];
+      return { kind: 'score', mode, table: Array.from({ length: 192 }, (_, j) => '-0+'[q() < zero[(j / 64) | 0] ? 1 : q() < 0.5 ? 0 : 2]).join('') };
+    }, (m) => { if (m.ok) fit++; add(m); });
+    console.log(mode, 'початок: придатних', fit, 'зі', tries);
+    out[mode] = { tries, fit };
+    if (!fit) { out[mode].checked = []; save(); continue; }
     await pool(() => {
       if (sent >= 400) return null;
       sent++;
-      const full = archive.filter(Boolean), base = full.length ? full[int(full.length)].table : initial[int(initial.length)];
+      const full = archive.filter(Boolean), base = full[int(full.length)].table;
       const t = dec(base), picked = new Set(), k = 1 + int(3);
       while (picked.size < k) picked.add(used[int(used.length)]);
       for (const i of picked) t[i] = ((t[i] + 1 + 1 + int(2)) % 3) - 1;
       return { kind: 'score', mode, table: t.map((v) => '-0+'[v + 1]).join('') };
     }, add);
-    out[mode] = { archive, checked: [] }; save();
+    out[mode] = { ...out[mode], archive, checked: [] }; save();
     const queue = archive.map((e, k) => (e && k <= 3 ? { kind: 'check', mode, k, table: e.table } : null)).filter(Boolean);
     await pool(() => queue.shift() ?? null, (m) => {
       out[mode].checked.push(m); save();
