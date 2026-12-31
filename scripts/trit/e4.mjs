@@ -1,6 +1,6 @@
 // E4b: запуск за PROTOCOL_E4b.md (E4 з іншим початковим набором). Потребує gcc. node scripts/trit/e4.mjs
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdtempSync, existsSync } from 'node:fs';
 import { tmpdir, availableParallelism } from 'node:os';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import assert from 'node:assert';
@@ -35,10 +35,18 @@ function make(mode, t, n) {
 
 if (!isMainThread) {
   const look = (mode, t, seed, warm) => features(make(mode, Int8Array.from(dec(t)), 128), (x) => start(x, 128), seed, warm);
-  const times = (mode, t, n, seeds, cap) => seeds.map((s) => {
-    const out = execFileSync(workerData.exe, [`M:${mode}:${t}`, String(n), String(s), String(cap)]).toString().trim();
-    return out === 'censored' ? Infinity : out.split(' ').slice(0, 2).reduce((a, b) => a + Number(b), 0);
-  });
+  // коли цензуровано понад половину, медіана вже визначена (нескінченність) і решта прогонів не потрібна
+  const times = (mode, t, n, seeds, cap) => {
+    const T = [];
+    let censored = 0;
+    for (const s of seeds) {
+      const out = execFileSync(workerData.exe, [`M:${mode}:${t}`, String(n), String(s), String(cap)]).toString().trim();
+      if (out === 'censored') censored++;
+      T.push(out === 'censored' ? Infinity : out.split(' ').slice(0, 2).reduce((a, b) => a + Number(b), 0));
+      if (censored > seeds.length / 2) return seeds.map((_, i) => (i < T.length ? T[i] : Infinity));
+    }
+    return T;
+  };
   parentPort.on('message', (m) => {
     if (m.kind === 'score') {
       const x = look(m.mode, m.table, 99, 2000), ok = x.a >= 0.005 && x.turn >= 0.7;
@@ -69,9 +77,20 @@ if (!isMainThread) {
     const onMessage = (m) => { done(m); feed(); };
     w.on('message', onMessage); w.on('error', fail); feed();
   })));
-  const out = {};
+  // відновлення: архітектури з уже збереженим архівом не шукаються повторно
+  const path = new URL('./e4b_results.json', import.meta.url);
+  const out = existsSync(path) ? JSON.parse(readFileSync(path)) : {};
   const save = () => writeFileSync(new URL('./e4b_results.json', import.meta.url), JSON.stringify(out));
+  const check = async (mode) => {
+    const done = new Set(out[mode].checked.map((m) => m.k));
+    const queue = out[mode].archive.map((e, k) => (e && k <= 3 && !done.has(k) ? { kind: 'check', mode, k, table: e.table } : null)).filter(Boolean);
+    await pool(() => queue.shift() ?? null, (m) => {
+      out[mode].checked.push(m); save();
+      console.log('ПЕРЕВІРКА', mode, m.k, 'med32', m.med32, 'a', m.a10.toFixed(3), 'cl', m.cl10.toFixed(2), 'turn', m.turn10.toFixed(2));
+    });
+  };
   for (const mode of ['h', 'c', 'i']) {
+    if (out[mode]?.archive) { await check(mode); continue; }
     // рядки, які читає архітектура
     const used = range(0, 192).filter((j) => (mode === 'c' || j % 64 < 16 || (mode === 'h' && j >= 64)));
     const archive = new Array(BINS.length + 1).fill(null), r = rng(31), int = (k) => (r() * k) | 0;
@@ -103,11 +122,7 @@ if (!isMainThread) {
       return { kind: 'score', mode, table: t.map((v) => '-0+'[v + 1]).join('') };
     }, add);
     out[mode] = { ...out[mode], archive, checked: [] }; save();
-    const queue = archive.map((e, k) => (e && k <= 3 ? { kind: 'check', mode, k, table: e.table } : null)).filter(Boolean);
-    await pool(() => queue.shift() ?? null, (m) => {
-      out[mode].checked.push(m); save();
-      console.log('ПЕРЕВІРКА', mode, m.k, 'med32', m.med32, 'a', m.a10.toFixed(3), 'cl', m.cl10.toFixed(2), 'turn', m.turn10.toFixed(2));
-    });
+    await check(mode);
   }
   const good = (m) => m.cl10 <= 0.85 && m.a10 >= 0.005 && m.a10 <= 0.35 && m.turn10 >= 0.7 && Number(m.med32) >= 66400;
   out.gate = { passed: [...out.c.checked, ...out.h.checked].some(good), control: out.i.checked.some(good) };
