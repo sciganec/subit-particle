@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdtempSync, existsSync } from 'node:fs';
 import { tmpdir, availableParallelism } from 'node:os';
 import { deflateSync } from 'node:zlib';
+import assert from 'node:assert';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { rng } from './lab.mjs';
 import { start } from './dyn.mjs';
@@ -75,6 +76,19 @@ if (!isMainThread) {
 } else {
   const exe = mkdtempSync(`${tmpdir()}/e5s-`) + '/period';
   execFileSync('gcc', ['-O3', '-march=native', new URL('./e1_period.c', import.meta.url).pathname, '-o', exe]);
+  // паритет замикань: перші K осей у C збігаються з повною симуляцією в JS
+  {
+    const q = rng(7), table = Array.from({ length: 192 }, () => '-0+'[(q() * 3) | 0]).join('');
+    for (const [mode, rule, first, K] of [['h', `M:h:${table}`, 0, 1], ['h', `M:h:${table}`, 0, 2], ['h', `M:h:${table}`, 0, 3], ['i', `M:i:${table.slice(64, 128).repeat(3)}`, 1, 1]]) {
+      const f = make(mode, dec(table), 16);
+      let s = start(3, 16), o = new Uint8Array(s.length);
+      const from = first * 256, to = from + K * 256;
+      const part = execFileSync(exe, [rule, '16', '0', '0', 'dump', '30', 'axes', String(K)], { input: Buffer.from(s.slice(from, to)) });
+      for (let t = 0; t < 30; t++) { f(s, o); [s, o] = [o, s]; }
+      assert.deepEqual(new Uint8Array(part), s.slice(from, to));
+    }
+    console.log('паритет замикань: так');
+  }
   const path = new URL('./e5s_results.json', import.meta.url);
   const out = existsSync(path) ? JSON.parse(readFileSync(path)) : { islands: [], checked: [] };
   const save = () => writeFileSync(path, JSON.stringify(out));
