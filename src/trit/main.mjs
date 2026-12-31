@@ -14,6 +14,13 @@ const PALETTES = {
 const BASE = { r: 2, moore: false, threshold: [3, 3, 3], back: [0, 0, 0], gate: 0, dir: [1, 1, 1], on: [true, true, true], noise: 0, wall: false };
 // назва, опис, зміни правила відносно BASE, початковий стан
 const PRESETS = {
+  layers: ['Порядок над хаосом', 'Ієрархія: вісь WHO впорядкована, керовані осі майже хаотичні. Перемикайте осі.', { tables: '++-+++00-+0++--++++0+-+--+-0+++---+---000++-+++--0-+000++0-0-+++00000000000000000+000000000+0000000000000000000+0-00000000-000-000+0000000000000000000000-000000000+000000+000000+-0000000000000', link: 'h' }, 'random', true],
+  shores: ['Широкі береги', 'Ієрархія: великі області на WHO, дрібна фактура на інших осях.', { tables: '++++++00-+00+--++++0+-+--+-0+++---+---000++-+++--0-+000++0-0-+++00000000000000000+000000000+0000000000000000000+0-00000000-0000000+00000000000000000000000000000000+000000000000++-0000000000000', link: 'h' }, 'random', true],
+  clouds: ['Хмари', 'Квадрат r=3: плавні різнокольорові потоки. Дивіться «Разом».', { r: 3, moore: true, threshold: [9, 9, 9], back: [10, 10, 10] }],
+  patches: ['Клапті', 'Звʼязок осей і кроки назад: рухомі плями.', { threshold: [3, 3, 3], back: [3, 3, 3], gate: 1 }],
+  duo: ['Два вири', 'Два спіральні центри з протилежним напрямком.', {}, 'duo'],
+  swirls: ['Багато вирів', 'Квадрат r=1, поріг 3, старт із квадратів: десятки спіралей.', { r: 1, moore: true, threshold: [3, 3, 3] }, 'blocks'],
+  front: ['Хвиля проти шуму', 'Ліворуч шум, праворуч смуги: хто кого поглине.', {}, 'halves'],
   fronts: ['Живі фронти', 'Спіральні фронти між двома доменами. Обертання фону прибрано.', { table: '-++0+-+0+-+-0-+--++---+0--0-0+0+---+--0+-0-0-+---++--+-+-+-+-0+0' }, 'random', true],
   wander: ['Блукальні стрічки', 'Густа мережа вузьких хвиль, що постійно перебудовується.', { table: '-++0+-+0+-+-0-+--++---+0--0-0+00--0+--0+-0-0-+---++--+-+-+-+-0+0' }, 'random', true],
   coast: ['Узбережжя', 'Два великі домени з нерівною рухомою межею.', { table: '-+0+++-0++0+-000+++-+-+0+---000+++-+-++-+00-+0-+++00--0+-000+++0' }, 'random', true],
@@ -36,11 +43,14 @@ const PRESETS = {
   chiral: ['Хіральність', 'Орієнтація осей обернена.', { dir: [-1, 1, -1] }],
 };
 const GROUPS = [
+  ['Хвилі й спіралі', ['spiral', 'duo', 'vortex', 'swirls', 'front', 'wall', 'noisy', 'weave', 'seed']],
+  ['Осі й кольори', ['layers', 'shores', 'clouds', 'patches']],
   ['Тривалі (знайдені пошуком)', ['fronts', 'wander', 'coast', 'islands', 'tides', 'boil', 'lace', 'twill']],
-  ['Хвилі й спіралі', ['spiral', 'vortex', 'wall', 'noisy', 'weave', 'seed']],
   ['Візерунки', ['stripes', 'two', 'maze', 'mixed', 'gate', 'chiral']],
 ];
-const OWN = 'subit-trit-own';
+const OWN = 'subit-trit-own', LIST = 'subit-trit-saved';
+const ORDER = GROUPS.flatMap((g) => g[1]);
+let editAxis = 0;
 let p = structuredClone(BASE), w, n = 128, img, view = '0', axis = 'all', sel = -1, last = 0, history = [];
 // Атрактор: без шуму повтор стану означає цикл. Зміна правила або поля починає відлік знову.
 let seen = new Map(), signature = '', attractor = '';
@@ -66,7 +76,7 @@ function counts() {
   for (const d of w.d2) for (let i = 0; i < d.length; i++) { if (d[i] > 0) plus++; else if (d[i] < 0) minus++; }
   return [plus / (3 * n * n), minus / (3 * n * n)];
 }
-function advance(times) {
+function advance(times, paint = true) {
   for (let t = 0; t < times; t++) {
     watch(); tick(w, p); history.push(counts()); watch();
     const [a, b, c] = w.d2;
@@ -76,7 +86,7 @@ function advance(times) {
     for (let i = 0; i < n * n; i++) age[i] = a[i] !== x || b[i] !== y || c[i] !== z ? 0 : Math.min(255, age[i] + 1);
   }
   history = history.slice(-600);
-  draw();
+  if (paint) draw();
 }
 
 function draw() {
@@ -124,10 +134,16 @@ function legend() {
 const SLIDERS = [['radius', 'r'], ['threshold', 'threshold'], ['back2', 'back'], ['gate', 'gate'], ['noise', 'noise']];
 function sync() {
   const k = axis === 'all' ? 0 : +axis;
-  $('mode').value = p.table ? 'table' : 'threshold';
-  $('threshold-rule').hidden = !!p.table;
-  $('table-rule').hidden = !p.table;
-  if (p.table) drawTable();
+  $('mode').value = isTable() ? 'table' : 'threshold';
+  $('threshold-rule').hidden = isTable();
+  $('table-rule').hidden = !isTable();
+  if (isTable()) {
+    $('tables').value = p.tables ? 'own' : 'shared';
+    $('link-mode').value = link();
+    $('table-axis').hidden = !p.tables;
+    for (const b of $('table-axis').children) b.setAttribute('aria-pressed', +b.dataset.k === editAxis);
+    drawTable();
+  }
   $('moore').value = p.moore ? '1' : '0';
   $('wall').value = p.wall ? '1' : '0';
   for (const [id, key] of SLIDERS) {
@@ -146,31 +162,47 @@ const tableString = (t) => t.map((v) => '-0+'[v + 1]).join('');
 const parseTable = (v) => (typeof v === 'string' && /^[-0+]{64}$/.test(v) ? [...v].map((c) => '-0+'.indexOf(c) - 1) : null);
 // Таблиця визначена для квадрата r=1 і прямої орієнтації циклів (формат дослідів).
 const tableRule = (table) => ({ ...structuredClone(BASE), r: 1, moore: true, table });
-const randomTable = () => Array.from({ length: 64 }, () => (Math.random() < 0.5 ? 0 : Math.random() < 0.5 ? 1 : -1));
+const randomTable = () => Array.from({ length: 64 }, () => (Math.random() * 100 < +$('zeros').value ? 0 : Math.random() < 0.5 ? 1 : -1));
+// Три таблиці поспіль (192 знаки) і звʼязок осей; одна спільна таблиця є звичайним правилом.
+const parseTables = (v) => (typeof v === 'string' && /^[-0+]{192}$/.test(v) ? [0, 1, 2].map((k) => parseTable(v.slice(k * 64, k * 64 + 64))) : null);
+const isTable = () => !!(p.table || p.tables);
+const current = () => (p.tables ? p.tables[editAxis] : p.table);
+const link = () => p.link || 'c';
+function ruleFrom(change) {
+  if (change.tables) return { ...tableRule(undefined), table: undefined, tables: parseTables(change.tables), link: change.link || 'c' };
+  if (change.table) return { ...tableRule(parseTable(change.table)), link: change.link || 'c' };
+  return structuredClone({ ...BASE, ...change });
+}
 function drawTable() {
+  const table = current();
   $('table-grid').replaceChildren(...[0, 1, 2, 3].map((d) => {
     const block = document.createElement('div'); block.className = 'tblock';
     const title = document.createElement('p'); title.textContent = `d = ${d}`; block.append(title);
+    const unused = d > 0 && (link() === 'i' || (link() === 'h' && !!p.tables && editAxis === 0));
+    if (unused) { block.classList.add('off'); title.textContent += ' (не читається)'; }
     for (let k = d * 16; k < d * 16 + 16; k++) {
-      const b = document.createElement('button'); b.type = 'button'; b.dataset.i = k; b.dataset.v = p.table[k]; b.textContent = SIGN[p.table[k]];
-      b.setAttribute('aria-label', `d ${d}, попереду група ${(k >> 2) & 3}, позаду група ${k & 3}: ${SIGN[p.table[k]]}`);
+      const b = document.createElement('button'); b.type = 'button'; b.dataset.i = k; b.dataset.v = table[k]; b.textContent = SIGN[table[k]];
+      b.setAttribute('aria-label', `d ${d}, попереду група ${(k >> 2) & 3}, позаду група ${k & 3}: ${SIGN[table[k]]}`);
       block.append(b);
     }
     return block;
   }));
-  $('table-code').value = tableString(p.table);
+  $('table-code').value = tableString(table);
 }
 function setTable(table, keep = true) {
-  if (keep && p.table) { undo.push(p.table); undo = undo.slice(-50); }
-  p = { ...p, table }; sync(); mark('');
+  if (keep) { undo.push([editAxis, current()]); undo = undo.slice(-50); }
+  if (p.tables) p = { ...p, tables: p.tables.map((t, k) => (k === editAxis ? table : t)) };
+  else p = { ...p, table };
+  sync(); mark('');
 }
 function mark(id) {
   chosen = id;
   for (const b of $('presets').querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.p === id);
+  $('current').textContent = id ? PRESETS[id][0] : 'Власні налаштування';
 }
 
 function reset() {
-  n = +$('size').value; cv.width = cv.height = n; img = cx.createImageData(n, n);
+  unzoom(); n = +$('size').value; cv.width = cv.height = n; img = cx.createImageData(n, n);
   w = createWorld(n, Number($('seed').value) || 99, $('init').value);
   sel = -1; history = []; bg = [0, 0, 0]; drift = [0, 0, 0]; age = new Uint8Array(n * n).fill(255); signature = ''; attractor = ''; $('cell').textContent = 'Торкніться клітини на полі.'; draw();
 }
@@ -178,8 +210,9 @@ const setPlay = (v) => { playing = v; $('play').textContent = v ? '❚❚ Пау
 
 // Налаштування в адресі: тільки відомі поля в дозволених межах.
 const SELECTS = ['size', 'init', 'seed', 'speed', 'palette', 'trail', 'brush'];
+const packed = () => (p.tables ? { ...p, table: undefined, tables: p.tables.map(tableString).join('') } : p.table ? { ...p, table: tableString(p.table) } : p);
 function toHash() {
-  return '#' + encodeURIComponent(JSON.stringify({ p: p.table ? { ...p, table: tableString(p.table) } : p, view, corotate: $('corotate').checked, ui: Object.fromEntries(SELECTS.map((id) => [id, $(id).value])) }));
+  return '#' + encodeURIComponent(JSON.stringify({ p: packed(), view, corotate: $('corotate').checked, ui: Object.fromEntries(SELECTS.map((id) => [id, $(id).value])) }));
 }
 function fromHash(hash = location.hash) {
   if (hash.length < 2) return;
@@ -195,8 +228,8 @@ function fromHash(hash = location.hash) {
       gate: Math.round(num(q.gate, 0, 6, 0)), noise: num(q.noise, 0, 0.05, 0),
       dir: three(q.dir, (x) => (x < 0 ? -1 : 1), BASE.dir), on: three(q.on, (x) => !!x, BASE.on),
     };
-    const table = parseTable(q.table);
-    if (table) p = { ...tableRule(table), noise: p.noise, on: p.on, wall: p.wall };
+    const table = parseTable(q.table), tables = parseTables(q.tables), mode = ['h', 'i'].includes(q.link) ? q.link : 'c';
+    if (table || tables) p = { ...tableRule(table || undefined), ...(tables ? { table: undefined, tables } : {}), link: mode, noise: p.noise, on: p.on, wall: p.wall };
     for (const id of SELECTS) if (h.ui && h.ui[id] !== undefined) {
       const el = $(id), v = String(h.ui[id]);
       if (el.tagName !== 'SELECT' || [...el.options].some((o) => o.value === v)) el.value = v;
@@ -224,26 +257,38 @@ $('tabs').onclick = (e) => {
 };
 $('mode').onchange = (e) => {
   if (e.target.value === 'table') p = { ...tableRule(randomTable()), noise: p.noise, on: p.on, wall: p.wall };
-  else delete p.table;
+  else { delete p.table; delete p.tables; delete p.link; }
   undo = []; sync(); reset(); mark('');
 };
 $('table-grid').onclick = (e) => {
   const i = e.target.dataset.i;
   if (i === undefined) return;
-  const table = p.table.slice(); table[i] = ((table[i] + 2) % 3) - 1; setTable(table);
+  const table = current().slice(); table[i] = ((table[i] + 2) % 3) - 1; setTable(table);
   $('table-grid').querySelector(`[data-i="${i}"]`).focus();
 };
 $('mutate').onclick = () => {
-  const table = p.table.slice(), picked = new Set();
+  const table = current().slice(), picked = new Set();
   while (picked.size < +$('mutate-k').value) picked.add((Math.random() * 64) | 0);
   for (const i of picked) table[i] = ((table[i] + 1 + 1 + ((Math.random() * 2) | 0)) % 3) - 1;
   setTable(table);
 };
-$('undo').onclick = () => { if (undo.length) setTable(undo.pop(), false); };
+$('undo').onclick = () => {
+  if (!undo.length) return;
+  const [axisWas, table] = undo.pop();
+  editAxis = axisWas; setTable(table, false);
+};
+$('tables').onchange = (e) => {
+  if (e.target.value === 'own') p = { ...p, table: undefined, tables: [0, 1, 2].map(() => p.table.slice()) };
+  else p = { ...p, table: p.tables[editAxis], tables: undefined };
+  undo = []; sync(); mark('');
+};
+$('link-mode').onchange = (e) => { p.link = e.target.value; sync(); mark(''); };
+$('table-axis').onclick = (e) => { if (e.target.dataset.k !== undefined) { editAxis = +e.target.dataset.k; sync(); } };
+$('zeros').oninput = (e) => { e.target.nextElementSibling.textContent = e.target.value; };
 $('table-random').onclick = () => { setTable(randomTable()); reset(); };
 $('table-code').onchange = (e) => {
   const table = parseTable(e.target.value.trim().replaceAll('−', '-'));
-  if (table) setTable(table); else { e.target.value = tableString(p.table); }
+  if (table) setTable(table); else { e.target.value = tableString(current()); }
 };
 $('corotate').onchange = () => { age.fill(255); draw(); };
 $('trail').oninput = (e) => { e.target.nextElementSibling.textContent = e.target.value; draw(); };
@@ -264,8 +309,8 @@ for (const [title, ids] of GROUPS) {
 function apply(id) {
   const [, note, change, init = 'random', corotate = false] = PRESETS[id];
   $('corotate').checked = corotate;
-  p = change.table ? tableRule(parseTable(change.table)) : structuredClone({ ...BASE, ...change });
-  undo = []; $('init').value = init; $('seed').value = 99; $('preset-note').textContent = note; sync(); reset(); mark(id); setPlay(playing);
+  p = ruleFrom(change);
+  undo = []; editAxis = 0; $('init').value = init; $('seed').value = 99; $('preset-note').textContent = note; sync(); reset(); mark(id); setPlay(playing);
 }
 $('presets').onclick = (e) => {
   const id = e.target.closest('button')?.dataset.p;
@@ -279,21 +324,76 @@ $('random').onclick = () => {
   $('preset-note').textContent = `Випадкове правило: ${moore ? 'квадрат' : 'ромб'} r=${r}, пороги ${p.threshold[0]} і ${back}.`;
   sync(); reset(); mark('');
 };
-const storage = (value) => {
-  try { if (value) localStorage.setItem(OWN, value); return localStorage.getItem(OWN); } catch { return null; }
+// Збережені налаштування: список { name, hash }. Старе одиночне збереження переноситься в список.
+function saved() {
+  try {
+    const list = JSON.parse(localStorage.getItem(LIST) || '[]'), old = localStorage.getItem(OWN);
+    if (old && !localStorage.getItem(LIST)) return [{ name: 'Моє', hash: old }];
+    return Array.isArray(list) ? list.filter((x) => typeof x?.name === 'string' && typeof x?.hash === 'string') : [];
+  } catch { return []; }
+}
+function store(list) {
+  try { localStorage.setItem(LIST, JSON.stringify(list)); return true; } catch { return false; }
+}
+function drawSaved() {
+  $('saved').replaceChildren(...saved().map((x, i) => {
+    const li = document.createElement('li'), open = document.createElement('button'), del = document.createElement('button');
+    open.type = del.type = 'button'; open.textContent = x.name; open.dataset.open = i; del.textContent = '✕'; del.dataset.del = i;
+    del.setAttribute('aria-label', `Видалити «${x.name}»`);
+    li.append(open, del); return li;
+  }));
+}
+$('save').onclick = () => {
+  const list = saved(), name = $('save-name').value.trim() || `Моє ${list.length + 1}`;
+  const ok = store([...list.filter((x) => x.name !== name), { name, hash: toHash() }].slice(-30));
+  $('preset-note').textContent = ok ? `Збережено: ${name}.` : 'Браузер не дозволяє зберегти.';
+  $('save-name').value = ''; drawSaved();
 };
-$('save').onclick = () => { $('preset-note').textContent = storage(toHash()) ? 'Збережено в цьому браузері.' : 'Браузер не дозволяє зберегти.'; };
-$('load').onclick = () => {
-  const saved = storage();
-  if (!saved) { $('preset-note').textContent = 'Ще нічого не збережено.'; return; }
-  fromHash(saved); setView(view); sync(); reset(); $('preset-note').textContent = 'Відновлено збережені налаштування.';
+$('saved').onclick = (e) => {
+  const list = saved(), { open, del } = e.target.dataset;
+  if (del !== undefined) { store(list.filter((_, i) => i !== +del)); drawSaved(); return; }
+  if (open === undefined || !list[+open]) return;
+  fromHash(list[+open].hash); setView(view); sync(); reset(); mark(''); $('current').textContent = list[+open].name;
 };
+
+// Перемикання пресетів стрілками й само.
+function shift(step) {
+  const i = ORDER.indexOf(chosen);
+  apply(ORDER[(i < 0 ? 0 : i + step + ORDER.length) % ORDER.length]);
+}
+$('prev').onclick = () => shift(-1);
+$('next').onclick = () => shift(1);
+let show = 0;
+$('slideshow').onchange = (e) => {
+  clearInterval(show);
+  if (+e.target.value) { setPlay(true); show = setInterval(() => { if (playing && !document.hidden) shift(1); }, +e.target.value * 1000); }
+};
+
+// Не гасити екран, поки модуль відкритий (де браузер це вміє).
+let lock = null;
+async function keepAwake() {
+  try {
+    if ($('wake').checked && !document.hidden) lock = await navigator.wakeLock.request('screen');
+    else { await lock?.release(); lock = null; }
+  } catch { $('wake').checked = false; }
+}
+$('wake-row').hidden = !navigator.wakeLock;
+$('wake').onchange = keepAwake;
+document.addEventListener('visibilitychange', () => { if ($('wake').checked) keepAwake(); });
+$('smooth').onchange = (e) => { cv.style.imageRendering = e.target.checked ? 'auto' : 'pixelated'; };
+
+// Весь екран: власний режим, бо Safari на iPhone не дає Fullscreen API.
+function setFull(on) {
+  document.body.classList.toggle('full', on); $('full').setAttribute('aria-pressed', on);
+  $('full').textContent = on ? '✕' : '⛶'; $('full').setAttribute('aria-label', on ? 'Вийти з повного екрана' : 'На весь екран'); unzoom();
+}
+$('full').onclick = () => setFull(!document.body.classList.contains('full'));
+addEventListener('keydown', (e) => { if (e.key === 'Escape') setFull(false); });
 $('view').onclick = (e) => { if (e.target.dataset.v) { setView(e.target.dataset.v); draw(); } };
 $('moore').onchange = (e) => { p.moore = e.target.value === '1'; };
 $('wall').onchange = (e) => { p.wall = e.target.value === '1'; };
 $('axis').onchange = (e) => { axis = e.target.value; sync(); };
 $('palette').onchange = () => { legend(); draw(); };
-$('speed').oninput = (e) => { e.target.nextElementSibling.textContent = e.target.value; };
 for (const [id, key] of SLIDERS) $(id).oninput = (e) => {
   const v = key === 'noise' ? +e.target.value / 100 : +e.target.value;
   if (!Array.isArray(p[key])) p[key] = v;
@@ -306,41 +406,114 @@ for (const [id, key] of [['dirs', 'dir'], ['ons', 'on']]) $(id).onclick = (e) =>
   if (k === undefined) return;
   p[key][k] = key === 'dir' ? -p[key][k] : !p[key][k]; sync();
 };
-cv.onclick = (e) => {
+// Жести на полі: дотик, малювання, два пальці (масштаб і зсув), подвійний дотик.
+const port = $('viewport'), fingers = new Map();
+let zoom = 1, tx = 0, ty = 0, pinch = null, moved = 0, lastTap = 0;
+function place() {
+  const size = cv.offsetWidth;
+  zoom = Math.min(8, Math.max(1, zoom));
+  tx = Math.min(0, Math.max(size * (1 - zoom), tx)); ty = Math.min(0, Math.max(size * (1 - zoom), ty));
+  cv.style.transform = zoom === 1 ? '' : `translate(${tx}px,${ty}px) scale(${zoom})`;
+  $('unzoom').hidden = zoom === 1; $('unzoom').textContent = `${zoom.toFixed(1)}× ✕`;
+  port.classList.toggle('grab', zoom > 1 || $('tool').value !== 'inspect');
+}
+function unzoom() { zoom = 1; tx = ty = 0; place(); }
+function zoomAt(next, x, y) { const k = Math.min(8, Math.max(1, next)) / zoom; tx = x - (x - tx) * k; ty = y - (y - ty) * k; zoom *= k; place(); }
+const local = (e) => { const r = cv.parentElement.getBoundingClientRect(); return [e.clientX - r.left - cv.offsetLeft, e.clientY - r.top - cv.offsetTop]; };
+function cellAt(e) {
   const r = cv.getBoundingClientRect(), pos = (v, len) => Math.max(0, Math.min(n - 1, Math.floor((v / len) * n)));
-  const x = pos(e.clientX - r.left, r.width), y = pos(e.clientY - r.top, r.height), tool = $('tool').value;
-  if (tool === 'inspect') sel = y * n + x;
-  else {
-    const k = view === 'all' || view === 'move' || view === 'trail' ? [0, 1, 2] : [+view];
-    const R = +$('brush').value;
-    for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
-      const i = ((y + dy + n) % n) * n + ((x + dx + n) % n);
-      for (const a of k) w.s[a][i] = tool === 'noise' ? (Math.random() * 4) | 0 : +tool;
-    }
-    signature = '';
-    // після ручної зміни історія переходів цих клітин уже не відповідає стану
-    sel = -1; $('cell').textContent = 'Торкніться клітини на полі.';
+  return [pos(e.clientX - r.left, r.width), pos(e.clientY - r.top, r.height)];
+}
+function paintAt(e) {
+  const [x, y] = cellAt(e), tool = $('tool').value;
+  const k = view === 'all' || view === 'move' || view === 'trail' ? [0, 1, 2] : [+view];
+  const R = +$('brush').value, shiftOf = $('corotate').checked ? drift : [0, 0, 0];
+  for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
+    const i = ((y + dy + n) % n) * n + ((x + dx + n) % n);
+    for (const a of k) w.s[a][i] = tool === 'noise' ? (Math.random() * 4) | 0 : (+tool + shiftOf[a]) & 3;
   }
-  draw();
-};
+  signature = '';
+  // після ручної зміни історія переходів цих клітин уже не відповідає стану
+  sel = -1; $('cell').textContent = 'Торкніться клітини на полі.'; draw();
+}
+port.addEventListener('pointerdown', (e) => {
+  if (e.target !== cv) return;
+  fingers.set(e.pointerId, local(e)); cv.setPointerCapture(e.pointerId);
+  if (fingers.size === 1) { moved = 0; if ($('tool').value !== 'inspect') paintAt(e); }
+  else { const [a, b] = [...fingers.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; moved = 99; }
+});
+port.addEventListener('pointermove', (e) => {
+  const was = fingers.get(e.pointerId);
+  if (!was) return;
+  const now = local(e); fingers.set(e.pointerId, now);
+  moved += Math.abs(now[0] - was[0]) + Math.abs(now[1] - was[1]);
+  if (fingers.size > 1 && pinch) {
+    const [a, b] = [...fingers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    tx += mid[0] - pinch.mid[0]; ty += mid[1] - pinch.mid[1]; zoomAt(zoom * (d / pinch.d), ...mid); pinch = { d, mid };
+  } else if ($('tool').value !== 'inspect') paintAt(e);
+  else if (zoom > 1) { tx += now[0] - was[0]; ty += now[1] - was[1]; place(); }
+});
+function lift(e, cancelled) {
+  if (!fingers.delete(e.pointerId)) return;
+  if (fingers.size < 2) pinch = null;
+  if (cancelled || fingers.size || moved > 8 || $('tool').value !== 'inspect') return;
+  if (e.timeStamp - lastTap < 300) { zoomAt(zoom > 1 ? 1 : 3, ...local(e)); lastTap = 0; return; }
+  lastTap = e.timeStamp;
+  const [x, y] = cellAt(e); sel = y * n + x; draw();
+}
+port.addEventListener('pointerup', (e) => lift(e, false));
+port.addEventListener('pointercancel', (e) => lift(e, true));
+cv.addEventListener('wheel', (e) => { if (!e.ctrlKey) return; e.preventDefault(); zoomAt(zoom * Math.exp(-e.deltaY / 200), ...local(e)); }, { passive: false });
+for (const type of ['gesturestart', 'gesturechange', 'dblclick']) port.addEventListener(type, (e) => e.preventDefault());
+$('unzoom').onclick = unzoom;
+$('tool').onchange = place;
+addEventListener('resize', place);
+for (const input of document.querySelectorAll('.row input[type=range]')) {
+  const make = (dir, label) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'nudge'; b.textContent = label;
+    b.setAttribute('aria-label', dir > 0 ? 'Більше' : 'Менше');
+    b.onclick = (e) => { e.preventDefault(); dir > 0 ? input.stepUp() : input.stepDown(); input.dispatchEvent(new Event('input')); };
+    return b;
+  };
+  input.before(make(-1, '−')); input.nextElementSibling.after(make(1, '+'));
+}
+const flash = (id, text) => { const el = $(id), was = el.dataset.label || (el.dataset.label = el.textContent); el.textContent = text; setTimeout(() => { el.textContent = was; }, 2000); };
 $('link').onclick = async () => {
   window.history.replaceState(null, '', toHash());
   const url = new URL('trit.html' + toHash(), location.href).href;
-  try { await navigator.clipboard.writeText(url); $('link').textContent = 'Скопійовано'; } catch { $('link').textContent = 'Посилання в адресному рядку'; }
-  setTimeout(() => { $('link').textContent = 'Копіювати посилання на налаштування'; }, 2000);
+  try {
+    if (navigator.share) await navigator.share({ title: 'SUBIT-TRIT', url });
+    else { await navigator.clipboard.writeText(url); flash('link', 'Скопійовано'); }
+  } catch (e) { if (e.name !== 'AbortError') flash('link', 'Посилання в адресному рядку'); }
 };
-$('png').onclick = () => {
-  const big = document.createElement('canvas'); big.width = big.height = n * 6;
+$('png').onclick = async () => {
+  const big = document.createElement('canvas'); big.width = big.height = n * Math.max(6, Math.ceil(1024 / n));
   const b = big.getContext('2d'); b.imageSmoothingEnabled = false; b.drawImage(cv, 0, 0, big.width, big.height);
-  const a = document.createElement('a'); a.href = big.toDataURL('image/png'); a.download = `subit-trit-${w.t}.png`; a.click();
+  const name = `subit-trit-${w.t}.png`, blob = await new Promise((ok) => big.toBlob(ok, 'image/png'));
+  const file = new File([blob], name, { type: 'image/png' });
+  // на iPhone та iPad меню «Поділитися» дає зберегти у Фото
+  if (navigator.canShare?.({ files: [file] }) && matchMedia('(pointer: coarse)').matches) {
+    try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
 
-fromHash(); setView(view); sync(); reset(); setPlay(playing);
-for (const id of ['speed', 'trail', 'brush']) $(id).nextElementSibling.textContent = $(id).value;
+fromHash(); setView(view); sync(); reset(); setPlay(playing); drawSaved();
+mark(location.hash.length < 2 ? 'spiral' : '');
+for (const id of ['trail', 'brush']) $(id).nextElementSibling.textContent = $(id).value;
 requestAnimationFrame(function loop(ts) {
-  if (playing && !document.hidden && ts - last >= 1000 / +$('speed').value) { last = ts; advance(1); }
+  const rate = +$('speed').value, frame = 1000 / Math.min(rate, 30);
+  if (playing && !document.hidden && ts - last >= frame - 4) {
+    last = ts;
+    const start = performance.now();
+    // швидкі режими: кілька тактів на кадр, але не довше 40 мс, щоб дотики лишалися чутливими
+    let left = Math.max(1, Math.round((rate * frame) / 1000));
+    do advance(1, false); while (--left > 0 && performance.now() - start < 40 && playing);
+    draw();
+  }
   requestAnimationFrame(loop);
 });
 // У вбудованому режимі шапка зайва; при закритті модуля зупиняємося.
 if (window.parent !== window) document.querySelector('body > header').hidden = true;
-addEventListener('message', (e) => { if (e.origin === location.origin && e.data === 'mod-close') setPlay(false); });
+addEventListener('message', (e) => { if (e.origin === location.origin && e.data === 'mod-close') { setPlay(false); setFull(false); clearInterval(show); $('slideshow').value = '0'; } });

@@ -18,6 +18,7 @@ export function rng(seed) {
 }
 
 // init: 'random' | 'blocks' (квадрати 8×8) | 'stripes' (фаза росте вздовж x) | 'seed' (випадковий центр на полі T)
+// | 'duo' (два вири) | 'halves' (половина шуму, половина смуг)
 // | 'vortex' (фаза за кутом навколо чотирьох центрів із почерговим напрямком)
 export function createWorld(n, seed, init = 'random') {
   const r = rng(seed), size = n * n;
@@ -35,6 +36,11 @@ export function createWorld(n, seed, init = 'random') {
         const turn = ((x < half) !== (y < half) ? -1 : 1) * Math.atan2(dy, dx) / (Math.PI / 2);
         a[i] = (Math.floor(turn) + k) & 3;
       }
+      else if (init === 'duo') {
+        const left = x < n / 2, dx = x - (left ? n / 4 : (3 * n) / 4) + 0.5, dy = y - n / 2 + 0.5;
+        a[i] = (Math.floor(((left ? 1 : -1) * Math.atan2(dy, dx)) / (Math.PI / 2)) + k) & 3;
+      }
+      else if (init === 'halves') a[i] = x < n / 2 ? (r() * 4) | 0 : (((x + y + k * 3) / 3) | 0) & 3;
       else a[i] = (r() * 4) | 0;
     }
   });
@@ -53,6 +59,8 @@ export function neighbours(r, moore) {
 // p = { r, moore, threshold, back, gate, dir:[±1,±1,±1], on?:[bool×3], noise?:0..1, wall?:bool }
 // threshold і back: число для всіх осей або масив із трьох. on=false заморожує вісь. noise — частка
 // переходів, замінених випадковим тритом. wall=true: краї не замикаються.
+// tables: по таблиці на вісь замість спільної table; link: 'c' кільце (типово), 'h' ієрархія
+// WHO→WHERE→WHEN, 'i' незалежні осі (формат дослідів E4).
 // table: 64 трити замість порогів (формат дослідів): рядок d*16 + A*4 + B, де d = (фаза попередньої
 // осі − своя) mod 4, A і B — групи 0, 1, 2–3, 4+ кількості сусідів на крок попереду та позаду.
 const BUCKET = (c) => (c < 2 ? c : c < 4 ? 2 : 3);
@@ -65,6 +73,7 @@ export function tick(w, p) {
     const a = s[k], g = s[(k + 2) % 3], out = next[k], dir = p.dir[k];
     d1[k].set(d2[k]);
     const thr = at(p.threshold, k), back = at(p.back, k), on = p.on ? p.on[k] : true;
+    const table = p.tables ? p.tables[k] : p.table, coupled = !(p.link === 'i' || (p.link === 'h' && k === 0));
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
       const i = y * n + x, q = a[i], ahead = (q + dir + 4) & 3, behind = (q - dir + 4) & 3;
       let f = 0, b = 0;
@@ -74,7 +83,7 @@ export function tick(w, p) {
         const v = a[Y * n + X];
         if (v === ahead) f++; else if (v === behind) b++;
       }
-      let d = !on ? 0 : p.table ? p.table[((g[i] - q) & 3) * 16 + BUCKET(dir > 0 ? f : b) * 4 + BUCKET(dir > 0 ? b : f)]
+      let d = !on ? 0 : table ? table[(coupled ? (g[i] - q) & 3 : 0) * 16 + BUCKET(dir > 0 ? f : b) * 4 + BUCKET(dir > 0 ? b : f)]
         : f >= thr + (g[i] >= 2 ? p.gate : 0) ? dir : back > 0 && b >= back ? -dir : 0;
       if (on && p.noise > 0 && w.noise() < p.noise) d = ((w.noise() * 3) | 0) - 1;
       d2[k][i] = d;
