@@ -20,6 +20,8 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Самотести (F1–F36)
         run: node scripts/selftest.cjs index.html
+      - name: Перевірки SUBIT-TRIT
+        run: node scripts/trit/test.mjs
       - name: Міні-серія 5 seed × 3000 кроків (екосистема проти нейтральної моделі)
         run: node scripts/series_cli.cjs neutral 5 3000 series-report.json web=0.8
       - name: Повторюваність звіту (той самий хеш)
