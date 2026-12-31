@@ -2,6 +2,8 @@
 
 Клітинний автомат на станах SUBIT-64 з тритовими переходами. Сторінка `trit.html`, код у `src/trit/`, у [застосунку](https://sciganec.github.io/subit-particle/) відкривається з вкладки «Модулі». Рушій симуляції частинок модуль не змінює.
 
+Підсумок усіх дослідів: [TRIT_SUMMARY.md](TRIT_SUMMARY.md).
+
 ## 1. Що взято зі специфікації, а що додано
 
 Зі специфікації [subit_trit](https://github.com/sciganec/subit-subit/tree/main/spec/subit_trit) (v0.1.1, v0.2.0):
