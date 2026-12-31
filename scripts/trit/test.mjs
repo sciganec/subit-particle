@@ -60,3 +60,17 @@ import { step as labStep, start } from './dyn.mjs';
   assert.deepEqual(Uint8Array.from([...world.s[0], ...world.s[1], ...world.s[2]]), a);
   console.log('TRIT правило-таблиця: збігається з дослідами');
 }
+// таблиці по осях і звʼязки (кільце, ієрархія, незалежні) збігаються з кроком E4
+{
+  const e4 = (await import('node:fs')).readFileSync(new URL('./e4.mjs', import.meta.url), 'utf8');
+  const make = new Function('BK', e4.slice(e4.indexOf('function make'), e4.indexOf('if (!isMainThread)')) + 'return make;')((c) => (c < 2 ? c : c < 4 ? 2 : 3));
+  const n = 24, tables = [0, 1, 2].map((k) => Array.from({ length: 64 }, (_, i) => ((i * (5 + k) + (i >> 2)) % 3) - 1));
+  for (const link of ['c', 'h', 'i']) {
+    const world = createWorld(n, 1), f = make(link, Int8Array.from(tables.flat()), n);
+    let a = start(9, n), b = new Uint8Array(a.length);
+    for (let k = 0; k < 3; k++) world.s[k].set(a.subarray(k * n * n, (k + 1) * n * n));
+    for (let t = 0; t < 20; t++) { tick(world, { r: 1, moore: true, tables, link, threshold: 1, back: 0, gate: 0, dir: [1, 1, 1] }); f(a, b); [a, b] = [b, a]; }
+    assert.deepEqual(Uint8Array.from([...world.s[0], ...world.s[1], ...world.s[2]]), a, link);
+  }
+  console.log('TRIT таблиці по осях і звʼязки: збігаються з дослідами');
+}
