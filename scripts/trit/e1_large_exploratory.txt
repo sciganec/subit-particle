@@ -1,0 +1,29 @@
+fronts 48 1025 1 0.0000
+fronts 64 censored
+wander 48 6106 1 0.0000
+wander 64 censored
+coast 48 654 1 0.0000
+coast 64 1396 1 0.0000
+coast 96 1662 1 0.0000
+coast 128 timeout
+islands 48 711 1 0.0000
+islands 64 747 1 0.0000
+islands 96 timeout
+tides 48 1183 1 0.0000
+tides 64 67576 2 0.0003
+tides 96 14437 1 0.0000
+tides 128 timeout
+boil 48 113042 24 0.0204
+boil 64 censored
+lace 48 835 2 0.4983
+lace 64 517 2 0.4961
+lace 96 1456 4 0.4991
+lace 128 12409 48 0.4879
+twill 48 122 2 0.4957
+twill 64 1137 104 0.4795
+twill 96 2313 478 0.4863
+twill 128 5885 2 0.4990
+spiral 48 4333 1 0.0000
+spiral 64 535 1 0.0000
+spiral 96 358 18 0.3304
+spiral 128 12229 72 0.3337
