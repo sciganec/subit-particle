@@ -18,6 +18,7 @@ export function rng(seed) {
 }
 
 // init: 'random' | 'blocks' (квадрати 8×8) | 'stripes' (фаза росте вздовж x) | 'seed' (випадковий центр на полі T)
+// | 'vortex' (фаза за кутом навколо чотирьох центрів із почерговим напрямком)
 export function createWorld(n, seed, init = 'random') {
   const r = rng(seed), size = n * n;
   const axes = () => [0, 1, 2].map(() => new Uint8Array(size));
@@ -29,6 +30,11 @@ export function createWorld(n, seed, init = 'random') {
       if (init === 'blocks') a[i] = block[((y / 8) | 0) * cells + ((x / 8) | 0)];
       else if (init === 'stripes') a[i] = (((k === 1 ? y : k === 2 ? x + y : x) / 4) | 0) & 3;
       else if (init === 'seed') a[i] = Math.max(Math.abs(x - n / 2), Math.abs(y - n / 2)) < n / 6 ? (r() * 4) | 0 : 0;
+      else if (init === 'vortex') {
+        const half = n / 2, dx = (x % half) - half / 2 + 0.5, dy = (y % half) - half / 2 + 0.5;
+        const turn = ((x < half) !== (y < half) ? -1 : 1) * Math.atan2(dy, dx) / (Math.PI / 2);
+        a[i] = (Math.floor(turn) + k) & 3;
+      }
       else a[i] = (r() * 4) | 0;
     }
   });
@@ -47,6 +53,9 @@ export function neighbours(r, moore) {
 // p = { r, moore, threshold, back, gate, dir:[±1,±1,±1], on?:[bool×3], noise?:0..1, wall?:bool }
 // threshold і back: число для всіх осей або масив із трьох. on=false заморожує вісь. noise — частка
 // переходів, замінених випадковим тритом. wall=true: краї не замикаються.
+// table: 64 трити замість порогів (формат дослідів): рядок d*16 + A*4 + B, де d = (фаза попередньої
+// осі − своя) mod 4, A і B — групи 0, 1, 2–3, 4+ кількості сусідів на крок попереду та позаду.
+const BUCKET = (c) => (c < 2 ? c : c < 4 ? 2 : 3);
 const at = (v, k) => (Array.isArray(v) ? v[k] : v);
 // Крок +dir, якщо принаймні threshold сусідів на крок попереду; інакше крок −dir, якщо back>0 і
 // принаймні back сусідів на крок позаду. gate підвищує поріг осі, коли попередня вісь у F або N.
@@ -65,7 +74,8 @@ export function tick(w, p) {
         const v = a[Y * n + X];
         if (v === ahead) f++; else if (v === behind) b++;
       }
-      let d = !on ? 0 : f >= thr + (g[i] >= 2 ? p.gate : 0) ? dir : back > 0 && b >= back ? -dir : 0;
+      let d = !on ? 0 : p.table ? p.table[((g[i] - q) & 3) * 16 + BUCKET(dir > 0 ? f : b) * 4 + BUCKET(dir > 0 ? b : f)]
+        : f >= thr + (g[i] >= 2 ? p.gate : 0) ? dir : back > 0 && b >= back ? -dir : 0;
       if (on && p.noise > 0 && w.noise() < p.noise) d = ((w.noise() * 3) | 0) - 1;
       d2[k][i] = d;
       out[i] = (q + d + 4) & 3;

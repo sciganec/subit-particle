@@ -7,76 +7,113 @@
 </head>
 <body>
 <header>
-  <h1>SUBIT-TRIT · клітинний автомат</h1>
+  <h1>SUBIT-TRIT</h1>
   <a id="back" href="./index.html">← симуляція</a>
 </header>
 <main>
-  <p class="note">Кожна клітина тримає стан SUBIT-64. Кожна вісь (WHO, WHERE, WHEN) на кожному такті обирає трит: <b>+</b> крок по циклу T→B→F→N, <b>0</b> стояти, <b>−</b> крок назад. Це дослідницька візуалізація, не доказ нових властивостей.</p>
-  <p class="note"><a href="./trit-meta.html">Демонстрація мета-рівня: оператор, знайдений відбором →</a></p>
   <div class="seg" id="view" role="group" aria-label="Що показувати">
     <button type="button" data-v="all" aria-pressed="false">Разом</button>
     <button type="button" data-v="0" aria-pressed="true">WHO</button>
     <button type="button" data-v="1">WHERE</button>
     <button type="button" data-v="2">WHEN</button>
     <button type="button" data-v="move">Трити</button>
+    <button type="button" data-v="trail">Сліди</button>
   </div>
   <canvas id="stage" width="128" height="128" aria-label="Поле клітинного автомата; торкніться клітини, щоб побачити її SUBIT-TRIT"></canvas>
   <div class="legend" id="legend"></div>
-  <div class="ctl">
+  <div class="bar">
     <button id="play" type="button" class="primary">❚❚ Пауза</button>
     <button id="step" type="button">Такт</button>
-    <button id="skip" type="button">+100 тактів</button>
+    <button id="skip" type="button">+100</button>
+    <button id="skip1000" type="button">+1000</button>
     <button id="reset" type="button">Заново</button>
   </div>
   <p id="status" class="note" role="status"></p>
   <canvas id="history" width="600" height="60" aria-label="Історія частки тритів + і −"></canvas>
 
-  <h2>Готові правила</h2>
-  <div class="ctl" id="presets"></div>
-  <p id="preset-note" class="note" role="status"></p>
-  <div class="ctl">
-    <button id="random" type="button">Випадкове правило</button>
-    <button id="save" type="button">Зберегти своє</button>
-    <button id="load" type="button">Відкрити своє</button>
+  <div class="tabs" id="tabs" role="tablist">
+    <button type="button" role="tab" data-t="presets" aria-selected="true">Пресети</button>
+    <button type="button" role="tab" data-t="rule" aria-selected="false">Правило</button>
+    <button type="button" role="tab" data-t="field" aria-selected="false">Поле</button>
+    <button type="button" role="tab" data-t="inspect" aria-selected="false">Клітина</button>
+    <button type="button" role="tab" data-t="about" aria-selected="false">Про модуль</button>
   </div>
 
-  <h2>Правило</h2>
-  <label class="row">Сусідство <select id="moore"><option value="0">Ромб</option><option value="1">Квадрат</option></select></label>
-  <label class="row">Радіус <input id="radius" type="range" min="1" max="3"><output></output></label>
-  <label class="row">Налаштовувати вісь <select id="axis"><option value="all">усі разом</option><option value="0">WHO</option><option value="1">WHERE</option><option value="2">WHEN</option></select></label>
-  <label class="row">Поріг кроку вперед <input id="threshold" type="range" min="1" max="15"><output></output></label>
-  <label class="row">Поріг кроку назад (0 = вимк.) <input id="back2" type="range" min="0" max="15"><output></output></label>
-  <label class="row">Звʼязок осей <input id="gate" type="range" min="0" max="6"><output></output></label>
-  <label class="row">Шум, % <input id="noise" type="range" min="0" max="5" step="0.1"><output></output></label>
-  <div class="ctl" id="dirs">
-    <span class="note">Орієнтація циклу:</span>
-    <button type="button" data-k="0"></button>
-    <button type="button" data-k="1"></button>
-    <button type="button" data-k="2"></button>
-  </div>
-  <div class="ctl" id="ons">
-    <span class="note">Осі, що рухаються:</span>
-    <button type="button" data-k="0"></button>
-    <button type="button" data-k="1"></button>
-    <button type="button" data-k="2"></button>
-  </div>
+  <section id="tab-presets" role="tabpanel">
+    <p id="preset-note" class="note" role="status"></p>
+    <div id="presets"></div>
+    <div class="ctl">
+      <button id="random" type="button">Випадкові пороги</button>
+      <button id="save" type="button">Зберегти своє</button>
+      <button id="load" type="button">Відкрити своє</button>
+    </div>
+  </section>
 
-  <h2>Поле</h2>
-  <label class="row">Розмір <select id="size"><option>64</option><option selected>128</option><option>192</option></select></label>
-  <label class="row">Початковий стан <select id="init"><option value="random">випадковий</option><option value="blocks">квадрати</option><option value="stripes">смуги</option><option value="seed">зерно в центрі</option></select></label>
-  <label class="row">Краї <select id="wall"><option value="0">замкнені в тор</option><option value="1">стіни</option></select></label>
-  <label class="row">Насіння <input id="seed" type="number" inputmode="numeric" value="99"></label>
-  <label class="row">Швидкість, тактів за секунду <input id="speed" type="range" min="1" max="30" value="12"><output>12</output></label>
-  <label class="row">Палітра <select id="palette"><option value="phase">фази</option><option value="mono">сіра</option><option value="contrast">контрастна</option></select></label>
-  <label class="row">Дотик по полю <select id="tool"><option value="inspect">показати клітину</option><option value="0">малювати фазу T</option><option value="1">малювати фазу B</option><option value="2">малювати фазу F</option><option value="3">малювати фазу N</option><option value="noise">кинути випадкову пляму</option></select></label>
-  <div class="ctl">
-    <button id="link" type="button">Копіювати посилання на налаштування</button>
-    <button id="png" type="button">Зберегти PNG</button>
-  </div>
-  <p class="note">Звʼязок: коли попередня вісь клітини у фазі F або N, поріг наступної вищий на це число (WHO → WHERE → WHEN → WHO). Це доповнення модуля; специфікація v0.2 вважає осі незалежними. Повний опис: <a href="https://github.com/sciganec/subit-particle/blob/main/docs/TRIT_MODULE.md" target="_blank" rel="noopener">docs/TRIT_MODULE.md</a>.</p>
+  <section id="tab-rule" role="tabpanel" hidden>
+    <label class="row">Тип правила <select id="mode"><option value="threshold">пороги</option><option value="table">таблиця, 64 трити</option></select></label>
+    <div id="threshold-rule">
+      <label class="row">Сусідство <select id="moore"><option value="0">Ромб</option><option value="1">Квадрат</option></select></label>
+      <label class="row">Радіус <input id="radius" type="range" min="1" max="3"><output></output></label>
+      <label class="row">Налаштовувати вісь <select id="axis"><option value="all">усі разом</option><option value="0">WHO</option><option value="1">WHERE</option><option value="2">WHEN</option></select></label>
+      <label class="row">Поріг кроку вперед <input id="threshold" type="range" min="1" max="15"><output></output></label>
+      <label class="row">Поріг кроку назад (0 = вимк.) <input id="back2" type="range" min="0" max="15"><output></output></label>
+      <label class="row">Звʼязок осей <input id="gate" type="range" min="0" max="6"><output></output></label>
+      <div class="ctl" id="dirs">
+        <span class="note">Орієнтація циклу:</span>
+        <button type="button" data-k="0"></button>
+        <button type="button" data-k="1"></button>
+        <button type="button" data-k="2"></button>
+      </div>
+    </div>
+    <div id="table-rule" hidden>
+      <p class="note">Сусіди: квадрат r=1. Чотири блоки відповідають різниці фаз із попередньою віссю (d). Рядки блока: скільки сусідів на крок попереду, стовпці: позаду (0, 1, 2–3, 4+). Торкніться клітинки, щоб змінити трит.</p>
+      <div id="table-grid"></div>
+      <div class="ctl">
+        <button id="mutate" type="button">Мутація</button>
+        <label>трити <select id="mutate-k"><option>1</option><option selected>2</option><option>4</option><option>8</option></select></label>
+        <button id="undo" type="button">Назад</button>
+        <button id="table-random" type="button">Випадкова таблиця</button>
+      </div>
+      <label class="row">Запис таблиці <input id="table-code" type="text" maxlength="64" spellcheck="false" autocomplete="off"></label>
+    </div>
+    <label class="row">Шум, % <input id="noise" type="range" min="0" max="5" step="0.1"><output></output></label>
+    <div class="ctl" id="ons">
+      <span class="note">Осі, що рухаються:</span>
+      <button type="button" data-k="0"></button>
+      <button type="button" data-k="1"></button>
+      <button type="button" data-k="2"></button>
+    </div>
+  </section>
 
-  <h2>SUBIT-TRIT клітини</h2>
-  <p id="cell" class="cell">Торкніться клітини на полі.</p>
+  <section id="tab-field" role="tabpanel" hidden>
+    <label class="row">Розмір <select id="size"><option>64</option><option selected>128</option><option>192</option><option>256</option></select></label>
+    <label class="row">Початковий стан <select id="init"><option value="random">випадковий</option><option value="blocks">квадрати</option><option value="stripes">смуги</option><option value="seed">зерно в центрі</option><option value="vortex">чотири вири</option></select></label>
+    <label class="row">Краї <select id="wall"><option value="0">замкнені в тор</option><option value="1">стіни</option></select></label>
+    <label class="row">Насіння <input id="seed" type="number" inputmode="numeric" value="99"></label>
+    <div class="ctl"><button id="reseed" type="button">Нове насіння</button></div>
+    <label class="row">Швидкість, тактів за секунду <input id="speed" type="range" min="1" max="60" value="12"><output>12</output></label>
+    <label class="row">Палітра <select id="palette"><option value="phase">фази</option><option value="mono">сіра</option><option value="contrast">контрастна</option><option value="dusk">вечірня</option><option value="ocean">океан</option></select></label>
+    <label class="row">Прибрати спільне обертання фаз <input id="corotate" type="checkbox"></label>
+    <label class="row">Довжина сліду <input id="trail" type="range" min="2" max="60" value="12"><output>12</output></label>
+    <label class="row">Дотик по полю <select id="tool"><option value="inspect">показати клітину</option><option value="0">малювати фазу T</option><option value="1">малювати фазу B</option><option value="2">малювати фазу F</option><option value="3">малювати фазу N</option><option value="noise">кинути випадкову пляму</option></select></label>
+    <label class="row">Пензель <input id="brush" type="range" min="1" max="20" value="5"><output>5</output></label>
+    <label class="row">Зупинитися, коли стан повторився <input id="autostop" type="checkbox"></label>
+    <div class="ctl">
+      <button id="link" type="button">Копіювати посилання на налаштування</button>
+      <button id="png" type="button">Зберегти PNG</button>
+    </div>
+  </section>
+
+  <section id="tab-inspect" role="tabpanel" hidden>
+    <p id="cell" class="cell">Торкніться клітини на полі.</p>
+  </section>
+
+  <section id="tab-about" role="tabpanel" hidden>
+    <p class="note">Кожна клітина тримає стан SUBIT-64. Кожна вісь (WHO, WHERE, WHEN) на кожному такті обирає трит: <b>+</b> крок по циклу T→B→F→N, <b>0</b> стояти, <b>−</b> крок назад. Це дослідницька візуалізація, не доказ нових властивостей.</p>
+    <p class="note">Звʼязок осей: коли попередня вісь клітини у фазі F або N, поріг наступної вищий на це число (WHO → WHERE → WHEN → WHO). Це доповнення модуля; специфікація v0.2 вважає осі незалежними.</p>
+    <p class="note"><a href="./trit-meta.html">Демонстрація мета-рівня: оператор, знайдений відбором →</a></p>
+    <p class="note"><a href="https://github.com/sciganec/subit-particle/blob/main/docs/TRIT_MODULE.md" target="_blank" rel="noopener">Повний опис: docs/TRIT_MODULE.md</a></p>
+  </section>
 </main>
 <script type="module" src="./src/trit/main.mjs"></script>
 </body>

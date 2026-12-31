@@ -49,3 +49,14 @@ for (const t of meta.tasks) {
 }
 assert.equal(passed, 12);
 console.log('TRIT мета-рівень: збігається з дослідом, 12 із 20');
+// правило-таблиця в модулі збігається з кроком дослідів
+import { step as labStep, start } from './dyn.mjs';
+{
+  const table = Array.from({ length: 64 }, (_, i) => ((i * 7 + (i >> 3)) % 3) - 1), n = 32;
+  const world = createWorld(n, 1), flat = start(5, n);
+  for (let k = 0; k < 3; k++) world.s[k].set(flat.subarray(k * n * n, (k + 1) * n * n));
+  let a = flat.slice(), b = new Uint8Array(a.length);
+  for (let t = 0; t < 20; t++) { tick(world, { r: 1, moore: true, table, threshold: 1, back: 0, gate: 0, dir: [1, 1, 1] }); labStep(a, b, table, n); [a, b] = [b, a]; }
+  assert.deepEqual(Uint8Array.from([...world.s[0], ...world.s[1], ...world.s[2]]), a);
+  console.log('TRIT правило-таблиця: збігається з дослідами');
+}
