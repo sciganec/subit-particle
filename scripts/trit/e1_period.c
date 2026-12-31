@@ -33,13 +33,14 @@ int main(int argc, char **argv) {
     K = 3; R = 1; moore = 1; if (rule[0] == 'M') mode = rule[2];
     for (int k = 0; k < 3; k++) for (int i = 0; i < 64; i++) { char ch = rule[rule[0] == 'M' ? 4 + k * 64 + i : 2 + i]; table[k][i] = ch == '-' ? -1 : ch == '+' ? 1 : 0; } }
   else { K = 1; sscanf(rule + 2, "%d,%d,%d,%d,%d", &R, &moore, &thr, &back, &dir); }
+  if (argc > 6 && !strcmp(argv[5], "axes")) K = atoi(argv[6]); // лише перші K осей (замикання в ієрархії)
   nbi = malloc(sizeof(int) * N * 49);
   for (int dy = -R; dy <= R; dy++) for (int dx = -R; dx <= R; dx++) if ((dx || dy) && (moore || abs(dx) + abs(dy) <= R)) nbn++;
   for (int i = 0; i < N; i++) { int j = 0, x = i % n, y = i / n;
     for (int dy = -R; dy <= R; dy++) for (int dx = -R; dx <= R; dx++) if ((dx || dy) && (moore || abs(dx) + abs(dy) <= R))
       nbi[i * nbn + j++] = ((y + dy + n) % n) * n + (x + dx + n) % n; }
   uint8_t *x0 = malloc(K * N), *tort = malloc(K * N), *hare = malloc(K * N), *tmp = malloc(K * N);
-  if (argc > 5) { // перевірка паритету: стан зі stdin, T кроків без нормування
+  if (argc > 6 && !strcmp(argv[5], "dump")) { // перевірка паритету: стан зі stdin, T кроків без нормування
     if (fread(x0, 1, K * N, stdin) != (size_t)(K * N)) return 1;
     for (int t = atoi(argv[6]); t > 0; t--) { step(x0, tmp); memcpy(x0, tmp, K * N); }
     fwrite(x0, 1, K * N, stdout); return 0;
