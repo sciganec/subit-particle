@@ -35,3 +35,17 @@ for (const init of ['random', 'blocks', 'stripes', 'seed']) {
   assert.ok(d.s.every((v) => v.every((u) => u < 4)));
 }
 console.log('TRIT: усі перевірки пройдено');
+// демонстрація мета-рівня рахує те саме, що й дослід
+import { readFileSync } from 'node:fs';
+import { evaluate, layers } from './ladder.mjs';
+import { score, apply } from '../../src/trit/meta-core.mjs';
+const meta = JSON.parse(readFileSync(new URL('../../src/trit/meta-data.json', import.meta.url)));
+let passed = 0;
+for (const t of meta.tasks) {
+  const rules = [...t.below.map((r) => Int8Array.from(r)), apply(meta.P, Int8Array.from(t.below[2]))];
+  const mine = score(rules, t.s, 3);
+  assert.equal(mine, evaluate(rules, [0, 1, 2, 3].map((k) => layers(t.s * 10 + k, 5)), 3));
+  if (mine >= meta.target) passed++;
+}
+assert.equal(passed, 12);
+console.log('TRIT мета-рівень: збігається з дослідом, 12 із 20');

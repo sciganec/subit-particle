@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SUBIT-PARTICLE · SUBIT-TRIT мета-рівень</title>
+</head>
+<body>
+<header>
+  <h1>SUBIT-TRIT · мета-рівень</h1>
+  <a href="./trit.html">← SUBIT-TRIT</a>
+</header>
+<main>
+  <p class="note">Три нижні шари вже навчені. Четвертий має триматися від третього на заданий зсув фази. <b>Зелене</b> — залежність виконується, темне — ні. Поріг успіху 72 %.</p>
+  <p class="note">Правило четвертого шару отримується <b>без донавчання</b> чотирма способами. Оператор P знайдений відбором на інших задачах (насіння 8100–8109).</p>
+  <label class="row">Задача (насіння) <select id="seed"></select></label>
+  <label class="row">Зсув c <select id="offset">
+    <option value="3">3: на цьому оператор навчали</option>
+    <option value="0">0: не бачив</option>
+    <option value="2">2: не бачив</option>
+    <option value="1">1: залежність нижніх шарів</option>
+  </select></label>
+  <div class="ctl">
+    <button id="play" type="button" class="primary">❚❚ Пауза</button>
+    <button id="reset" type="button">Заново</button>
+  </div>
+  <div id="panels" class="panels"></div>
+  <p id="tick" class="note" role="status"></p>
+  <h2>Усі 20 задач</h2>
+  <p class="note">Скільки з них проходять поріг одразу, для вибраного зсуву.</p>
+  <div class="ctl"><button id="all" type="button">Порахувати</button></div>
+  <p id="summary" class="cell">Ще не пораховано.</p>
+  <p class="note">Що це показує: спосіб перенесення, знайдений на досвіді, працює на нових задачах тієї самої залежності. Чого не показує: самовдосконалення оператора і перенесення на нові залежності. Простір операторів задала людина. Деталі: <a href="https://github.com/sciganec/subit-particle/blob/main/docs/TRIT_R5_RESULTS.md" target="_blank" rel="noopener">docs/TRIT_R5_RESULTS.md</a>.</p>
+</main>
+<script type="module" src="./src/trit/meta.mjs"></script>
+</body>
+</html>
