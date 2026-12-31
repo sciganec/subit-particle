@@ -36,7 +36,7 @@ const PRESETS = {
   chiral: ['Хіральність', 'Орієнтація осей обернена.', { dir: [-1, 1, -1] }],
 };
 const GROUPS = [
-  ['Довгограючі (знайдені пошуком)', ['fronts', 'wander', 'coast', 'islands', 'tides', 'boil', 'lace', 'twill']],
+  ['Тривалі (знайдені пошуком)', ['fronts', 'wander', 'coast', 'islands', 'tides', 'boil', 'lace', 'twill']],
   ['Хвилі й спіралі', ['spiral', 'vortex', 'wall', 'noisy', 'weave', 'seed']],
   ['Візерунки', ['stripes', 'two', 'maze', 'mixed', 'gate', 'chiral']],
 ];
