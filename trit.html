@@ -74,10 +74,12 @@
   </section>
 
   <section id="tab-rule" role="tabpanel" hidden>
-    <label class="row">Тип правила <select id="mode"><option value="threshold">пороги</option><option value="table">таблиця, 64 трити</option></select></label>
-    <div id="threshold-rule">
+    <label class="row">Тип правила <select id="mode"><option value="threshold">пороги</option><option value="table">таблиця, 64 трити</option><option value="gen">народження й відновлення</option><option value="cycle">довгий цикл</option></select></label>
+    <div id="shape">
       <label class="row">Сусідство <select id="moore"><option value="0">Ромб</option><option value="1">Квадрат</option></select></label>
       <label class="row">Радіус <input id="radius" type="range" min="1" max="3"><output></output></label>
+    </div>
+    <div id="threshold-rule">
       <label class="row">Налаштовувати вісь <select id="axis"><option value="all">усі разом</option><option value="0">WHO</option><option value="1">WHERE</option><option value="2">WHEN</option></select></label>
       <label class="row">Поріг кроку вперед <input id="threshold" type="range" min="1" max="15"><output></output></label>
       <label class="row">Поріг кроку назад (0 = вимк.) <input id="back2" type="range" min="0" max="15"><output></output></label>
@@ -88,6 +90,16 @@
         <button type="button" data-k="1"></button>
         <button type="button" data-k="2"></button>
       </div>
+    </div>
+    <div id="gen-rule" hidden>
+      <p class="note">Фаза T: спокій, B: збудження, F і N: відновлення. Цифри означають кількість збуджених сусідів.</p>
+      <label class="row">Народження при <input id="birth" type="text" inputmode="numeric" maxlength="9"></label>
+      <label class="row">Виживання при (порожньо = Greenberg-Hastings) <input id="survive" type="text" inputmode="numeric" maxlength="9"></label>
+    </div>
+    <div id="cycle-rule" hidden>
+      <p class="note">Один цикл через коди клітини (осі WHO і WHERE): за крок змінюється одна вісь.</p>
+      <label class="row">Фаз у циклі <select id="length"><option>8</option><option>16</option></select></label>
+      <label class="row">Поріг <input id="cthr" type="range" min="1" max="15"><output></output></label>
     </div>
     <div id="table-rule" hidden>
       <label class="row">Таблиці <select id="tables"><option value="shared">одна на всі осі</option><option value="own">своя для кожної осі</option></select></label>
@@ -120,7 +132,7 @@
     <label class="row">Насіння <input id="seed" type="number" inputmode="numeric" value="99"></label>
     <div class="ctl"><button id="reseed" type="button">Нове насіння</button></div>
     <label class="row">Швидкість, тактів за секунду <select id="speed"><option>1</option><option>2</option><option>4</option><option>6</option><option>8</option><option selected>12</option><option>20</option><option>30</option><option>60</option><option>120</option><option>240</option></select></label>
-    <label class="row">Палітра <select id="palette"><option value="calm" selected>мʼяка, рівнояскрава</option><option value="twilight">сутінкова</option><option value="phase">фази</option><option value="mono">сіра</option><option value="contrast">контрастна</option><option value="dusk">вечірня</option><option value="ocean">океан</option></select></label>
+    <label class="row">Палітра <select id="palette"><option value="calm" selected>мʼяка, рівнояскрава</option><option value="twilight">сутінкова</option><option value="night">нічна</option><option value="phase">фази</option><option value="mono">сіра</option><option value="contrast">контрастна</option><option value="dusk">вечірня</option><option value="ocean">океан</option></select></label>
     <label class="row">Перехід між тактами <select id="fade"><option value="sharp">різкий</option><option value="smooth" selected>плавний</option><option value="glow">з післясвітінням</option></select></label>
     <label class="row">Обмежувати блимання <input id="limit" type="checkbox" checked></label>
     <p class="note">Для яскравих палітр і видів «Разом», «Трити», «Сліди» швидкість не перевищує 6 тактів за секунду. Мʼяка палітра не обмежується.</p>

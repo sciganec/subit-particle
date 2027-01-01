@@ -104,3 +104,39 @@ import { step as labStep, start } from './dyn.mjs';
     assert.ok(select('palette').includes(`value="${palette}"`), palette);
   }
 }
+// нові родини: тритові кроки, еталонні переходи Generations і довгого циклу, симетрія
+{
+  const { createCycle, cycleState, cycleIndex } = await import('../../src/trit/core.mjs');
+  const { PALETTES, even, wheel } = await import('../../src/trit/look.mjs');
+  for (const L of [8, 16]) {
+    assert.ok(even(wheel(PALETTES.calm, L)));
+    for (let i = 0; i < L; i++) {
+      const a = cycleState(i), b = cycleState((i + 1) % L);
+      assert.equal(a.filter((q, k) => q !== b[k]).length, 1, `${L}:${i}`);
+      assert.ok(a.every((q, k) => cycDist(q, b[k]) <= 1));
+      assert.equal(cycleIndex(a[0], a[1]), i);
+    }
+  }
+  // еталон: прямий перерахунок за означенням
+  const n = 20, around = (f, i) => { let c = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && f(((((i / n) | 0) + dy + n) % n) * n + (((i % n) + dx + n) % n))) c++; return c; };
+  const base = { r: 1, moore: true, threshold: [2, 2, 2], back: [0, 0, 0], gate: 0, dir: [1, 1, 1] };
+  const g = createWorld(n, 4);
+  for (let t = 0; t < 10; t++) {
+    const was = g.s.map((a) => a.slice()); tick(g, { ...base, gen: { b: '2', s: '345' } });
+    was.forEach((a, k) => a.forEach((q, i) => {
+      const c = around((j) => a[j] === 1, i);
+      assert.equal(g.s[k][i], q === 0 ? (c === 2 ? 1 : 0) : q === 1 ? ([3, 4, 5].includes(c) ? 1 : 2) : (q + 1) % 4);
+    }));
+  }
+  for (const L of [8, 16]) {
+    const y = createCycle(n, 4, 'random', L), read = () => Array.from({ length: n * n }, (_, i) => cycleIndex(y.s[0][i], y.s[1][i]));
+    for (let t = 0; t < 30; t++) {
+      const was = read(); tick(y, { ...base, cycle: L });
+      read().forEach((v, i) => { const next = (was[i] + 1) % L; assert.equal(v, around((j) => was[j] === next, i) >= 2 ? next : was[i]); });
+    }
+  }
+  const m = createCycle(n, 2, 'kaleido', 8);
+  for (let t = 0; t < 30; t++) tick(m, { ...base, cycle: 8 });
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) assert.equal(m.s[0][y * n + x], m.s[0][x * n + (n - 1 - y)]);
+}
+console.log('TRIT нові родини: збігаються з означеннями');
