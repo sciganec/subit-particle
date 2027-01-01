@@ -2,75 +2,12 @@ import './style.css';
 import { BITS, NAMES, code, createCycle, createWorld, cycleIndex, tick, tritOf } from './core.mjs';
 import { PALETTES, effectiveRate, wheel } from './look.mjs';
 import { SIZE, TICKS, ruleOf } from './evolve.mjs';
+import { BASE, BEAUTY, GROUPS, PRESETS } from './presets.mjs';
+const THUMBS = import.meta.glob('./thumbs/*.png', { eager: true, query: '?url', import: 'default' });
 
 const $ = (id) => document.getElementById(id);
 const cv = $('stage'), cx = cv.getContext('2d'), hx = $('history').getContext('2d');
 const AX = ['WHO', 'WHERE', 'WHEN'];
-const BASE = { r: 2, moore: false, threshold: [3, 3, 3], back: [0, 0, 0], gate: 0, dir: [1, 1, 1], on: [true, true, true], noise: 0, wall: false };
-// назва, опис, зміни правила відносно BASE, початковий стан, обертання фону, вигляд
-const Q1 = { r: 1, moore: true, threshold: [3, 3, 3] }, TWO = { moore: true, threshold: [5, 5, 5], back: [7, 7, 7] };
-const FOSSIL = { moore: true, threshold: [9, 9, 9] };
-// warm: стільки тактів проходить до першого кадру, щоб спіралі вже були закручені.
-const look = (palette, speed, seed = 99, warm = 0) => ({ palette, speed: String(speed), seed, size: '128', warm });
-const PRESETS = {
-  whirl: ['Великий вир', 'Одна спіраль на все поле.', { cycle: 16, moore: true, threshold: [3, 3, 3], wall: true }, 'giant', false, look('lagoon', 12, 99, 100)],
-  shell: ['Мушля', 'Тугий шестикутний сувій від центру.', { threshold: [3, 3, 3], wall: true }, 'giant', false, look('ember', 8, 99, 100)],
-  galaxy: ['Галактика', 'Три широкі рукави навколо спільного ядра.', { cycle: 16, moore: true, threshold: [3, 3, 3], wall: true }, 'galaxy', false, look('calm', 12, 99, 120)],
-  meander: ['Меандр', 'Шістнадцять квадратних спіралей, мов грецький орнамент.', { cycle: 8, r: 1, moore: true, threshold: [1, 1, 1] }, 'grid', false, look('ember', 8, 99, 100)],
-  curly: ['Кучері', 'Сітка малих круглих завитків.', { r: 1, moore: true, threshold: [3, 3, 3] }, 'grid', false, look('lagoon', 8, 99, 100)],
-  towers: ['Нічні вежі', 'Тонкі квадратні витки на темному тлі.', { r: 1, moore: true, gen: { b: '12345678', s: '' } }, 'galaxy', false, look('night', 6, 99, 80)],
-  nebula: ['Туманності', 'Шістнадцять фаз: широкі мʼякі спіралі з плавними переходами.', { cycle: 16, moore: true, threshold: [3, 3, 3] }, 'vortex', false, look('calm', 12, 99, 100)],
-  aurora: ['Сяйво', 'Шістнадцять фаз із шуму: хвилі, що переливаються.', { cycle: 16, moore: true, threshold: [2, 2, 2] }, 'random', false, look('lagoon', 12, 99, 120)],
-  eight: ['Восьмиколірні вири', 'Десятки малих спіралей із восьми фаз.', { cycle: 8, moore: true, threshold: [3, 3, 3] }, 'random', false, look('calm', 12, 99, 100)],
-  carpet: ['Килим', 'Чотири квадратні спіралі з восьми фаз.', { cycle: 8, threshold: [2, 2, 2] }, 'vortex', false, look('calm', 12, 99, 100)],
-  labyrinth: ['Лабіринт спіралей', 'Збуджуване середовище: тонкі квадратні витки.', { r: 1, moore: true, gen: { b: '12345678', s: '' } }, 'blocks', false, look('night', 6, 99, 60)],
-  sparks: ['Іскри', 'Правило Star Wars на темному тлі, дзеркальний старт.', { r: 1, moore: true, gen: { b: '2', s: '345' } }, 'mirror', false, look('night', 6)],
-  scrolls: ['Шестикутні сувої', 'Чотири великі спіралі обертаються без кінця.', {}, 'vortex', false, look('calm', 8, 99, 80)],
-  woven: ['Плетені сувої', 'Квадратні спіралі з тканою фактурою.', { back: [4, 4, 4] }, 'vortex', false, look('calm', 8, 99, 80)],
-  twin: ['Два сувої', 'Повільні широкі витки в глибоких кольорах.', FOSSIL, 'duo', false, look('twilight', 6, 99, 80)],
-  curls: ['Завитки', 'Багато малих спіралей, що виростають із квадратів.', Q1, 'blocks', false, look('calm', 12)],
-  continents: ['Материки', 'Великі спокійні області з рваними берегами.', FOSSIL, 'random', false, look('twilight', 6, 99, 150)],
-  silk: ['Шовкові стрічки', 'Хвилясті смуги з дрібним мерехтливим зерном.', TWO, 'random', false, look('calm', 8)],
-  rosette: ['Розетка', 'Калейдоскоп із восьми фаз: кільця завитків навколо центру.', { cycle: 8, moore: true, threshold: [3, 3, 3] }, 'kaleido', false, look('ember', 12, 1, 250)],
-  ornament: ['Живий орнамент', 'Квадратні меандри з восьмикратною симетрією.', { cycle: 8, threshold: [2, 2, 2] }, 'kaleido', false, look('calm', 12, 7, 300)],
-  snow: ['Мандала', 'Симетричні спіральні кола, що дихають без кінця.', { cycle: 8, r: 3, threshold: [3, 3, 3] }, 'kaleido', false, look('lagoon', 12, 1, 250)],
-  wings: ['Крила', 'Великі дзеркальні спіралі.', { cycle: 8, r: 3, moore: true, threshold: [5, 5, 5] }, 'mirror', false, look('calm', 12, 7, 250)],
-  layers: ['Порядок над хаосом', 'Ієрархія: вісь WHO впорядкована, керовані осі майже хаотичні. Перемикайте осі.', { tables: '++-+++00-+0++--++++0+-+--+-0+++---+---000++-+++--0-+000++0-0-+++00000000000000000+000000000+0000000000000000000+0-00000000-000-000+0000000000000000000000-000000000+000000+000000+-0000000000000', link: 'h' }, 'random', true],
-  shores: ['Широкі береги', 'Ієрархія: великі області на WHO, дрібна фактура на інших осях.', { tables: '++++++00-+00+--++++0+-+--+-0+++---+---000++-+++--0-+000++0-0-+++00000000000000000+000000000+0000000000000000000+0-00000000-0000000+00000000000000000000000000000000+000000000000++-0000000000000', link: 'h' }, 'random', true],
-  clouds: ['Хмари', 'Квадрат r=3: плавні різнокольорові потоки. Дивіться «Разом».', { r: 3, moore: true, threshold: [9, 9, 9], back: [10, 10, 10] }],
-  patches: ['Клапті', 'Звʼязок осей і кроки назад: рухомі плями.', { threshold: [3, 3, 3], back: [3, 3, 3], gate: 1 }],
-  duo: ['Два вири', 'Два спіральні центри з протилежним напрямком.', {}, 'duo'],
-  swirls: ['Багато вирів', 'Квадрат r=1, поріг 3, старт із квадратів: десятки спіралей.', { r: 1, moore: true, threshold: [3, 3, 3] }, 'blocks'],
-  front: ['Хвиля проти шуму', 'Ліворуч шум, праворуч смуги: хто кого поглине.', {}, 'halves'],
-  fronts: ['Живі фронти', 'Спіральні фронти між двома доменами. Обертання фону прибрано.', { table: '-++0+-+0+-+-0-+--++---+0--0-0+0+---+--0+-0-0-+---++--+-+-+-+-0+0' }, 'random', true],
-  wander: ['Блукальні стрічки', 'Густа мережа вузьких хвиль, що постійно перебудовується.', { table: '-++0+-+0+-+-0-+--++---+0--0-0+00--0+--0+-0-0-+---++--+-+-+-+-0+0' }, 'random', true],
-  coast: ['Узбережжя', 'Два великі домени з нерівною рухомою межею.', { table: '-+0+++-0++0+-000+++-+-+0+---000+++-+-++-+00-+0-+++00--0+-000+++0' }, 'random', true],
-  islands: ['Острови', 'Замкнені області, межі яких повільно переповзають.', { table: '-+0+++-0++0+-000+++-+-+0+---000+++-+-++-+00-00-++-00--0+-000+++0' }, 'random', true],
-  tides: ['Припливи', 'Довгі майже вертикальні фронти йдуть полем.', { table: '-+0++++0++0+-000+++++-+0+---000+++-+-++-+00-00-++-00--0+-000+++0' }, 'random', true],
-  boil: ['Кипіння', 'Дрібний шум, усередині якого плавають згустки змін.', { table: '++-000-+--0+--0-+0---0000000+0000+0+0000++0000+00-+00-+--00--00+' }, 'random', true],
-  lace: ['Мереживо', 'Квадрат r=1, пороги 2 і 2: фактурні хвилі.', { r: 1, moore: true, threshold: [2, 2, 2], back: [2, 2, 2], dir: [1, 1, 1] }, 'random', true],
-  twill: ['Саржа', 'Квадрат r=2, пороги 6 і 7: косі смуги з плетеною фактурою.', { r: 2, moore: true, threshold: [6, 6, 6], back: [7, 7, 7], dir: [1, -1, 1] }, 'random', true],
-  spiral: ['Спіралі', 'Ромб r=2, поріг 3: спіральні хвилі приблизно після 300 тактів.', {}],
-  vortex: ['Чотири вири', 'Спіралі з чотирьох заданих центрів із почерговим напрямком.', {}, 'vortex'],
-  wall: ['Вир у стінах', 'Ті самі спіралі, але краї не замкнені.', { wall: true }],
-  noisy: ['Спіралі з шумом', 'Шум 0,5 %: вири народжуються й зникають.', { noise: 0.005 }],
-  seed: ['Зерно', 'Випадковий центр на однорідному полі розходиться квадратними хвилями.', { r: 1, moore: true, threshold: [1, 1, 1] }, 'seed'],
-  stripes: ['Смуги', 'Біжучі смуги з тремтячими краями.', { noise: 0.01 }, 'stripes'],
-  two: ['Два напрямки', 'Кроки вперед і назад: великі плями з дрібним візерунком.', { moore: true, threshold: [5, 5, 5], back: [7, 7, 7] }],
-  weave: ['Візерунчасті вири', 'Низький поріг назад: спіралі з фактурою.', { back: [4, 4, 4] }],
-  maze: ['Лабіринт', 'Ближні сусіди, кроки в обидва боки.', { r: 1, moore: true, back: [3, 3, 3] }],
-  mixed: ['Осі по-різному', 'Пороги 3, 5, 1: порівняйте вигляд WHO, WHERE і WHEN.', { threshold: [3, 5, 1] }],
-  gate: ['Звʼязок осей', 'Одна вісь підвищує поріг наступної: рух майже згасає.', { gate: 1 }],
-  chiral: ['Хіральність', 'Орієнтація осей обернена.', { dir: [-1, 1, -1] }],
-};
-const BEAUTY = ['nebula', 'rosette', 'whirl', 'scrolls', 'snow', 'meander', 'galaxy', 'eight', 'ornament', 'sparks', 'shell', 'aurora', 'woven', 'wings', 'curly', 'twin', 'carpet', 'towers', 'curls', 'labyrinth', 'continents', 'silk'];
-const GROUPS = [
-  ['Краса', BEAUTY],
-  ['Хвилі й спіралі', ['spiral', 'duo', 'vortex', 'swirls', 'front', 'wall', 'noisy', 'weave', 'seed']],
-  ['Осі й кольори', ['layers', 'shores', 'clouds', 'patches']],
-  ['Тривалі (знайдені пошуком)', ['fronts', 'wander', 'coast', 'islands', 'tides', 'boil', 'lace', 'twill']],
-  ['Візерунки', ['stripes', 'two', 'maze', 'mixed', 'gate', 'chiral']],
-];
 const OWN = 'subit-trit-own', LIST = 'subit-trit-saved';
 const ORDER = GROUPS.flatMap((g) => g[1]);
 let editAxis = 0;
@@ -252,7 +189,17 @@ function mark(id) {
   $('current').textContent = id ? PRESETS[id][0] : 'Власні налаштування';
 }
 
-function reset(soft = false) {
+// warming: такти, які ще треба прокрутити перед показом; поле тим часом тримає попередню картину.
+let warming = null;
+const warmUp = (ticks, soft = false) => { warming = { left: ticks, soft }; $('status').textContent = 'Формується…'; };
+function warmStep() {
+  const start = performance.now();
+  do advance(1, false); while (--warming.left > 0 && performance.now() - start < 30);
+  if (warming.left > 0) return;
+  const { soft } = warming; warming = null; draw(soft);
+}
+function reset(soft = false, hold = false) {
+  warming = null;
   unzoom();
   const keep = soft && n === +$('size').value && shown;
   n = +$('size').value;
@@ -260,15 +207,17 @@ function reset(soft = false) {
   dissolve = keep ? performance.now() + 2500 : 0;
   const seed = Number($('seed').value) || 99;
   w = p.cycle ? createCycle(n, seed, $('init').value, p.cycle) : createWorld(n, seed, $('init').value);
-  sel = -1; history = []; bg = [0, 0, 0]; drift = [0, 0, 0]; age = new Uint8Array(n * n).fill(255); signature = ''; attractor = ''; $('cell').textContent = 'Торкніться клітини на полі.'; draw(!!keep);
+  sel = -1; history = []; bg = [0, 0, 0]; drift = [0, 0, 0]; age = new Uint8Array(n * n).fill(255); signature = ''; attractor = ''; $('cell').textContent = 'Торкніться клітини на полі.'; if (!hold) draw(!!keep);
 }
 const setPlay = (v) => { playing = v; $('play').textContent = v ? '❚❚ Пауза' : '▶ Пуск'; };
 
 // Налаштування в адресі: тільки відомі поля в дозволених межах.
-const SELECTS = ['size', 'init', 'seed', 'speed', 'palette', 'trail', 'brush', 'fade'];
+const SELECTS = ['size', 'init', 'seed', 'speed', 'palette', 'trail', 'brush', 'fade', 'calm-every'];
 const packed = () => (p.tables ? { ...p, table: undefined, tables: p.tables.map(tableString).join('') } : p.table ? { ...p, table: tableString(p.table) } : p);
+const MAX_RESTORE = 3000;
+let restoreTicks = 0;
 function toHash() {
-  return '#' + encodeURIComponent(JSON.stringify({ p: packed(), view, corotate: $('corotate').checked, ui: Object.fromEntries(SELECTS.map((id) => [id, $(id).value])) }));
+  return '#' + encodeURIComponent(JSON.stringify({ p: packed(), t: Math.min(w.t, MAX_RESTORE), view, corotate: $('corotate').checked, ui: Object.fromEntries(SELECTS.map((id) => [id, $(id).value])) }));
 }
 function fromHash(hash = location.hash) {
   if (hash.length < 2) return;
@@ -277,6 +226,7 @@ function fromHash(hash = location.hash) {
     const num = (v, lo, hi, def) => (Number.isFinite(v) && v >= lo && v <= hi ? v : def);
     const three = (v, f, def) => (Array.isArray(v) && v.length === 3 ? v.map((x, i) => f(x, def[i])) : def);
     const q = h.p || {};
+    restoreTicks = Math.round(num(h.t, 0, MAX_RESTORE, 0));
     p = {
       r: Math.round(num(q.r, 1, 3, BASE.r)), moore: !!q.moore, wall: !!q.wall,
       threshold: three(q.threshold, (x, d) => Math.round(num(x, 1, 15, d)), BASE.threshold),
@@ -365,6 +315,10 @@ for (const [title, ids] of GROUPS) {
     const [name, note] = PRESETS[id];
     const el = document.createElement('button'); el.type = 'button'; el.dataset.p = id; el.setAttribute('aria-pressed', 'false');
     const head = document.createElement('b'), text = document.createElement('span'); head.textContent = name; text.textContent = note;
+    const src = THUMBS[`./thumbs/${id}.png`];
+    if (src && ids === BEAUTY) {
+      const pic = new Image(96, 96); pic.src = src; pic.alt = ''; pic.loading = 'lazy'; el.append(pic); box.classList.add('gallery');
+    }
     el.append(head, text); box.append(el);
   }
   $('presets').append(h, box);
@@ -379,8 +333,8 @@ function apply(id, soft = false) {
   legend();
   $('corotate').checked = corotate;
   p = ruleFrom(change);
-  undo = []; editAxis = 0; $('init').value = init; $('seed').value = style.seed ?? 99; $('preset-note').textContent = note; sync(); reset(soft); mark(id); setPlay(playing);
-  if (style.warm) { advance(style.warm, false); draw(soft); }
+  undo = []; editAxis = 0; $('init').value = init; $('seed').value = style.seed ?? 99; $('preset-note').textContent = note; sync(); reset(soft, !!style.warm); mark(id); setPlay(playing);
+  if (style.warm) warmUp(style.warm, soft);
 }
 $('presets').onclick = (e) => {
   const id = e.target.closest('button')?.dataset.p;
@@ -405,25 +359,38 @@ function saved() {
 function store(list) {
   try { localStorage.setItem(LIST, JSON.stringify(list)); return true; } catch { return false; }
 }
+// маленька картинка поточного поля для списку збережених
+function snapshot() {
+  snap();
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  c.getContext('2d').drawImage(cv, 0, 0, 64, 64);
+  return c.toDataURL('image/png');
+}
+function restore() {
+  reset(false, !!restoreTicks);
+  if (restoreTicks) warmUp(restoreTicks);
+  restoreTicks = 0;
+}
 function drawSaved() {
   $('saved').replaceChildren(...saved().map((x, i) => {
     const li = document.createElement('li'), open = document.createElement('button'), del = document.createElement('button');
-    open.type = del.type = 'button'; open.textContent = x.name; open.dataset.open = i; del.textContent = '✕'; del.dataset.del = i;
+    open.type = del.type = 'button'; open.textContent = x.name; open.dataset.open = i;
+    if (/^data:image\/png;base64,[\w+/=]+$/.test(x.pic)) { const img = new Image(); img.src = x.pic; img.alt = ''; open.prepend(img); } del.textContent = '✕'; del.dataset.del = i;
     del.setAttribute('aria-label', `Видалити «${x.name}»`);
     li.append(open, del); return li;
   }));
 }
 $('save').onclick = () => {
   const list = saved(), name = $('save-name').value.trim() || `Моє ${list.length + 1}`;
-  const ok = store([...list.filter((x) => x.name !== name), { name, hash: toHash() }].slice(-30));
+  const ok = store([...list.filter((x) => x.name !== name), { name, hash: toHash(), pic: snapshot() }].slice(-30));
   $('preset-note').textContent = ok ? `Збережено: ${name}.` : 'Браузер не дозволяє зберегти.';
   $('save-name').value = ''; drawSaved();
 };
 $('saved').onclick = (e) => {
-  const list = saved(), { open, del } = e.target.dataset;
+  const list = saved(), { open, del } = e.target.closest('button')?.dataset ?? {};
   if (del !== undefined) { store(list.filter((_, i) => i !== +del)); drawSaved(); return; }
   if (open === undefined || !list[+open]) return;
-  fromHash(list[+open].hash); remember(); setView(view); sync(); reset(); mark(''); $('current').textContent = list[+open].name;
+  fromHash(list[+open].hash); remember(); setView(view); sync(); restore(); mark(''); $('current').textContent = list[+open].name;
 };
 
 // Перемикання пресетів стрілками й само.
@@ -450,7 +417,8 @@ function setCalm(on) {
     document.body.classList.add('calm'); setFull(true); setView('0');
     if (!BEAUTY.includes(chosen)) apply(BEAUTY[0], true);
     setPlay(true);
-    calm = setInterval(() => { if (!document.hidden) apply(BEAUTY[(BEAUTY.indexOf(chosen) + 1) % BEAUTY.length], true); }, 30000);
+    const every = +$('calm-every').value;
+    if (every) calm = setInterval(() => { if (!document.hidden) apply(BEAUTY[(BEAUTY.indexOf(chosen) + 1) % BEAUTY.length], true); }, every * 1000);
   } else { document.body.classList.remove('calm'); setFull(false); setPlay(wasPlaying); }
   keepAwake();
 }
@@ -639,13 +607,13 @@ function openFind(g) {
   $('corotate').checked = false; $('size').value = SIZE; $('init').value = g.init; $('seed').value = g.seed;
   $('palette').value = g.palette; $('speed').value = g.kind === 'gen' ? '6' : '12';
   undo = []; setView('0'); sync(); reset(); mark(''); $('current').textContent = 'Знахідка';
-  advance(TICKS, false); draw(); $('preset-note').textContent = `Знахідка: ${describe(g)}.`;
+  warmUp(TICKS); $('preset-note').textContent = `Знахідка: ${describe(g)}.`;
 }
 $('search-new').onclick = () => search();
 $('search-more').onclick = () => search(parent);
 $('keep').onclick = () => {
   const list = saved(), name = `Знахідка ${list.filter((x) => x.name.startsWith('Знахідка')).length + 1}`;
-  const ok = store([...list.filter((x) => x.name !== name), { name, hash: toHash() }].slice(-30));
+  const ok = store([...list.filter((x) => x.name !== name), { name, hash: toHash(), pic: snapshot() }].slice(-30));
   $('search-status').textContent = ok ? `Збережено: «${name}» (вкладка «Пресети»).` : 'Браузер не дозволяє зберегти.';
   drawSaved();
 };
@@ -687,14 +655,15 @@ $('clip').onclick = async () => {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
 
-fromHash(); remember(); soften(); setView(view); sync(); reset(); setPlay(playing); drawSaved();
+fromHash(); remember(); soften(); setView(view); sync(); restore(); setPlay(playing); drawSaved();
 if (location.hash.length < 2) apply(BEAUTY[0]); else mark('');
 for (const id of ['trail', 'brush']) $(id).nextElementSibling.textContent = $(id).value;
 requestAnimationFrame(function loop(ts) {
   const speed = rate(), frame = 1000 / Math.min(speed, 30), dt = Math.min(100, ts - before);
   before = ts;
   // під обмеженням кадр не коротший за заданий: інакше тактів було б більше за межу
-  if (playing && !document.hidden && ts - last >= frame - (speed < +$('speed').value || speed <= 6 ? 0 : 4)) {
+  if (warming) warmStep();
+  else if (playing && !document.hidden && ts - last >= frame - (speed < +$('speed').value || speed <= 6 ? 0 : 4)) {
     last = ts;
     const start = performance.now();
     // швидкі режими: кілька тактів на кадр, але не довше 40 мс, щоб дотики лишалися чутливими

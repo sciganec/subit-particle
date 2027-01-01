@@ -96,7 +96,7 @@ import { step as labStep, start } from './dyn.mjs';
 }
 // кожна швидкість і палітра з пресетів є серед варіантів у trit.html
 {
-  const src = readFileSync(new URL('../../src/trit/main.mjs', import.meta.url), 'utf8'), html = readFileSync(new URL('../../trit.html', import.meta.url), 'utf8');
+  const src = readFileSync(new URL('../../src/trit/presets.mjs', import.meta.url), 'utf8'), html = readFileSync(new URL('../../trit.html', import.meta.url), 'utf8');
   const select = (id) => html.match(new RegExp(`<select id="${id}">(.*?)</select>`))[1];
   const looks = [...src.matchAll(/look\('(\w+)', (\d+)/g)];
   assert.ok(looks.length >= 8);
@@ -187,3 +187,10 @@ for (const wall of [false, true]) {
   }
 }
 console.log('TRIT порогове правило: збігається з означенням');
+// пресети: кожен пресет у групі існує, а кожен пресет «Краси» має мініатюру
+{
+  const { BEAUTY, GROUPS, PRESETS } = await import('../../src/trit/presets.mjs');
+  for (const id of GROUPS.flatMap((g) => g[1])) assert.ok(PRESETS[id], id);
+  for (const id of BEAUTY) assert.ok(readFileSync(new URL(`../../src/trit/thumbs/${id}.png`, import.meta.url)).length > 100, id);
+}
+console.log('TRIT пресети та мініатюри: на місці');
