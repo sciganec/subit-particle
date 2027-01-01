@@ -35,6 +35,25 @@ for (const init of ['random', 'blocks', 'stripes', 'seed']) {
   assert.ok(d.s.every((v) => v.every((u) => u < 4)));
 }
 console.log('TRIT: усі перевірки пройдено');
+// симетричні старти лишаються симетричними; захист від блимання
+{
+  const { PALETTES, even, effectiveRate } = await import('../../src/trit/look.mjs');
+  for (const init of ['mirror', 'kaleido']) {
+    const n = 32, world = createWorld(n, 5, init);
+    for (let t = 0; t < 100; t++) tick(world, { r: 2, moore: true, threshold: 5, back: 7, gate: 1, dir: [1, -1, 1] });
+    for (const a of world.s) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const v = a[y * n + x];
+      assert.ok(v === a[y * n + n - 1 - x] && v === a[(n - 1 - y) * n + x], init);
+      if (init === 'kaleido') assert.equal(v, a[x * n + y]);
+    }
+  }
+  assert.ok(createWorld(16, 1, 'pair').s.every((a) => a.every((v) => v < 2)));
+  assert.ok(even(PALETTES.calm));
+  for (const name of Object.keys(PALETTES)) if (name !== 'calm') assert.equal(effectiveRate(240, name, '0', true), 6, name);
+  assert.equal(effectiveRate(240, 'calm', '0', true), 240);
+  for (const view of ['all', 'move', 'trail']) assert.equal(effectiveRate(12, 'calm', view, true), 6);
+  assert.equal(effectiveRate(60, 'contrast', 'all', false), 60);
+}
 // демонстрація мета-рівня рахує те саме, що й дослід
 import { readFileSync } from 'node:fs';
 import { evaluate, layers } from './ladder.mjs';
@@ -73,4 +92,15 @@ import { step as labStep, start } from './dyn.mjs';
     assert.deepEqual(Uint8Array.from([...world.s[0], ...world.s[1], ...world.s[2]]), a, link);
   }
   console.log('TRIT таблиці по осях і звʼязки: збігаються з дослідами');
+}
+// кожна швидкість і палітра з пресетів є серед варіантів у trit.html
+{
+  const src = readFileSync(new URL('../../src/trit/main.mjs', import.meta.url), 'utf8'), html = readFileSync(new URL('../../trit.html', import.meta.url), 'utf8');
+  const select = (id) => html.match(new RegExp(`<select id="${id}">(.*?)</select>`))[1];
+  const looks = [...src.matchAll(/look\('(\w+)', (\d+)/g)];
+  assert.ok(looks.length >= 8);
+  for (const [, palette, speed] of looks) {
+    assert.ok(select('speed').includes(`>${speed}</option>`), `швидкість ${speed}`);
+    assert.ok(select('palette').includes(`value="${palette}"`), palette);
+  }
 }
