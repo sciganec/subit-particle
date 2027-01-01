@@ -1,6 +1,7 @@
 import './style.css';
 import { BITS, NAMES, code, createCycle, createWorld, cycleIndex, tick, tritOf } from './core.mjs';
 import { PALETTES, effectiveRate, wheel } from './look.mjs';
+import { SIZE, TICKS, ruleOf } from './evolve.mjs';
 
 const $ = (id) => document.getElementById(id);
 const cv = $('stage'), cx = cv.getContext('2d'), hx = $('history').getContext('2d');
@@ -590,6 +591,96 @@ $('png').onclick = async () => {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
 
+// Пошук: фоновий потік дає чотири живі кандидати; вибраний стає батьком наступних чотирьох.
+let worker = null, parent = null;
+function thumb(g, frame) {
+  const pal = PALETTES[g.palette], colors = g.kind === 'cycle' ? wheel(pal, g.L) : pal;
+  const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = SIZE;
+  const data = x.createImageData(SIZE, SIZE);
+  frame.forEach((q, i) => { data.data.set(colors[q], i * 4); data.data[i * 4 + 3] = 255; });
+  x.putImageData(data, 0, 0); return c;
+}
+const describe = (g) => (g.kind === 'gen' ? `народження ${g.b}/${g.s || '—'}` : g.kind === 'cycle' ? `${g.L} фаз, поріг ${g.thr}` : `поріг ${g.thr}${g.back ? ` і ${g.back}` : ''}`) + `, ${g.moore ? 'квадрат' : 'ромб'} ${g.r}`;
+function stopSearch() { worker?.terminate(); worker = null; }
+function search(from = null) {
+  stopSearch(); parent = from;
+  $('found').replaceChildren();
+  $('search-status').textContent = 'Шукаю…';
+  try { worker = new Worker(new URL('./search.worker.mjs', import.meta.url), { type: 'module' }); }
+  catch { $('search-status').textContent = 'Браузер не дозволяє фоновий пошук.'; return; }
+  let shown = 0;
+  worker.onmessage = ({ data }) => {
+    if (data.genome) {
+      shown++;
+      const b = document.createElement('button'), label = document.createElement('span');
+      b.type = 'button'; label.textContent = describe(data.genome);
+      b.append(thumb(data.genome, data.frame), label);
+      b.onclick = () => {
+        openFind(data.genome);
+        $('viewport').scrollIntoView({ block: 'nearest' });
+        search(data.genome);
+      };
+      $('found').append(b);
+    } else if (data.done) { stopSearch(); $('search-status').textContent = data.found ? `Готово: ${data.found} із ${data.tried} перевірених. Торкніться найкращої.` : 'Нічого не пройшло відсів. Спробуйте ще раз.'; }
+    else $('search-status').textContent = `Шукаю… перевірено ${data.tried}, знайдено ${shown}.`;
+  };
+  worker.onerror = () => { stopSearch(); $('search-status').textContent = 'Пошук не запустився.'; };
+  worker.postMessage({ parent: from, seed: (Math.random() * 2 ** 31) | 0 });
+}
+// Відкрити знахідку на головному полі тим самим розміром і на тому самому такті, що й мініатюру.
+function openFind(g) {
+  p = ruleFrom(ruleOf(g));
+  $('corotate').checked = false; $('size').value = SIZE; $('init').value = g.init; $('seed').value = g.seed;
+  $('palette').value = g.palette; $('speed').value = g.kind === 'gen' ? '6' : '12';
+  undo = []; setView('0'); sync(); reset(); mark(''); $('current').textContent = 'Знахідка';
+  advance(TICKS, false); draw(); $('preset-note').textContent = `Знахідка: ${describe(g)}.`;
+}
+$('search-new').onclick = () => search();
+$('search-more').onclick = () => search(parent);
+$('keep').onclick = () => {
+  const list = saved(), name = `Знахідка ${list.filter((x) => x.name.startsWith('Знахідка')).length + 1}`;
+  const ok = store([...list.filter((x) => x.name !== name), { name, hash: toHash() }].slice(-30));
+  $('search-status').textContent = ok ? `Збережено: «${name}» (вкладка «Пресети»).` : 'Браузер не дозволяє зберегти.';
+  drawSaved();
+};
+
+// Запис відео: кадри поля збільшуються на окреме полотно, яке читає MediaRecorder.
+const MIME = window.MediaRecorder && HTMLCanvasElement.prototype.captureStream
+  ? ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find((t) => MediaRecorder.isTypeSupported(t)) : null;
+let film = null, clip = null;
+$('record-row').hidden = !MIME;
+function filmFrame() {
+  if (!film) return;
+  film.x.imageSmoothingEnabled = $('smooth').checked;
+  film.x.drawImage(cv, 0, 0, film.c.width, film.c.height);
+}
+$('record').onclick = () => {
+  if (film) return film.recorder.stop();
+  const c = document.createElement('canvas'); c.width = c.height = 720;
+  const x = c.getContext('2d'), chunks = [];
+  try {
+    film = { c, x }; filmFrame();
+    const recorder = new MediaRecorder(c.captureStream(30), { mimeType: MIME, videoBitsPerSecond: 8e6 });
+    recorder.ondataavailable = (e) => chunks.push(e.data);
+    recorder.onstop = () => {
+      clearTimeout(film.timer); film = null;
+      const type = MIME.split(';')[0];
+      clip = new File(chunks, `subit-trit-${w.t}.${type.split('/')[1]}`, { type });
+      $('record').textContent = '● Записати 10 с'; $('clip').hidden = false;
+    };
+    film.recorder = recorder; film.timer = setTimeout(() => recorder.stop(), 10000);
+    recorder.start(); setPlay(true); $('clip').hidden = true; $('record').textContent = '■ Зупинити запис';
+  } catch { film = null; flash('record', 'Запис недоступний'); }
+};
+// окрема кнопка: меню «Поділитися» відкривається лише зі свіжого дотику
+$('clip').onclick = async () => {
+  if (navigator.canShare?.({ files: [clip] }) && matchMedia('(pointer: coarse)').matches) {
+    try { await navigator.share({ files: [clip] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(clip); a.download = clip.name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+
 fromHash(); remember(); soften(); setView(view); sync(); reset(); setPlay(playing); drawSaved();
 if (location.hash.length < 2) apply(BEAUTY[0]); else mark('');
 for (const id of ['trail', 'brush']) $(id).nextElementSibling.textContent = $(id).value;
@@ -606,8 +697,9 @@ requestAnimationFrame(function loop(ts) {
     draw(true);
   }
   blend(dt);
+  filmFrame();
   requestAnimationFrame(loop);
 });
 // У вбудованому режимі шапка зайва; при закритті модуля зупиняємося.
 if (window.parent !== window) document.querySelector('body > header').hidden = true;
-addEventListener('message', (e) => { if (e.origin === location.origin && e.data === 'mod-close') { setCalm(false); setPlay(false); setFull(false); clearInterval(show); $('slideshow').value = '0'; } });
+addEventListener('message', (e) => { if (e.origin === location.origin && e.data === 'mod-close') { stopSearch(); film?.recorder.stop(); setCalm(false); setPlay(false); setFull(false); clearInterval(show); $('slideshow').value = '0'; } });

@@ -140,3 +140,20 @@ import { step as labStep, start } from './dyn.mjs';
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) assert.equal(m.s[0][y * n + x], m.s[0][x * n + (n - 1 - y)]);
 }
 console.log('TRIT нові родини: збігаються з означеннями');
+// пошук: відсів відкидає завмерле й шум, пропускає спіралі; мутації лишаються в межах
+{
+  const { evaluate, mutate, randomGenome, ruleOf } = await import('../../src/trit/evolve.mjs');
+  const { rng } = await import('../../src/trit/core.mjs');
+  const g = { kind: 'cycle', r: 2, moore: true, thr: 3, back: 0, L: 16, b: '', s: '', init: 'vortex', seed: 99, palette: 'calm' };
+  assert.equal(evaluate(g).why, '');
+  assert.equal(evaluate({ ...g, kind: 'threshold', thr: 15, init: 'blocks' }).why, 'завмерло');
+  assert.equal(evaluate({ ...g, kind: 'threshold', r: 1, thr: 1, back: 1, init: 'random' }).why, 'шум');
+  const r = rng(3);
+  let x = randomGenome(r);
+  for (let i = 0; i < 500; i++) {
+    x = i % 10 ? mutate(x, r) : randomGenome(r);
+    assert.ok(x.r >= 1 && x.r <= 3 && x.thr >= 1 && x.thr <= 15 && x.back >= 0 && x.back <= 15 && [8, 16].includes(x.L), JSON.stringify(x));
+    assert.ok(/^\d{0,9}$/.test(x.b) && /^\d{0,9}$/.test(x.s) && ruleOf(x).r === x.r);
+  }
+}
+console.log('TRIT пошук: відсів і мутації в межах');
