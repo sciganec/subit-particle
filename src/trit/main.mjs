@@ -1,6 +1,6 @@
 import './style.css';
-import { BITS, NAMES, code, createWorld, tick, tritOf } from './core.mjs';
-import { PALETTES, effectiveRate } from './look.mjs';
+import { BITS, NAMES, code, createCycle, createWorld, cycleIndex, tick, tritOf } from './core.mjs';
+import { PALETTES, effectiveRate, wheel } from './look.mjs';
 
 const $ = (id) => document.getElementById(id);
 const cv = $('stage'), cx = cv.getContext('2d'), hx = $('history').getContext('2d');
@@ -12,6 +12,12 @@ const FOSSIL = { moore: true, threshold: [9, 9, 9] };
 // warm: стільки тактів проходить до першого кадру, щоб спіралі вже були закручені.
 const look = (palette, speed, seed = 99, warm = 0) => ({ palette, speed: String(speed), seed, size: '128', warm });
 const PRESETS = {
+  nebula: ['Туманності', 'Шістнадцять фаз: широкі мʼякі спіралі з плавними переходами.', { cycle: 16, moore: true, threshold: [3, 3, 3] }, 'vortex', false, look('calm', 12, 99, 100)],
+  aurora: ['Сяйво', 'Шістнадцять фаз із шуму: хвилі, що переливаються.', { cycle: 16, moore: true, threshold: [2, 2, 2] }, 'random', false, look('calm', 12, 99, 120)],
+  eight: ['Восьмиколірні вири', 'Десятки малих спіралей із восьми фаз.', { cycle: 8, moore: true, threshold: [3, 3, 3] }, 'random', false, look('calm', 12, 99, 100)],
+  carpet: ['Килим', 'Чотири квадратні спіралі з восьми фаз.', { cycle: 8, threshold: [2, 2, 2] }, 'vortex', false, look('calm', 12, 99, 100)],
+  labyrinth: ['Лабіринт спіралей', 'Збуджуване середовище: тонкі квадратні витки.', { r: 1, moore: true, gen: { b: '12345678', s: '' } }, 'blocks', false, look('night', 6, 99, 60)],
+  sparks: ['Іскри', 'Правило Star Wars на темному тлі, дзеркальний старт.', { r: 1, moore: true, gen: { b: '2', s: '345' } }, 'mirror', false, look('night', 6)],
   scrolls: ['Шестикутні сувої', 'Чотири великі спіралі обертаються без кінця.', {}, 'vortex', false, look('calm', 8, 99, 80)],
   woven: ['Плетені сувої', 'Квадратні спіралі з тканою фактурою.', { back: [4, 4, 4] }, 'vortex', false, look('calm', 8, 99, 80)],
   twin: ['Два сувої', 'Повільні широкі витки в глибоких кольорах.', FOSSIL, 'duo', false, look('twilight', 6, 99, 80)],
@@ -50,7 +56,7 @@ const PRESETS = {
   gate: ['Звʼязок осей', 'Одна вісь підвищує поріг наступної: рух майже згасає.', { gate: 1 }],
   chiral: ['Хіральність', 'Орієнтація осей обернена.', { dir: [-1, 1, -1] }],
 };
-const BEAUTY = ['scrolls', 'rosette', 'woven', 'twin', 'ornament', 'curls', 'wings', 'continents', 'snow', 'silk'];
+const BEAUTY = ['nebula', 'scrolls', 'rosette', 'eight', 'woven', 'sparks', 'twin', 'aurora', 'ornament', 'carpet', 'curls', 'labyrinth', 'wings', 'continents', 'snow', 'silk'];
 const GROUPS = [
   ['Краса', BEAUTY],
   ['Хвилі й спіралі', ['spiral', 'duo', 'vortex', 'swirls', 'front', 'wall', 'noisy', 'weave', 'seed']],
@@ -121,9 +127,11 @@ function snap() { shown.set(target); img.data.set(target); cx.putImageData(img, 
 function draw(soft = false) {
   const d = target, [a, b, c] = w.s, pal = PALETTES[$('palette').value];
   const [u, v, z] = $('corotate').checked ? drift : [0, 0, 0];
+  const ring = p.cycle && ['0', '1', '2'].includes(view) ? wheel(pal, p.cycle) : null;
   for (let i = 0; i < n * n; i++) {
     let rgb;
-    if (view === 'all') rgb = [50 + ((a[i] - u) & 3) * 68, 50 + ((b[i] - v) & 3) * 68, 50 + ((c[i] - z) & 3) * 68];
+    if (ring) rgb = ring[cycleIndex(a[i], b[i]) % p.cycle];
+    else if (view === 'all') rgb = [50 + ((a[i] - u) & 3) * 68, 50 + ((b[i] - v) & 3) * 68, 50 + ((c[i] - z) & 3) * 68];
     else if (view === 'move') rgb = [0, 1, 2].map((k) => 90 + w.d2[k][i] * 90);
     else if (view === 'trail') { const f = Math.max(0, 1 - age[i] / +$('trail').value); rgb = [12 + f * 80, 16 + f * 200, 24 + f * 190]; }
     else rgb = pal[(w.s[+view][i] - [u, v, z][+view]) & 3];
@@ -157,14 +165,21 @@ function legend() {
   $('legend').innerHTML = view === 'all' ? 'Червоний = WHO, зелений = WHERE, синій = WHEN (яскравість = позиція в циклі)'
     : view === 'move' ? 'Канали R/G/B = трити WHO/WHERE/WHEN: темний −, середній 0, яскравий +'
       : view === 'trail' ? 'Яскраве: клітина щойно змінилася; темне: давно нерухома'
+        : p.cycle ? `${p.cycle} фаз по колу: ${wheel(PALETTES[$('palette').value], p.cycle).map((c) => sw(c, '')).join('')}`
         : PALETTES[$('palette').value].map((c, q) => sw(c, `${BITS[q]} ${NAMES[+view][q]}`)).join('');
 }
 
 const SLIDERS = [['radius', 'r'], ['threshold', 'threshold'], ['back2', 'back'], ['gate', 'gate'], ['noise', 'noise']];
 function sync() {
   const k = axis === 'all' ? 0 : +axis;
-  $('mode').value = isTable() ? 'table' : 'threshold';
-  $('threshold-rule').hidden = isTable();
+  $('mode').value = isTable() ? 'table' : p.gen ? 'gen' : p.cycle ? 'cycle' : 'threshold';
+  $('threshold-rule').hidden = $('mode').value !== 'threshold';
+  $('shape').hidden = isTable();
+  $('gen-rule').hidden = !p.gen;
+  $('cycle-rule').hidden = !p.cycle;
+  if (p.gen) { $('birth').value = p.gen.b; $('survive').value = p.gen.s; }
+  if (p.cycle) { $('length').value = p.cycle; $('cthr').value = p.threshold[0]; $('cthr').nextElementSibling.textContent = p.threshold[0]; }
+  legend();
   $('table-rule').hidden = !isTable();
   if (isTable()) {
     $('tables').value = p.tables ? 'own' : 'shared';
@@ -236,7 +251,8 @@ function reset(soft = false) {
   n = +$('size').value;
   if (!keep) { cv.width = cv.height = n; img = cx.createImageData(n, n); target = new Uint8ClampedArray(n * n * 4); shown = new Float32Array(n * n * 4); }
   dissolve = keep ? performance.now() + 2500 : 0;
-  w = createWorld(n, Number($('seed').value) || 99, $('init').value);
+  const seed = Number($('seed').value) || 99;
+  w = p.cycle ? createCycle(n, seed, $('init').value, p.cycle) : createWorld(n, seed, $('init').value);
   sel = -1; history = []; bg = [0, 0, 0]; drift = [0, 0, 0]; age = new Uint8Array(n * n).fill(255); signature = ''; attractor = ''; $('cell').textContent = 'Торкніться клітини на полі.'; draw(!!keep);
 }
 const setPlay = (v) => { playing = v; $('play').textContent = v ? '❚❚ Пауза' : '▶ Пуск'; };
@@ -261,6 +277,9 @@ function fromHash(hash = location.hash) {
       gate: Math.round(num(q.gate, 0, 6, 0)), noise: num(q.noise, 0, 0.05, 0),
       dir: three(q.dir, (x) => (x < 0 ? -1 : 1), BASE.dir), on: three(q.on, (x) => !!x, BASE.on),
     };
+    const digits = (v) => typeof v === 'string' && /^\d{0,9}$/.test(v);
+    if (digits(q.gen?.b) && digits(q.gen?.s)) p.gen = { b: q.gen.b, s: q.gen.s };
+    else if (q.cycle === 8 || q.cycle === 16) p.cycle = q.cycle;
     const table = parseTable(q.table), tables = parseTables(q.tables), mode = ['h', 'i'].includes(q.link) ? q.link : 'c';
     if (table || tables) p = { ...tableRule(table || undefined), ...(tables ? { table: undefined, tables } : {}), link: mode, noise: p.noise, on: p.on, wall: p.wall };
     for (const id of SELECTS) if (h.ui && h.ui[id] !== undefined) {
@@ -290,7 +309,11 @@ $('tabs').onclick = (e) => {
 };
 $('mode').onchange = (e) => {
   if (e.target.value === 'table') p = { ...tableRule(randomTable()), noise: p.noise, on: p.on, wall: p.wall };
-  else { delete p.table; delete p.tables; delete p.link; }
+  else {
+    const mode = e.target.value, keep = { noise: p.noise, on: p.on, wall: p.wall };
+    p = mode === 'gen' ? { ...ruleFrom({ r: 1, moore: true, gen: { b: '2', s: '345' } }), ...keep }
+      : mode === 'cycle' ? { ...ruleFrom({ cycle: 8, moore: true }), ...keep } : { ...structuredClone(BASE), ...keep };
+  }
   undo = []; sync(); reset(); mark('');
 };
 $('table-grid').onclick = (e) => {
@@ -448,6 +471,11 @@ function setFull(on) {
 $('full').onclick = () => setFull(!document.body.classList.contains('full'));
 addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (inCalm()) setCalm(false); else setFull(false); } });
 $('view').onclick = (e) => { if (e.target.dataset.v) { setView(e.target.dataset.v); draw(); } };
+for (const [id, key] of [['birth', 'b'], ['survive', 's']]) $(id).onchange = (e) => {
+  p.gen = { ...p.gen, [key]: [...new Set(e.target.value.replace(/\D/g, ''))].sort().join('') }; sync(); mark('');
+};
+$('length').onchange = (e) => { p.cycle = +e.target.value; sync(); reset(); mark(''); };
+$('cthr').oninput = (e) => { p.threshold = [0, 1, 2].map(() => +e.target.value); e.target.nextElementSibling.textContent = e.target.value; };
 $('moore').onchange = (e) => { p.moore = e.target.value === '1'; };
 $('wall').onchange = (e) => { p.wall = e.target.value === '1'; };
 $('axis').onchange = (e) => { axis = e.target.value; sync(); };

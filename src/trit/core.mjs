@@ -76,6 +76,8 @@ const at = (v, k) => (Array.isArray(v) ? v[k] : v);
 // Крок +dir, якщо принаймні threshold сусідів на крок попереду; інакше крок −dir, якщо back>0 і
 // принаймні back сусідів на крок позаду. gate підвищує поріг осі, коли попередня вісь у F або N.
 export function tick(w, p) {
+  if (p.gen) return tickGen(w, p);
+  if (p.cycle) return tickCycle(w, p);
   const { n, s, next, d1, d2 } = w, nb = neighbours(p.r, p.moore);
   for (let k = 0; k < 3; k++) {
     const a = s[k], g = s[(k + 2) % 3], out = next[k], dir = p.dir[k];
@@ -99,6 +101,82 @@ export function tick(w, p) {
     }
   }
   w.next = s; w.s = next; w.t++;
+}
+
+// Спільна частина нових родин: rule(k, i, count) повертає трит, count(test) рахує сусідів клітини.
+function sweep(w, p, rule) {
+  const { n, s, next, d1, d2 } = w, nb = neighbours(p.r, p.moore);
+  for (let k = 0; k < 3; k++) d1[k].set(d2[k]);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const i = y * n + x;
+    const count = (test) => {
+      let c = 0;
+      for (const [dx, dy] of nb) {
+        let X = x + dx, Y = y + dy;
+        if (X < 0 || X >= n || Y < 0 || Y >= n) { if (p.wall) continue; X = (X + n) % n; Y = (Y + n) % n; }
+        if (test(Y * n + X)) c++;
+      }
+      return c;
+    };
+    const trits = rule(i, count);
+    for (let k = 0; k < 3; k++) {
+      let d = p.on && !p.on[k] ? 0 : trits[k];
+      if ((!p.on || p.on[k]) && p.noise > 0 && w.noise() < p.noise) d = ((w.noise() * 3) | 0) - 1;
+      d2[k][i] = d;
+      next[k][i] = (s[k][i] + d + 4) & 3;
+    }
+  }
+  w.next = s; w.s = next; w.t++;
+}
+
+// Generations (Greenberg-Hastings, коли survive порожній): кожна вісь окремо.
+// T спокій, B збудження, F і N відновлення. Тритами це 0 або +1.
+export function tickGen(w, p) {
+  const birth = new Set([...p.gen.b].map(Number)), survive = new Set([...p.gen.s].map(Number)), s = w.s;
+  sweep(w, p, (i, count) => s.map((a) => {
+    const q = a[i];
+    if (q > 1) return 1;
+    const c = count((j) => a[j] === 1);
+    return q === 0 ? (birth.has(c) ? 1 : 0) : survive.has(c) ? 0 : 1;
+  }));
+}
+
+// Довгий цикл із L = 8 або 16 фаз: змійка по осях WHO і WHERE, тож за крок рухається одна вісь на один.
+export const cycleState = (i) => { const row = i >> 2, col = i & 3; return [row & 1 ? 3 - col : col, row, 0]; };
+export const cycleIndex = (a, b) => b * 4 + (b & 1 ? 3 - a : a);
+export function tickCycle(w, p) {
+  const L = p.cycle, [a, b, c] = w.s, idx = Uint8Array.from(a, (v, i) => cycleIndex(v, b[i]) % L), thr = at(p.threshold, 0);
+  sweep(w, p, (i, count) => {
+    const next = (idx[i] + 1) % L;
+    if (count((j) => idx[j] === next) < thr) return [0, 0, 0];
+    const to = cycleState(next);
+    // крок до сусіднього коду: різниця фаз за модулем 4 дорівнює −1, 0 або +1
+    return [a[i], b[i], c[i]].map((q, k) => ((to[k] - q + 5) & 3) - 1);
+  });
+}
+
+// Початковий стан довгого циклу: ті самі форми, але з L фазами.
+export function createCycle(n, seed, init, L) {
+  const w = createWorld(n, seed, 'random'), r = rng(seed), half = Math.ceil(n / 2);
+  const coarse = init === 'blocks' ? Math.ceil(n / 8) : half, table = Array.from({ length: coarse * coarse }, () => (r() * L) | 0);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const i = y * n + x;
+    let v;
+    if (init === 'blocks') v = table[((y / 8) | 0) * coarse + ((x / 8) | 0)];
+    else if (init === 'mirror' || init === 'kaleido') {
+      let u = Math.min(x, n - 1 - x), t = Math.min(y, n - 1 - y);
+      if (init === 'kaleido' && u > t) [u, t] = [t, u];
+      v = table[t * half + u];
+    } else if (init === 'vortex') {
+      const h = n / 2, dx = (x % h) - h / 2 + 0.5, dy = (y % h) - h / 2 + 0.5;
+      v = Math.floor((((x < h) !== (y < h) ? -1 : 1) * Math.atan2(dy, dx) * L) / (2 * Math.PI) + L) % L;
+    } else if (init === 'duo') {
+      const left = x < n / 2, dx = x - (left ? n / 4 : (3 * n) / 4) + 0.5, dy = y - n / 2 + 0.5;
+      v = Math.floor(((left ? 1 : -1) * Math.atan2(dy, dx) * L) / (2 * Math.PI) + L) % L;
+    } else v = (r() * L) | 0;
+    cycleState(v).forEach((q, k) => { w.s[k][i] = q; });
+  }
+  return w;
 }
 
 // Обʼєкт SUBIT-TRIT клітини: (A ; T1 ; T2) з двох останніх тактів.
