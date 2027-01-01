@@ -20,15 +20,23 @@ export function rng(seed) {
 // init: 'random' | 'blocks' (квадрати 8×8) | 'stripes' (фаза росте вздовж x) | 'seed' (випадковий центр на полі T)
 // | 'duo' (два вири) | 'halves' (половина шуму, половина смуг)
 // | 'vortex' (фаза за кутом навколо чотирьох центрів із почерговим напрямком)
+// | 'mirror' (шум, віддзеркалений по двох осях) | 'kaleido' (ще й по діагоналі) | 'pair' (шум лише з фаз T і B)
 export function createWorld(n, seed, init = 'random') {
   const r = rng(seed), size = n * n;
   const axes = () => [0, 1, 2].map(() => new Uint8Array(size));
   const s = axes();
   s.forEach((a, k) => {
     const cells = Math.ceil(n / 8), block = Array.from({ length: cells * cells }, () => (r() * 4) | 0);
+    const half = Math.ceil(n / 2), quad = init === 'mirror' || init === 'kaleido' ? Array.from({ length: half * half }, () => (r() * 4) | 0) : null;
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
       const i = y * n + x;
-      if (init === 'blocks') a[i] = block[((y / 8) | 0) * cells + ((x / 8) | 0)];
+      if (quad) {
+        let u = Math.min(x, n - 1 - x), v = Math.min(y, n - 1 - y);
+        if (init === 'kaleido' && u > v) [u, v] = [v, u];
+        a[i] = quad[v * half + u];
+      }
+      else if (init === 'pair') a[i] = (r() * 2) | 0;
+      else if (init === 'blocks') a[i] = block[((y / 8) | 0) * cells + ((x / 8) | 0)];
       else if (init === 'stripes') a[i] = (((k === 1 ? y : k === 2 ? x + y : x) / 4) | 0) & 3;
       else if (init === 'seed') a[i] = Math.max(Math.abs(x - n / 2), Math.abs(y - n / 2)) < n / 6 ? (r() * 4) | 0 : 0;
       else if (init === 'vortex') {

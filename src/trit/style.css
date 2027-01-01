@@ -116,6 +116,9 @@ body.full header,body.full #panel,body.full .seg,body.full .legend,body.full #st
 body.full #scene{position:fixed;inset:0;z-index:10;max-height:none;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;background:var(--bg);padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 body.full #viewport{margin:0;border:0;border-radius:0;width:min(100vw,calc(100dvh - 130px));max-width:none}
 body.full .nav,body.full .bar{position:static;width:min(100%,520px);max-width:none;margin:0 auto;padding:0 10px;background:none;border:0}
+body.calm .nav,body.calm .bar,body.calm #full,body.calm #unzoom{display:none!important}
+body.calm #viewport{width:min(100vw,100dvh)}
+#contemplate{width:100%}
 @media (hover:hover){.cards button:hover{border-color:var(--accent)}}
 /* телефон стоячи: графік ховається, щоб вкладки було видно без прокручування */
 @media (max-width:759px) and (orientation:portrait){ canvas#history{display:none} }

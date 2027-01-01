@@ -1,19 +1,27 @@
 import './style.css';
 import { BITS, NAMES, code, createWorld, tick, tritOf } from './core.mjs';
+import { PALETTES, effectiveRate } from './look.mjs';
 
 const $ = (id) => document.getElementById(id);
 const cv = $('stage'), cx = cv.getContext('2d'), hx = $('history').getContext('2d');
 const AX = ['WHO', 'WHERE', 'WHEN'];
-const PALETTES = {
-  phase: [[92, 200, 192], [230, 180, 85], [180, 140, 255], [28, 36, 52]],
-  mono: [[235, 235, 235], [165, 165, 165], [95, 95, 95], [20, 20, 20]],
-  contrast: [[230, 60, 60], [240, 220, 60], [50, 120, 240], [10, 10, 10]],
-  dusk: [[255, 209, 140], [224, 96, 110], [106, 62, 140], [20, 16, 40]],
-  ocean: [[210, 244, 240], [70, 190, 200], [30, 100, 160], [8, 24, 48]],
-};
 const BASE = { r: 2, moore: false, threshold: [3, 3, 3], back: [0, 0, 0], gate: 0, dir: [1, 1, 1], on: [true, true, true], noise: 0, wall: false };
-// назва, опис, зміни правила відносно BASE, початковий стан
+// назва, опис, зміни правила відносно BASE, початковий стан, обертання фону, вигляд
+const Q1 = { r: 1, moore: true, threshold: [3, 3, 3] }, TWO = { moore: true, threshold: [5, 5, 5], back: [7, 7, 7] };
+const FOSSIL = { moore: true, threshold: [9, 9, 9] };
+// warm: стільки тактів проходить до першого кадру, щоб спіралі вже були закручені.
+const look = (palette, speed, seed = 99, warm = 0) => ({ palette, speed: String(speed), seed, size: '128', warm });
 const PRESETS = {
+  scrolls: ['Шестикутні сувої', 'Чотири великі спіралі обертаються без кінця.', {}, 'vortex', false, look('calm', 8, 99, 80)],
+  woven: ['Плетені сувої', 'Квадратні спіралі з тканою фактурою.', { back: [4, 4, 4] }, 'vortex', false, look('calm', 8, 99, 80)],
+  twin: ['Два сувої', 'Повільні широкі витки в глибоких кольорах.', FOSSIL, 'duo', false, look('twilight', 6, 99, 80)],
+  curls: ['Завитки', 'Багато малих спіралей, що виростають із квадратів.', Q1, 'blocks', false, look('calm', 12)],
+  continents: ['Материки', 'Великі спокійні області з рваними берегами.', FOSSIL, 'random', false, look('twilight', 6, 99, 150)],
+  silk: ['Шовкові стрічки', 'Хвилясті смуги з дрібним мерехтливим зерном.', TWO, 'random', false, look('calm', 8)],
+  rosette: ['Розетка', 'Симетричний візерунок. Живе кілька сотень тактів, потім застигає.', Q1, 'mirror', false, look('calm', 8)],
+  ornament: ['Живий орнамент', 'Дзеркальні завитки; приблизно за тисячу тактів переходять у рябизну.', TWO, 'mirror', false, look('calm', 8, 1)],
+  snow: ['Сніжинка', 'Восьмикратна симетрія; недовга, потім рябизна.', TWO, 'kaleido', false, look('calm', 8, 2)],
+  wings: ['Крила', 'Великі дзеркальні хвилі; приблизно за тисячу тактів переходять у рябизну.', { r: 3, moore: true, threshold: [9, 9, 9], back: [10, 10, 10] }, 'mirror', false, look('calm', 8)],
   layers: ['Порядок над хаосом', 'Ієрархія: вісь WHO впорядкована, керовані осі майже хаотичні. Перемикайте осі.', { tables: '++-+++00-+0++--++++0+-+--+-0+++---+---000++-+++--0-+000++0-0-+++00000000000000000+000000000+0000000000000000000+0-00000000-000-000+0000000000000000000000-000000000+000000+000000+-0000000000000', link: 'h' }, 'random', true],
   shores: ['Широкі береги', 'Ієрархія: великі області на WHO, дрібна фактура на інших осях.', { tables: '++++++00-+00+--++++0+-+--+-0+++---+---000++-+++--0-+000++0-0-+++00000000000000000+000000000+0000000000000000000+0-00000000-0000000+00000000000000000000000000000000+000000000000++-0000000000000', link: 'h' }, 'random', true],
   clouds: ['Хмари', 'Квадрат r=3: плавні різнокольорові потоки. Дивіться «Разом».', { r: 3, moore: true, threshold: [9, 9, 9], back: [10, 10, 10] }],
@@ -42,7 +50,9 @@ const PRESETS = {
   gate: ['Звʼязок осей', 'Одна вісь підвищує поріг наступної: рух майже згасає.', { gate: 1 }],
   chiral: ['Хіральність', 'Орієнтація осей обернена.', { dir: [-1, 1, -1] }],
 };
+const BEAUTY = ['scrolls', 'rosette', 'woven', 'twin', 'ornament', 'curls', 'wings', 'continents', 'snow', 'silk'];
 const GROUPS = [
+  ['Краса', BEAUTY],
   ['Хвилі й спіралі', ['spiral', 'duo', 'vortex', 'swirls', 'front', 'wall', 'noisy', 'weave', 'seed']],
   ['Осі й кольори', ['layers', 'shores', 'clouds', 'patches']],
   ['Тривалі (знайдені пошуком)', ['fronts', 'wander', 'coast', 'islands', 'tides', 'boil', 'lace', 'twill']],
@@ -51,6 +61,8 @@ const GROUPS = [
 const OWN = 'subit-trit-own', LIST = 'subit-trit-saved';
 const ORDER = GROUPS.flatMap((g) => g[1]);
 let editAxis = 0;
+// target: кольори поточного такту; shown: те, що на екрані (плавно наздоганяє target).
+let target, shown, settle = 0, before = 0, dissolve = 0;
 let p = structuredClone(BASE), w, n = 128, img, view = '0', axis = 'all', sel = -1, last = 0, history = [];
 // Атрактор: без шуму повтор стану означає цикл. Зміна правила або поля починає відлік знову.
 let seen = new Map(), signature = '', attractor = '';
@@ -86,11 +98,28 @@ function advance(times, paint = true) {
     for (let i = 0; i < n * n; i++) age[i] = a[i] !== x || b[i] !== y || c[i] !== z ? 0 : Math.min(255, age[i] + 1);
   }
   history = history.slice(-600);
-  if (paint) draw();
+  if (paint) draw(true);
 }
 
-function draw() {
-  const d = img.data, [a, b, c] = w.s, pal = PALETTES[$('palette').value];
+const rate = () => effectiveRate(+$('speed').value, $('palette').value, view, $('limit').checked);
+function fadeTime() {
+  if (dissolve > performance.now()) return 700;
+  const mode = $('fade').value, step = 1000 / Math.min(rate(), 30);
+  return mode === 'sharp' ? 0 : mode === 'glow' ? Math.max(250, 1.5 * step) : 0.45 * step;
+}
+function blend(dt) {
+  const tau = fadeTime(), done = !tau || settle > 6 * tau, k = done ? 1 : 1 - Math.exp(-dt / tau);
+  if (done && settle < 0) return;
+  settle = done ? -Infinity : settle + dt;
+  const d = img.data;
+  for (let i = 0; i < d.length; i++) d[i] = shown[i] += (target[i] - shown[i]) * k;
+  cx.putImageData(img, 0, 0);
+}
+function snap() { shown.set(target); img.data.set(target); cx.putImageData(img, 0, 0); settle = -Infinity; }
+
+// soft: перехід плавний; інакше кадр зʼявляється одразу (дії користувача).
+function draw(soft = false) {
+  const d = target, [a, b, c] = w.s, pal = PALETTES[$('palette').value];
   const [u, v, z] = $('corotate').checked ? drift : [0, 0, 0];
   for (let i = 0; i < n * n; i++) {
     let rgb;
@@ -101,11 +130,11 @@ function draw() {
     d.set(rgb, i * 4); d[i * 4 + 3] = 255;
   }
   if (sel >= 0) d.set([255, 255, 255, 255], sel * 4);
-  cx.putImageData(img, 0, 0);
+  if (soft && fadeTime()) settle = 0; else snap();
   const present = new Set();
   for (let i = 0; i < n * n; i++) present.add(a[i] * 16 + b[i] * 4 + c[i]);
   const [plus, minus] = counts().map((v) => Math.round(100 * v));
-  $('status').textContent = `Такт ${w.t} · трити: + ${plus}%, − ${minus}%, 0 ${100 - plus - minus}% · станів SUBIT-64 на полі: ${present.size}${$('corotate').checked && bg.some(Boolean) ? ` · фон: ${bg.map((v) => SIGN[v]).join('')}` : ''}${attractor}`;
+  $('status').textContent = `Такт ${w.t} · трити: + ${plus}%, − ${minus}%, 0 ${100 - plus - minus}% · станів SUBIT-64 на полі: ${present.size}${$('corotate').checked && bg.some(Boolean) ? ` · фон: ${bg.map((v) => SIGN[v]).join('')}` : ''}${attractor}${rate() < +$('speed').value ? ` · ${rate()} тактів/с: захист від блимання` : ''}`;
   hx.clearRect(0, 0, 600, 60);
   for (const [k, color] of [[0, '#5cc8c0'], [1, '#e6b455']]) {
     hx.strokeStyle = color; hx.beginPath();
@@ -201,15 +230,19 @@ function mark(id) {
   $('current').textContent = id ? PRESETS[id][0] : 'Власні налаштування';
 }
 
-function reset() {
-  unzoom(); n = +$('size').value; cv.width = cv.height = n; img = cx.createImageData(n, n);
+function reset(soft = false) {
+  unzoom();
+  const keep = soft && n === +$('size').value && shown;
+  n = +$('size').value;
+  if (!keep) { cv.width = cv.height = n; img = cx.createImageData(n, n); target = new Uint8ClampedArray(n * n * 4); shown = new Float32Array(n * n * 4); }
+  dissolve = keep ? performance.now() + 2500 : 0;
   w = createWorld(n, Number($('seed').value) || 99, $('init').value);
-  sel = -1; history = []; bg = [0, 0, 0]; drift = [0, 0, 0]; age = new Uint8Array(n * n).fill(255); signature = ''; attractor = ''; $('cell').textContent = 'Торкніться клітини на полі.'; draw();
+  sel = -1; history = []; bg = [0, 0, 0]; drift = [0, 0, 0]; age = new Uint8Array(n * n).fill(255); signature = ''; attractor = ''; $('cell').textContent = 'Торкніться клітини на полі.'; draw(!!keep);
 }
 const setPlay = (v) => { playing = v; $('play').textContent = v ? '❚❚ Пауза' : '▶ Пуск'; };
 
 // Налаштування в адресі: тільки відомі поля в дозволених межах.
-const SELECTS = ['size', 'init', 'seed', 'speed', 'palette', 'trail', 'brush'];
+const SELECTS = ['size', 'init', 'seed', 'speed', 'palette', 'trail', 'brush', 'fade'];
 const packed = () => (p.tables ? { ...p, table: undefined, tables: p.tables.map(tableString).join('') } : p.table ? { ...p, table: tableString(p.table) } : p);
 function toHash() {
   return '#' + encodeURIComponent(JSON.stringify({ p: packed(), view, corotate: $('corotate').checked, ui: Object.fromEntries(SELECTS.map((id) => [id, $(id).value])) }));
@@ -293,8 +326,8 @@ $('table-code').onchange = (e) => {
 $('corotate').onchange = () => { age.fill(255); draw(); };
 $('trail').oninput = (e) => { e.target.nextElementSibling.textContent = e.target.value; draw(); };
 $('brush').oninput = (e) => { e.target.nextElementSibling.textContent = e.target.value; };
-$('reset').onclick = reset;
-for (const id of ['seed', 'size', 'init']) $(id).onchange = reset;
+$('reset').onclick = () => reset();
+for (const id of ['seed', 'size', 'init']) $(id).onchange = () => reset();
 for (const [title, ids] of GROUPS) {
   const h = document.createElement('h2'); h.textContent = title;
   const box = document.createElement('div'); box.className = 'cards';
@@ -306,11 +339,18 @@ for (const [title, ids] of GROUPS) {
   }
   $('presets').append(h, box);
 }
-function apply(id) {
-  const [, note, change, init = 'random', corotate = false] = PRESETS[id];
+// Пресет «Краси» задає вигляд; інші повертають те, що вибрав користувач.
+const LOOK = ['palette', 'speed', 'size'];
+let own = {};
+const remember = () => { own = Object.fromEntries(LOOK.map((id) => [id, $(id).value])); };
+function apply(id, soft = false) {
+  const [, note, change, init = 'random', corotate = false, style = {}] = PRESETS[id];
+  for (const key of LOOK) $(key).value = style[key] ?? own[key];
+  legend();
   $('corotate').checked = corotate;
   p = ruleFrom(change);
-  undo = []; editAxis = 0; $('init').value = init; $('seed').value = 99; $('preset-note').textContent = note; sync(); reset(); mark(id); setPlay(playing);
+  undo = []; editAxis = 0; $('init').value = init; $('seed').value = style.seed ?? 99; $('preset-note').textContent = note; sync(); reset(soft); mark(id); setPlay(playing);
+  if (style.warm) { advance(style.warm, false); draw(soft); }
 }
 $('presets').onclick = (e) => {
   const id = e.target.closest('button')?.dataset.p;
@@ -353,13 +393,13 @@ $('saved').onclick = (e) => {
   const list = saved(), { open, del } = e.target.dataset;
   if (del !== undefined) { store(list.filter((_, i) => i !== +del)); drawSaved(); return; }
   if (open === undefined || !list[+open]) return;
-  fromHash(list[+open].hash); setView(view); sync(); reset(); mark(''); $('current').textContent = list[+open].name;
+  fromHash(list[+open].hash); remember(); setView(view); sync(); reset(); mark(''); $('current').textContent = list[+open].name;
 };
 
 // Перемикання пресетів стрілками й само.
 function shift(step) {
   const i = ORDER.indexOf(chosen);
-  apply(ORDER[(i < 0 ? 0 : i + step + ORDER.length) % ORDER.length]);
+  apply(ORDER[(i < 0 ? 0 : i + step + ORDER.length) % ORDER.length], true);
 }
 $('prev').onclick = () => shift(-1);
 $('next').onclick = () => shift(1);
@@ -369,18 +409,36 @@ $('slideshow').onchange = (e) => {
   if (+e.target.value) { setPlay(true); show = setInterval(() => { if (playing && !document.hidden) shift(1); }, +e.target.value * 1000); }
 };
 
+// Споглядання: лише поле, картини «Краси» змінюють одна одну через розчинення.
+let calm = 0, wasPlaying = true;
+const inCalm = () => document.body.classList.contains('calm');
+function setCalm(on) {
+  if (on === inCalm()) return;
+  clearInterval(calm);
+  if (on) {
+    wasPlaying = playing; clearInterval(show); $('slideshow').value = '0';
+    document.body.classList.add('calm'); setFull(true); setView('0');
+    if (!BEAUTY.includes(chosen)) apply(BEAUTY[0], true);
+    setPlay(true);
+    calm = setInterval(() => { if (!document.hidden) apply(BEAUTY[(BEAUTY.indexOf(chosen) + 1) % BEAUTY.length], true); }, 30000);
+  } else { document.body.classList.remove('calm'); setFull(false); setPlay(wasPlaying); }
+  keepAwake();
+}
+$('contemplate').onclick = () => setCalm(true);
+
 // Не гасити екран, поки модуль відкритий (де браузер це вміє).
 let lock = null;
 async function keepAwake() {
   try {
-    if ($('wake').checked && !document.hidden) lock = await navigator.wakeLock.request('screen');
+    if (($('wake').checked || inCalm()) && !document.hidden) lock = await navigator.wakeLock.request('screen');
     else { await lock?.release(); lock = null; }
   } catch { $('wake').checked = false; }
 }
 $('wake-row').hidden = !navigator.wakeLock;
 $('wake').onchange = keepAwake;
-document.addEventListener('visibilitychange', () => { if ($('wake').checked) keepAwake(); });
-$('smooth').onchange = (e) => { cv.style.imageRendering = e.target.checked ? 'auto' : 'pixelated'; };
+document.addEventListener('visibilitychange', () => { if ($('wake').checked || inCalm()) keepAwake(); });
+const soften = () => { cv.style.imageRendering = $('smooth').checked ? 'auto' : 'pixelated'; };
+$('smooth').onchange = soften;
 
 // Весь екран: власний режим, бо Safari на iPhone не дає Fullscreen API.
 function setFull(on) {
@@ -388,12 +446,14 @@ function setFull(on) {
   $('full').textContent = on ? '✕' : '⛶'; $('full').setAttribute('aria-label', on ? 'Вийти з повного екрана' : 'На весь екран'); unzoom();
 }
 $('full').onclick = () => setFull(!document.body.classList.contains('full'));
-addEventListener('keydown', (e) => { if (e.key === 'Escape') setFull(false); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape') { if (inCalm()) setCalm(false); else setFull(false); } });
 $('view').onclick = (e) => { if (e.target.dataset.v) { setView(e.target.dataset.v); draw(); } };
 $('moore').onchange = (e) => { p.moore = e.target.value === '1'; };
 $('wall').onchange = (e) => { p.wall = e.target.value === '1'; };
 $('axis').onchange = (e) => { axis = e.target.value; sync(); };
-$('palette').onchange = () => { legend(); draw(); };
+$('palette').onchange = () => { remember(); legend(); draw(); };
+for (const id of ['speed', 'size']) $(id).addEventListener('change', remember);
+$('limit').onchange = () => draw();
 for (const [id, key] of SLIDERS) $(id).oninput = (e) => {
   const v = key === 'noise' ? +e.target.value / 100 : +e.target.value;
   if (!Array.isArray(p[key])) p[key] = v;
@@ -438,6 +498,7 @@ function paintAt(e) {
 }
 port.addEventListener('pointerdown', (e) => {
   if (e.target !== cv) return;
+  if (inCalm()) { fingers.set(e.pointerId, local(e)); moved = 0; return; }
   fingers.set(e.pointerId, local(e)); cv.setPointerCapture(e.pointerId);
   if (fingers.size === 1) { moved = 0; if ($('tool').value !== 'inspect') paintAt(e); }
   else { const [a, b] = [...fingers.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; moved = 99; }
@@ -456,6 +517,7 @@ port.addEventListener('pointermove', (e) => {
 function lift(e, cancelled) {
   if (!fingers.delete(e.pointerId)) return;
   if (fingers.size < 2) pinch = null;
+  if (inCalm()) { if (!cancelled && !fingers.size && moved <= 8) setCalm(false); return; }
   if (cancelled || fingers.size || moved > 8 || $('tool').value !== 'inspect') return;
   if (e.timeStamp - lastTap < 300) { zoomAt(zoom > 1 ? 1 : 3, ...local(e)); lastTap = 0; return; }
   lastTap = e.timeStamp;
@@ -487,6 +549,7 @@ $('link').onclick = async () => {
   } catch (e) { if (e.name !== 'AbortError') flash('link', 'Посилання в адресному рядку'); }
 };
 $('png').onclick = async () => {
+  snap();
   const big = document.createElement('canvas'); big.width = big.height = n * Math.max(6, Math.ceil(1024 / n));
   const b = big.getContext('2d'); b.imageSmoothingEnabled = false; b.drawImage(cv, 0, 0, big.width, big.height);
   const name = `subit-trit-${w.t}.png`, blob = await new Promise((ok) => big.toBlob(ok, 'image/png'));
@@ -499,21 +562,24 @@ $('png').onclick = async () => {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
 
-fromHash(); setView(view); sync(); reset(); setPlay(playing); drawSaved();
-mark(location.hash.length < 2 ? 'spiral' : '');
+fromHash(); remember(); soften(); setView(view); sync(); reset(); setPlay(playing); drawSaved();
+if (location.hash.length < 2) apply(BEAUTY[0]); else mark('');
 for (const id of ['trail', 'brush']) $(id).nextElementSibling.textContent = $(id).value;
 requestAnimationFrame(function loop(ts) {
-  const rate = +$('speed').value, frame = 1000 / Math.min(rate, 30);
-  if (playing && !document.hidden && ts - last >= frame - 4) {
+  const speed = rate(), frame = 1000 / Math.min(speed, 30), dt = Math.min(100, ts - before);
+  before = ts;
+  // під обмеженням кадр не коротший за заданий: інакше тактів було б більше за межу
+  if (playing && !document.hidden && ts - last >= frame - (speed < +$('speed').value || speed <= 6 ? 0 : 4)) {
     last = ts;
     const start = performance.now();
     // швидкі режими: кілька тактів на кадр, але не довше 40 мс, щоб дотики лишалися чутливими
-    let left = Math.max(1, Math.round((rate * frame) / 1000));
+    let left = Math.max(1, Math.round((speed * frame) / 1000));
     do advance(1, false); while (--left > 0 && performance.now() - start < 40 && playing);
-    draw();
+    draw(true);
   }
+  blend(dt);
   requestAnimationFrame(loop);
 });
 // У вбудованому режимі шапка зайва; при закритті модуля зупиняємося.
 if (window.parent !== window) document.querySelector('body > header').hidden = true;
-addEventListener('message', (e) => { if (e.origin === location.origin && e.data === 'mod-close') { setPlay(false); setFull(false); clearInterval(show); $('slideshow').value = '0'; } });
+addEventListener('message', (e) => { if (e.origin === location.origin && e.data === 'mod-close') { setCalm(false); setPlay(false); setFull(false); clearInterval(show); $('slideshow').value = '0'; } });
