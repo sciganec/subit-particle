@@ -43,6 +43,12 @@ section[role=tabpanel]{padding-bottom:32px;min-height:50vh}
 .cards button{display:block;text-align:left;min-height:64px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--text);font:inherit;cursor:pointer}
 .cards button b{display:block;font-size:13px}
 .cards button span{display:block;font-size:11.5px;color:var(--dim);line-height:1.35;margin-top:2px}
+/* галерея «Краси»: картинка й назва, опис лишається під полем */
+.cards.gallery{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
+.cards.gallery button{padding:5px;text-align:center}
+.cards.gallery img{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:8px;margin-bottom:4px}
+.cards.gallery button b{font-size:12px;line-height:1.25}
+.cards.gallery button span{display:none}
 .cards button[aria-pressed=true]{border-color:var(--accent);background:var(--panel2)}
 #table-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .tblock{display:grid;grid-template-columns:repeat(4,1fr);gap:3px}
@@ -83,7 +89,8 @@ input[type=text]{font-size:16px}
 #saved{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
 #saved li{display:flex;gap:6px}
 #saved button{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);font:inherit;cursor:pointer}
-#saved button[data-open]{flex:1;text-align:left;padding:0 12px}
+#saved button[data-open]{flex:1;display:flex;align-items:center;gap:10px;text-align:left;padding:0 12px}
+#saved img{width:36px;height:36px;border-radius:6px;pointer-events:none}
 #saved button[data-del]{width:44px}
 #table-axis{margin:8px 0}
 .tblock button{min-height:40px}
