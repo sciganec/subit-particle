@@ -119,6 +119,10 @@ body.full .nav,body.full .bar{position:static;width:min(100%,520px);max-width:no
 body.calm .nav,body.calm .bar,body.calm #full,body.calm #unzoom{display:none!important}
 body.calm #viewport{width:min(100vw,100dvh)}
 #contemplate{width:100%}
+#found{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+#found button{padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--dim);font:inherit;font-size:11.5px;cursor:pointer}
+#found canvas{display:block;width:100%;aspect-ratio:1;border-radius:8px;margin-bottom:4px}
+@media (hover:hover){#found button:hover{border-color:var(--accent)}}
 @media (hover:hover){.cards button:hover{border-color:var(--accent)}}
 /* телефон стоячи: графік ховається, щоб вкладки було видно без прокручування */
 @media (max-width:759px) and (orientation:portrait){ canvas#history{display:none} }

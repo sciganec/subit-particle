@@ -50,6 +50,7 @@
   <div id="panel">
   <div class="tabs" id="tabs" role="tablist">
     <button type="button" role="tab" data-t="presets" aria-selected="true">Пресети</button>
+    <button type="button" role="tab" data-t="search" aria-selected="false">Пошук</button>
     <button type="button" role="tab" data-t="rule" aria-selected="false">Правило</button>
     <button type="button" role="tab" data-t="field" aria-selected="false">Поле</button>
     <button type="button" role="tab" data-t="inspect" aria-selected="false">Клітина</button>
@@ -71,6 +72,17 @@
     <ul id="saved"></ul>
     <h2>Показ</h2>
     <label class="row">Перемикати пресети самостійно <select id="slideshow"><option value="0">ні</option><option value="10">кожні 10 с</option><option value="20">кожні 20 с</option><option value="45">кожні 45 с</option></select></label>
+  </section>
+
+  <section id="tab-search" role="tabpanel" hidden>
+    <p class="note">Випадкові правила проходять відсів: завмерлі, однорідні та шумові поля відкидаються. Краси він не оцінює, тож обираєте ви. Торкніться кращої мініатюри: вона відкриється, а далі будуть три її мутації та одна випадкова.</p>
+    <div class="ctl">
+      <button id="search-new" type="button" class="primary">Шукати з нуля</button>
+      <button id="search-more" type="button">Ще чотири</button>
+      <button id="keep" type="button">★ Зберегти поточне</button>
+    </div>
+    <p id="search-status" class="note" role="status"></p>
+    <div id="found"></div>
   </section>
 
   <section id="tab-rule" role="tabpanel" hidden>
@@ -146,6 +158,10 @@
     <div class="ctl">
       <button id="link" type="button">Поділитися посиланням</button>
       <button id="png" type="button">Зберегти PNG</button>
+    </div>
+    <div class="ctl" id="record-row" hidden>
+      <button id="record" type="button">● Записати 10 с</button>
+      <button id="clip" type="button" hidden>Зберегти відео</button>
     </div>
   </section>
 
