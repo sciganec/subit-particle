@@ -5,8 +5,8 @@ import { createCycle, createWorld, cycleIndex, tick } from './core.mjs';
 export const SIZE = 64, TICKS = 200;
 const pick = (r, list) => list[(r() * list.length) | 0];
 const int = (r, lo, hi) => lo + ((r() * (hi - lo + 1)) | 0);
-const INITS = ['random', 'blocks', 'vortex', 'duo', 'mirror'];
-const PALS = { threshold: ['calm', 'calm', 'twilight'], cycle: ['calm', 'calm', 'twilight'], gen: ['night', 'calm'] };
+const INITS = ['random', 'blocks', 'vortex', 'duo', 'mirror', 'kaleido', 'grid', 'galaxy'];
+const PALS = { threshold: ['calm', 'lagoon', 'ember', 'twilight'], cycle: ['calm', 'lagoon', 'ember', 'twilight'], gen: ['night', 'calm'] };
 const around = (g) => (g.moore ? (2 * g.r + 1) ** 2 - 1 : 2 * g.r * (g.r + 1));
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 

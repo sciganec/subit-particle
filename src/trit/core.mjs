@@ -21,6 +21,18 @@ export function rng(seed) {
 // | 'duo' (два вири) | 'halves' (половина шуму, половина смуг)
 // | 'vortex' (фаза за кутом навколо чотирьох центрів із почерговим напрямком)
 // | 'mirror' (шум, віддзеркалений по двох осях) | 'kaleido' (ще й по діагоналі) | 'pair' (шум лише з фаз T і B)
+// Геометричні старти: фаза в обертах (будь-яке число) у точці поля. grid: 16 вирів із почерговим напрямком;
+// giant: один вир у центрі; galaxy: три закручені рукави.
+const SHAPES = {
+  grid: (x, y, n) => {
+    const h = n / 4, dx = (x % h) - h / 2 + 0.5, dy = (y % h) - h / 2 + 0.5;
+    return ((((x / h) | 0) + ((y / h) | 0)) & 1 ? -1 : 1) * Math.atan2(dy, dx) / (2 * Math.PI);
+  },
+  giant: (x, y, n) => Math.atan2(y - n / 2 + 0.5, x - n / 2 + 0.5) / (2 * Math.PI),
+  galaxy: (x, y, n) => (3 * Math.atan2(y - n / 2 + 0.5, x - n / 2 + 0.5)) / (2 * Math.PI) + Math.hypot(x - n / 2 + 0.5, y - n / 2 + 0.5) / (n / 5),
+};
+const shaped = (init, x, y, n, m) => ((Math.floor(SHAPES[init](x, y, n) * m) % m) + m) % m;
+
 export function createWorld(n, seed, init = 'random') {
   const r = rng(seed), size = n * n;
   const axes = () => [0, 1, 2].map(() => new Uint8Array(size));
@@ -36,6 +48,7 @@ export function createWorld(n, seed, init = 'random') {
         a[i] = quad[v * half + u];
       }
       else if (init === 'pair') a[i] = (r() * 2) | 0;
+      else if (SHAPES[init]) a[i] = (shaped(init, x, y, n, 4) + k) & 3;
       else if (init === 'blocks') a[i] = block[((y / 8) | 0) * cells + ((x / 8) | 0)];
       else if (init === 'stripes') a[i] = (((k === 1 ? y : k === 2 ? x + y : x) / 4) | 0) & 3;
       else if (init === 'seed') a[i] = Math.max(Math.abs(x - n / 2), Math.abs(y - n / 2)) < n / 6 ? (r() * 4) | 0 : 0;
@@ -78,7 +91,7 @@ const at = (v, k) => (Array.isArray(v) ? v[k] : v);
 export function tick(w, p) {
   if (p.gen) return tickGen(w, p);
   if (p.cycle) return tickCycle(w, p);
-  const { n, s, next, d1, d2 } = w, nb = neighbours(p.r, p.moore);
+  const { n, s, next, d1, d2 } = w, nb = neighbours(p.r, p.moore), offsets = Int32Array.from(nb, ([dx, dy]) => dy * n + dx);
   for (let k = 0; k < 3; k++) {
     const a = s[k], g = s[(k + 2) % 3], out = next[k], dir = p.dir[k];
     d1[k].set(d2[k]);
@@ -87,7 +100,10 @@ export function tick(w, p) {
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
       const i = y * n + x, q = a[i], ahead = (q + dir + 4) & 3, behind = (q - dir + 4) & 3;
       let f = 0, b = 0;
-      for (const [dx, dy] of nb) {
+      if (x >= p.r && x < n - p.r && y >= p.r && y < n - p.r) {
+        // далеко від краю: сусідів беремо за готовими зсувами, без перевірок меж
+        for (let m = 0; m < offsets.length; m++) { const v = a[i + offsets[m]]; if (v === ahead) f++; else if (v === behind) b++; }
+      } else for (const [dx, dy] of nb) {
         let X = x + dx, Y = y + dy;
         if (X < 0 || X >= n || Y < 0 || Y >= n) { if (p.wall) continue; X = (X + n) % n; Y = (Y + n) % n; }
         const v = a[Y * n + X];
@@ -144,15 +160,30 @@ export function tickGen(w, p) {
 // Довгий цикл із L = 8 або 16 фаз: змійка по осях WHO і WHERE, тож за крок рухається одна вісь на один.
 export const cycleState = (i) => { const row = i >> 2, col = i & 3; return [row & 1 ? 3 - col : col, row, 0]; };
 export const cycleIndex = (a, b) => b * 4 + (b & 1 ? 3 - a : a);
+// Крок рахується напряму (без замикань sweep): перебір сусідів зупиняється, щойно поріг набрано.
 export function tickCycle(w, p) {
-  const L = p.cycle, [a, b, c] = w.s, idx = Uint8Array.from(a, (v, i) => cycleIndex(v, b[i]) % L), thr = at(p.threshold, 0);
-  sweep(w, p, (i, count) => {
-    const next = (idx[i] + 1) % L;
-    if (count((j) => idx[j] === next) < thr) return [0, 0, 0];
-    const to = cycleState(next);
-    // крок до сусіднього коду: різниця фаз за модулем 4 дорівнює −1, 0 або +1
-    return [a[i], b[i], c[i]].map((q, k) => ((to[k] - q + 5) & 3) - 1);
-  });
+  const L = p.cycle, { n, s, next, d1, d2 } = w, [a, b] = s, thr = at(p.threshold, 0), nb = neighbours(p.r, p.moore);
+  const idx = new Uint8Array(n * n), to = Array.from({ length: L }, (_, i) => cycleState(i));
+  for (let i = 0; i < idx.length; i++) idx[i] = cycleIndex(a[i], b[i]) % L;
+  for (let k = 0; k < 3; k++) d1[k].set(d2[k]);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const i = y * n + x, want = (idx[i] + 1) % L;
+    let c = 0;
+    for (let m = 0; m < nb.length && c < thr; m++) {
+      let X = x + nb[m][0], Y = y + nb[m][1];
+      if (X < 0 || X >= n || Y < 0 || Y >= n) { if (p.wall) continue; X = (X + n) % n; Y = (Y + n) % n; }
+      if (idx[Y * n + X] === want) c++;
+    }
+    for (let k = 0; k < 3; k++) {
+      // крок до сусіднього коду: різниця фаз за модулем 4 дорівнює −1, 0 або +1
+      const on = !p.on || p.on[k];
+      let d = on && c >= thr ? ((to[want][k] - s[k][i] + 5) & 3) - 1 : 0;
+      if (on && p.noise > 0 && w.noise() < p.noise) d = ((w.noise() * 3) | 0) - 1;
+      d2[k][i] = d;
+      next[k][i] = (s[k][i] + d + 4) & 3;
+    }
+  }
+  w.next = s; w.s = next; w.t++;
 }
 
 // Початковий стан довгого циклу: ті самі форми, але з L фазами.
@@ -173,7 +204,8 @@ export function createCycle(n, seed, init, L) {
     } else if (init === 'duo') {
       const left = x < n / 2, dx = x - (left ? n / 4 : (3 * n) / 4) + 0.5, dy = y - n / 2 + 0.5;
       v = Math.floor(((left ? 1 : -1) * Math.atan2(dy, dx) * L) / (2 * Math.PI) + L) % L;
-    } else v = (r() * L) | 0;
+    } else if (SHAPES[init]) v = shaped(init, x, y, n, L);
+    else v = (r() * L) | 0;
     cycleState(v).forEach((q, k) => { w.s[k][i] = q; });
   }
   return w;

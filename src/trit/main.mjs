@@ -13,8 +13,14 @@ const FOSSIL = { moore: true, threshold: [9, 9, 9] };
 // warm: стільки тактів проходить до першого кадру, щоб спіралі вже були закручені.
 const look = (palette, speed, seed = 99, warm = 0) => ({ palette, speed: String(speed), seed, size: '128', warm });
 const PRESETS = {
+  whirl: ['Великий вир', 'Одна спіраль на все поле.', { cycle: 16, moore: true, threshold: [3, 3, 3], wall: true }, 'giant', false, look('lagoon', 12, 99, 100)],
+  shell: ['Мушля', 'Тугий шестикутний сувій від центру.', { threshold: [3, 3, 3], wall: true }, 'giant', false, look('ember', 8, 99, 100)],
+  galaxy: ['Галактика', 'Три широкі рукави навколо спільного ядра.', { cycle: 16, moore: true, threshold: [3, 3, 3], wall: true }, 'galaxy', false, look('calm', 12, 99, 120)],
+  meander: ['Меандр', 'Шістнадцять квадратних спіралей, мов грецький орнамент.', { cycle: 8, r: 1, moore: true, threshold: [1, 1, 1] }, 'grid', false, look('ember', 8, 99, 100)],
+  curly: ['Кучері', 'Сітка малих круглих завитків.', { r: 1, moore: true, threshold: [3, 3, 3] }, 'grid', false, look('lagoon', 8, 99, 100)],
+  towers: ['Нічні вежі', 'Тонкі квадратні витки на темному тлі.', { r: 1, moore: true, gen: { b: '12345678', s: '' } }, 'galaxy', false, look('night', 6, 99, 80)],
   nebula: ['Туманності', 'Шістнадцять фаз: широкі мʼякі спіралі з плавними переходами.', { cycle: 16, moore: true, threshold: [3, 3, 3] }, 'vortex', false, look('calm', 12, 99, 100)],
-  aurora: ['Сяйво', 'Шістнадцять фаз із шуму: хвилі, що переливаються.', { cycle: 16, moore: true, threshold: [2, 2, 2] }, 'random', false, look('calm', 12, 99, 120)],
+  aurora: ['Сяйво', 'Шістнадцять фаз із шуму: хвилі, що переливаються.', { cycle: 16, moore: true, threshold: [2, 2, 2] }, 'random', false, look('lagoon', 12, 99, 120)],
   eight: ['Восьмиколірні вири', 'Десятки малих спіралей із восьми фаз.', { cycle: 8, moore: true, threshold: [3, 3, 3] }, 'random', false, look('calm', 12, 99, 100)],
   carpet: ['Килим', 'Чотири квадратні спіралі з восьми фаз.', { cycle: 8, threshold: [2, 2, 2] }, 'vortex', false, look('calm', 12, 99, 100)],
   labyrinth: ['Лабіринт спіралей', 'Збуджуване середовище: тонкі квадратні витки.', { r: 1, moore: true, gen: { b: '12345678', s: '' } }, 'blocks', false, look('night', 6, 99, 60)],
@@ -25,10 +31,10 @@ const PRESETS = {
   curls: ['Завитки', 'Багато малих спіралей, що виростають із квадратів.', Q1, 'blocks', false, look('calm', 12)],
   continents: ['Материки', 'Великі спокійні області з рваними берегами.', FOSSIL, 'random', false, look('twilight', 6, 99, 150)],
   silk: ['Шовкові стрічки', 'Хвилясті смуги з дрібним мерехтливим зерном.', TWO, 'random', false, look('calm', 8)],
-  rosette: ['Розетка', 'Симетричний візерунок. Живе кілька сотень тактів, потім застигає.', Q1, 'mirror', false, look('calm', 8)],
-  ornament: ['Живий орнамент', 'Дзеркальні завитки; приблизно за тисячу тактів переходять у рябизну.', TWO, 'mirror', false, look('calm', 8, 1)],
-  snow: ['Сніжинка', 'Восьмикратна симетрія; недовга, потім рябизна.', TWO, 'kaleido', false, look('calm', 8, 2)],
-  wings: ['Крила', 'Великі дзеркальні хвилі; приблизно за тисячу тактів переходять у рябизну.', { r: 3, moore: true, threshold: [9, 9, 9], back: [10, 10, 10] }, 'mirror', false, look('calm', 8)],
+  rosette: ['Розетка', 'Калейдоскоп із восьми фаз: кільця завитків навколо центру.', { cycle: 8, moore: true, threshold: [3, 3, 3] }, 'kaleido', false, look('ember', 12, 1, 250)],
+  ornament: ['Живий орнамент', 'Квадратні меандри з восьмикратною симетрією.', { cycle: 8, threshold: [2, 2, 2] }, 'kaleido', false, look('calm', 12, 7, 300)],
+  snow: ['Мандала', 'Симетричні спіральні кола, що дихають без кінця.', { cycle: 8, r: 3, threshold: [3, 3, 3] }, 'kaleido', false, look('lagoon', 12, 1, 250)],
+  wings: ['Крила', 'Великі дзеркальні спіралі.', { cycle: 8, r: 3, moore: true, threshold: [5, 5, 5] }, 'mirror', false, look('calm', 12, 7, 250)],
   layers: ['Порядок над хаосом', 'Ієрархія: вісь WHO впорядкована, керовані осі майже хаотичні. Перемикайте осі.', { tables: '++-+++00-+0++--++++0+-+--+-0+++---+---000++-+++--0-+000++0-0-+++00000000000000000+000000000+0000000000000000000+0-00000000-000-000+0000000000000000000000-000000000+000000+000000+-0000000000000', link: 'h' }, 'random', true],
   shores: ['Широкі береги', 'Ієрархія: великі області на WHO, дрібна фактура на інших осях.', { tables: '++++++00-+00+--++++0+-+--+-0+++---+---000++-+++--0-+000++0-0-+++00000000000000000+000000000+0000000000000000000+0-00000000-0000000+00000000000000000000000000000000+000000000000++-0000000000000', link: 'h' }, 'random', true],
   clouds: ['Хмари', 'Квадрат r=3: плавні різнокольорові потоки. Дивіться «Разом».', { r: 3, moore: true, threshold: [9, 9, 9], back: [10, 10, 10] }],
@@ -57,7 +63,7 @@ const PRESETS = {
   gate: ['Звʼязок осей', 'Одна вісь підвищує поріг наступної: рух майже згасає.', { gate: 1 }],
   chiral: ['Хіральність', 'Орієнтація осей обернена.', { dir: [-1, 1, -1] }],
 };
-const BEAUTY = ['nebula', 'scrolls', 'rosette', 'eight', 'woven', 'sparks', 'twin', 'aurora', 'ornament', 'carpet', 'curls', 'labyrinth', 'wings', 'continents', 'snow', 'silk'];
+const BEAUTY = ['nebula', 'rosette', 'whirl', 'scrolls', 'snow', 'meander', 'galaxy', 'eight', 'ornament', 'sparks', 'shell', 'aurora', 'woven', 'wings', 'curly', 'twin', 'carpet', 'towers', 'curls', 'labyrinth', 'continents', 'silk'];
 const GROUPS = [
   ['Краса', BEAUTY],
   ['Хвилі й спіралі', ['spiral', 'duo', 'vortex', 'swirls', 'front', 'wall', 'noisy', 'weave', 'seed']],

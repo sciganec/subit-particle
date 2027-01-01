@@ -37,7 +37,7 @@ for (const init of ['random', 'blocks', 'stripes', 'seed']) {
 console.log('TRIT: усі перевірки пройдено');
 // симетричні старти лишаються симетричними; захист від блимання
 {
-  const { PALETTES, even, effectiveRate } = await import('../../src/trit/look.mjs');
+  const { PALETTES, even, effectiveRate, wheel } = await import('../../src/trit/look.mjs');
   for (const init of ['mirror', 'kaleido']) {
     const n = 32, world = createWorld(n, 5, init);
     for (let t = 0; t < 100; t++) tick(world, { r: 2, moore: true, threshold: 5, back: 7, gate: 1, dir: [1, -1, 1] });
@@ -48,8 +48,9 @@ console.log('TRIT: усі перевірки пройдено');
     }
   }
   assert.ok(createWorld(16, 1, 'pair').s.every((a) => a.every((v) => v < 2)));
-  assert.ok(even(PALETTES.calm));
-  for (const name of Object.keys(PALETTES)) if (name !== 'calm') assert.equal(effectiveRate(240, name, '0', true), 6, name);
+  const soft = ['calm', 'lagoon', 'ember'];
+  for (const name of soft) assert.ok(even(PALETTES[name]) && even(wheel(PALETTES[name], 16)), name);
+  for (const name of Object.keys(PALETTES)) if (!soft.includes(name)) assert.equal(effectiveRate(240, name, '0', true), 6, name);
   assert.equal(effectiveRate(240, 'calm', '0', true), 240);
   for (const view of ['all', 'move', 'trail']) assert.equal(effectiveRate(12, 'calm', view, true), 6);
   assert.equal(effectiveRate(60, 'contrast', 'all', false), 60);
@@ -157,3 +158,32 @@ console.log('TRIT нові родини: збігаються з означен�
   }
 }
 console.log('TRIT пошук: відсів і мутації в межах');
+// геометричні старти: фази в межах, чотири фази й довгий цикл
+{
+  const { createCycle, cycleIndex } = await import('../../src/trit/core.mjs');
+  for (const init of ['grid', 'giant', 'galaxy']) {
+    assert.ok(createWorld(64, 1, init).s.every((a) => a.every((v) => v < 4) && new Set(a).size === 4), init);
+    const w = createCycle(64, 1, init, 16);
+    assert.equal(new Set(Array.from({ length: 4096 }, (_, i) => cycleIndex(w.s[0][i], w.s[1][i]))).size, 16, init);
+  }
+}
+console.log('TRIT геометричні старти: усі фази на місці');
+// порогове правило проти прямого означення, зокрема біля країв і зі стінами
+for (const wall of [false, true]) {
+  const n = 17, r = 3, w = createWorld(n, 8);
+  for (let t = 0; t < 8; t++) {
+    const was = w.s.map((a) => a.slice()); tick(w, { r, moore: false, threshold: [3, 3, 3], back: [4, 4, 4], gate: 0, dir: [1, -1, 1], wall });
+    was.forEach((a, k) => a.forEach((q, i) => {
+      const dir = [1, -1, 1][k]; let f = 0, b = 0;
+      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+        if (!(dx || dy) || Math.abs(dx) + Math.abs(dy) > r) continue;
+        let x = (i % n) + dx, y = ((i / n) | 0) + dy;
+        if (wall && (x < 0 || y < 0 || x >= n || y >= n)) continue;
+        const v = a[((y + n) % n) * n + ((x + n) % n)];
+        if (v === step(q, dir)) f++; else if (v === step(q, -dir)) b++;
+      }
+      assert.equal(w.s[k][i], step(q, f >= 3 ? dir : b >= 4 ? -dir : 0));
+    }));
+  }
+}
+console.log('TRIT порогове правило: збігається з означенням');
