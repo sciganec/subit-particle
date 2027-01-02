@@ -4,6 +4,7 @@ import { PALETTES, effectiveRate, foldMap, piece, leadMap, lightMap, poster, whe
 import { SIZE, TICKS, ruleOf } from './evolve.mjs';
 import { ambient, notes } from './sound.mjs';
 import { HEX_RULES, createHex, pixelMap, tickHex } from './hex.mjs';
+import { cubeMap, spiralFrame, spiralMap } from './illusion.mjs';
 import { SYMBOLS, chart, stl } from './craft.mjs';
 import { MANDALA, mirrored } from './art.mjs';
 import { hourPalette, loopPlan } from './loop.mjs';
@@ -302,6 +303,7 @@ $('tabs').onclick = (e) => {
   // нижня панель керує головним полем, тому на «Сотах» її сховано
   document.body.classList.toggle('hex', t === 'hex');
   hexShow(t === 'hex');
+  illusionShow(t === 'illusion');
 };
 $('mode').onchange = (e) => {
   if (e.target.value === 'table') p = { ...tableRule(randomTable()), noise: p.noise, on: p.on, wall: p.wall };
@@ -975,6 +977,76 @@ $('hex-play').onclick = () => { hexRunning = !hexRunning; hexRun(); };
 $('hex-save').onclick = () => savePicture($('hex-view'), `subit-trit-hex-${$('hex-kind').value}-${hexSeed}-${hex.t}.png`);
 $('palette').addEventListener('change', () => { if (hex && !$('tab-hex').hidden) hexDraw(); });
 
+// Ілюзії: куби оновлюються раз на секунду з плавним переходом; спіраль повільно втягує в центр.
+const illusion = { raf: 0, playing: !matchMedia('(prefers-reduced-motion: reduce)').matches, cubes: null, cubeKey: '', spiral: null, spiralKey: '', zoom: 0, last: 0, since: 0, before: null, seed: 7 };
+const CUBE_RULE = { kind: 'cycle', L: 3, thr: 1, block: 2 };
+const luma = ([r, g, b]) => 0.3 * r + 0.59 * g + 0.11 * b;
+function newCubes() {
+  const R = +$('illusion-size').value, view_ = $('illusion-view');
+  illusion.cubeKey = `${R}:${illusion.seed}`;
+  illusion.cubes = { ...cubeMap(R, view_.width), w: createHex(R, CUBE_RULE, illusion.seed, 12) };
+  illusion.before = illusion.cubes.w.s; illusion.since = 0;
+}
+function drawIllusion(mix_ = 1) {
+  const cv_ = $('illusion-view'), x = cv_.getContext('2d'), size = cv_.width, img = x.createImageData(size, size);
+  if ($('illusion-kind').value === 'spiral') {
+    const key = $('illusion-twist').value;
+    if (illusion.spiralKey !== key) { illusion.spiralKey = key; illusion.spiral = spiralMap(size, ...key.split(',').map(Number)); }
+    spiralFrame(illusion.spiral, target, n, illusion.zoom, img.data);
+  } else {
+    if (illusion.cubeKey !== `${$('illusion-size').value}:${illusion.seed}`) newCubes();
+    const { cell, face, edge, w: c } = illusion.cubes, pal = [...PALETTES[$('palette').value]].sort((a, b) => luma(b) - luma(a));
+    // три тони: найсвітліший, середній і найтемніший колір палітри
+    const tones = [pal[0], pal[1], pal[pal.length - 1]];
+    for (let k = 0; k < cell.length; k++) {
+      const i = cell[k], o = k * 4;
+      let color = [6, 8, 12];
+      if (i >= 0) {
+        const a = tones[(face[k] + illusion.before[i]) % 3], b = tones[(face[k] + c.s[i]) % 3];
+        color = edge[k] ? [10, 10, 16] : a.map((v, j) => v + (b[j] - v) * mix_);
+      }
+      img.data[o] = color[0]; img.data[o + 1] = color[1]; img.data[o + 2] = color[2]; img.data[o + 3] = 255;
+    }
+  }
+  x.putImageData(img, 0, 0);
+}
+function illusionFrame(now) {
+  illusion.raf = requestAnimationFrame(illusionFrame);
+  const step = now - illusion.last;
+  if (step < 40) return;
+  illusion.last = now;
+  const dt = Math.min(0.1, step / 1000);
+  if ($('illusion-kind').value === 'spiral') { illusion.zoom += dt * 0.25; drawIllusion(); return; }
+  illusion.since += dt;
+  if (!illusion.cubes) newCubes();
+  if (illusion.since >= 1.4) {
+    const c = illusion.cubes.w;
+    illusion.before = c.s; illusion.since = 0;
+    // якщо хвиля згасла, починається інша
+    if (!tickHex(c, CUBE_RULE)) { illusion.seed++; newCubes(); }
+  }
+  drawIllusion(Math.min(1, illusion.since / 0.9));
+}
+function illusionStop() { cancelAnimationFrame(illusion.raf); illusion.raf = 0; }
+function illusionRun() {
+  illusionStop();
+  $('illusion-play').textContent = illusion.playing ? '❚❚ Пауза' : '▶ Пуск';
+  drawIllusion();
+  if (illusion.playing) { illusion.last = performance.now(); illusion.raf = requestAnimationFrame(illusionFrame); }
+}
+function illusionShow(on) { if (on) illusionRun(); else illusionStop(); }
+function illusionRows() {
+  const spiral = $('illusion-kind').value === 'spiral';
+  $('illusion-size-row').hidden = spiral; $('illusion-twist-row').hidden = !spiral; $('illusion-new').hidden = spiral;
+}
+$('illusion-kind').onchange = () => { illusionRows(); illusion.playing = true; illusionRun(); };
+$('illusion-size').onchange = $('illusion-twist').onchange = illusionRun;
+$('illusion-new').onclick = () => { illusion.seed = randomSeed(); illusion.playing = true; illusionRun(); };
+$('illusion-play').onclick = () => { illusion.playing = !illusion.playing; illusionRun(); };
+$('illusion-save').onclick = () => savePicture($('illusion-view'), `subit-trit-illusion-${$('illusion-kind').value}.png`);
+$('palette').addEventListener('change', () => { if (!$('tab-illusion').hidden) drawIllusion(); });
+illusionRows();
+
 // Пошук: фоновий потік дає чотири живі кандидати; вибраний стає батьком наступних чотирьох.
 let worker = null, parent = null;
 function thumb(g, frame) {
@@ -1089,4 +1161,4 @@ requestAnimationFrame(function loop(ts) {
 });
 // У вбудованому режимі шапка зайва; при закритті модуля зупиняємося.
 if (window.parent !== window) document.querySelector('body > header').hidden = true;
-addEventListener('message', (e) => { if (e.origin === location.origin && e.data === 'mod-close') { stopSearch(); hexStop(); setSound(false); film?.recorder.stop(); setCalm(false); setPlay(false); setFull(false); clearInterval(show); $('slideshow').value = '0'; } });
+addEventListener('message', (e) => { if (e.origin === location.origin && e.data === 'mod-close') { stopSearch(); hexStop(); illusionStop(); setSound(false); film?.recorder.stop(); setCalm(false); setPlay(false); setFull(false); clearInterval(show); $('slideshow').value = '0'; } });

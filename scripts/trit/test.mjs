@@ -385,3 +385,21 @@ console.log('TRIT рукоділля: схема та замкнена моде�
   assert.equal(new Set(map).size, 92, 'кожну клітину видно');
 }
 console.log('TRIT соти: симетрія точна');
+// ілюзії: три грані в кожному кубі, спіраль без шва
+{
+  const { cubeMap, spiralMap, spiralFrame } = await import('../../src/trit/illusion.mjs');
+  const { cell, face } = cubeMap(3, 210), tally = new Map();
+  cell.forEach((i, k) => { if (i >= 0) { if (!tally.has(i)) tally.set(i, [0, 0, 0]); tally.get(i)[face[k]]++; } });
+  assert.equal(tally.size, 37);
+  for (const faces of tally.values()) assert.ok(Math.min(...faces) > 0.8 * Math.max(...faces), `грані ${faces}`);
+  const size = 200, map = spiralMap(size, 6, 2);
+  // по обидва боки розрізу кута (ліворуч від центру) координати різняться на цілі повтори
+  for (let x = 0; x < 60; x++) for (const a of [map.u, map.v]) {
+    const above = a[99 * size + x], below = a[100 * size + x], d = below - above;
+    assert.ok(Math.abs(d - Math.round(d)) < 0.08, `шов ${d}`);
+  }
+  const n = 8, source = Uint8ClampedArray.from({ length: n * n * 4 }, (_, i) => (i * 37) % 251), out = new Uint8ClampedArray(size * size * 4);
+  const a = spiralFrame(map, source, n, 0, out).slice(), b = spiralFrame(map, source, n, 0.3, out);
+  assert.notDeepEqual(a, b);
+}
+console.log('TRIT ілюзії: куби та спіраль');
