@@ -50,6 +50,7 @@
   <div id="panel">
   <div class="tabs" id="tabs" role="tablist">
     <button type="button" role="tab" data-t="presets" aria-selected="true">Пресети</button>
+    <button type="button" role="tab" data-t="ornament" aria-selected="false">Орнамент</button>
     <button type="button" role="tab" data-t="search" aria-selected="false">Пошук</button>
     <button type="button" role="tab" data-t="rule" aria-selected="false">Правило</button>
     <button type="button" role="tab" data-t="field" aria-selected="false">Поле</button>
@@ -75,6 +76,20 @@
     <ul id="saved"></ul>
     <h2>Показ</h2>
     <label class="row">Перемикати пресети самостійно <select id="slideshow"><option value="0">ні</option><option value="10">кожні 10 с</option><option value="20">кожні 20 с</option><option value="45">кожні 45 с</option></select></label>
+  </section>
+
+  <section id="tab-ornament" role="tabpanel" hidden>
+    <label class="row">Слово, імʼя чи дата <input id="word" type="text" maxlength="60" placeholder="напр. Оксана" autocomplete="off"></label>
+    <div class="ctl"><button id="word-make" type="button" class="primary">Створити візерунок</button></div>
+    <p id="word-note" class="note" role="status">Те саме слово завжди дає той самий візерунок. Регістр і зайві пропуски не важать.</p>
+    <label class="row">Симетрія <select id="tile-sym"><option value="1">повтор</option><option value="2">дзеркало</option><option value="4" selected>чотири дзеркала</option><option value="8">квадратна розета</option></select></label>
+    <label class="row">Зразок <select id="tile-view"><option value="3" selected>плитка 3×3</option><option value="6">дрібний рапорт (тканина)</option><option value="pillow">подушка</option></select></label>
+    <canvas id="tile-preview" width="720" height="720" aria-label="Зразок орнаменту"></canvas>
+    <div class="ctl">
+      <button id="tile-update" type="button">Оновити з поля</button>
+      <button id="tile-save" type="button">Зберегти плитку</button>
+    </div>
+    <p class="note">Плитка 1024×1024 стикується сама з собою без швів. Перелив кольорів береться зі стилю постера на вкладці «Поле».</p>
   </section>
 
   <section id="tab-search" role="tabpanel" hidden>

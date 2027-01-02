@@ -135,3 +135,4 @@ body.calm #viewport{width:min(100vw,100dvh)}
 @media (max-width:759px) and (orientation:portrait){ canvas#history{display:none} }
 .bar button{white-space:nowrap}
 @media (orientation:landscape) and (max-height:500px){ .bar button{font-size:12px;padding:0 2px} }
+#tile-preview { display: block; width: 100%; max-width: 420px; height: auto; margin: 0.6rem auto; border-radius: 8px; }

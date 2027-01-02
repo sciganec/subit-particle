@@ -2,6 +2,7 @@ import './style.css';
 import { BITS, NAMES, code, createCycle, createWorld, cycleIndex, tick, tritOf } from './core.mjs';
 import { PALETTES, effectiveRate, foldMap, leadMap, lightMap, poster, wheel } from './look.mjs';
 import { SIZE, TICKS, ruleOf } from './evolve.mjs';
+import { fromWord, normalWord } from './ornament.mjs';
 import { BASE, BEAUTY, GROUPS, KALEIDO, PRESETS } from './presets.mjs';
 const THUMBS = import.meta.glob('./thumbs/*.png', { eager: true, query: '?url', import: 'default' });
 
@@ -222,6 +223,7 @@ function warmStep() {
   do advance(1, false); while (--warming.left > 0 && performance.now() - start < 30);
   if (warming.left > 0) return;
   const { soft } = warming; warming = null; draw(soft);
+  if (!$('tab-ornament').hidden) renderTile();
 }
 function reset(soft = false, hold = false) {
   warming = null;
@@ -290,6 +292,7 @@ $('tabs').onclick = (e) => {
   const t = e.target.dataset.t;
   if (!t) return;
   for (const b of $('tabs').children) { b.setAttribute('aria-selected', b.dataset.t === t); $(`tab-${b.dataset.t}`).hidden = b.dataset.t !== t; }
+  if (t === 'ornament' && !warming) renderTile();
 };
 $('mode').onchange = (e) => {
   if (e.target.value === 'table') p = { ...tableRule(randomTable()), noise: p.noise, on: p.on, wall: p.wall };
@@ -599,17 +602,65 @@ $('png').onclick = () => {
   const b = big.getContext('2d'); b.imageSmoothingEnabled = false; b.drawImage(cv, 0, 0, big.width, big.height);
   return savePicture(big, `subit-trit-${w.t}.png`);
 };
+function picture(size, folds, wall) {
+  const axis = ['0', '1', '2'].includes(view) ? +view : 0, pal = PALETTES[$('palette').value];
+  const phases = Uint8Array.from({ length: n * n }, (_, i) => (p.cycle ? cycleIndex(w.s[0][i], w.s[1][i]) % p.cycle : w.s[axis][i]));
+  const data = poster(phases, n, p.cycle ? wheel(pal, p.cycle) : pal, { size, gradient: $('poster-style').value === 'gradient', folds, shaded: $('relief').checked, lead: $('lead').checked, wall });
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  c.getContext('2d').putImageData(new ImageData(data, size, size), 0, 0);
+  return c;
+}
+// Орнамент: одна плитка, з якої складається і зразок, і файл. Стіни поля тут не враховуються, щоб плитка стикувалась.
+let tile = null;
+function renderTile() {
+  tile = { c: picture(1024, +$('tile-sym').value, false), name: `subit-trit-tile-${$('seed').value}-${w.t}.png` };
+  showTile();
+}
+function showTile() {
+  if (!tile) return;
+  const c = $('tile-preview'), x = c.getContext('2d'), size = c.width, kind = $('tile-view').value;
+  const repeat = kind === 'pillow' ? 3 : +kind, step = size / repeat;
+  x.clearRect(0, 0, size, size);
+  x.save();
+  if (kind === 'pillow') {
+    // подушка: опуклий квадрат із тінню
+    const a = size * 0.12, b = size - a, k = size * 0.06;
+    x.beginPath(); x.moveTo(a, a); x.quadraticCurveTo(size / 2, a + k, b, a); x.quadraticCurveTo(b - k, size / 2, b, b);
+    x.quadraticCurveTo(size / 2, b - k, a, b); x.quadraticCurveTo(a + k, size / 2, a, a); x.closePath();
+    x.shadowColor = 'rgba(0,0,0,.7)'; x.shadowBlur = size * 0.07; x.shadowOffsetY = size * 0.04; x.fillStyle = '#222'; x.fill();
+    x.shadowColor = 'transparent'; x.clip();
+  }
+  for (let j = 0; j < repeat; j++) for (let i = 0; i < repeat; i++) x.drawImage(tile.c, i * step, j * step, step, step);
+  if (kind === 'pillow') {
+    const light = x.createRadialGradient(size * 0.4, size * 0.38, size * 0.05, size / 2, size / 2, size * 0.55);
+    light.addColorStop(0, 'rgba(255,255,255,.16)'); light.addColorStop(0.5, 'rgba(0,0,0,0)'); light.addColorStop(1, 'rgba(0,0,0,.6)');
+    x.fillStyle = light; x.fillRect(0, 0, size, size);
+  }
+  x.restore();
+}
+$('tile-sym').onchange = renderTile;
+$('tile-view').onchange = showTile;
+$('tile-update').onclick = renderTile;
+$('tile-save').onclick = () => { if (tile) savePicture(tile.c, tile.name); };
+function makeWord() {
+  const text = $('word').value;
+  if (!normalWord(text)) { $('word-note').textContent = 'Введіть слово чи дату.'; return; }
+  const { preset, seed, palette } = fromWord(text);
+  apply(preset);
+  $('seed').value = seed; $('palette').value = palette; legend();
+  reset(false, true); warmUp(PRESETS[preset][5].warm);
+  setPlay(false);
+  $('current').textContent = text.trim();
+  $('word-note').textContent = `«${text.trim()}»: ${PRESETS[preset][0]}, насіння ${seed}. Пуск покаже, як візерунок живе далі.`;
+}
+$('word-make').onclick = makeWord;
+$('word').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); $('word').blur(); makeWord(); } };
 // Постер рахується окремо від екрана; друга кнопка потрібна, бо «Поділитися» приймає лише свіжий дотик.
 let print = null;
 $('poster').onclick = () => {
   $('poster').textContent = 'Малюється…'; $('poster-save').hidden = true;
   setTimeout(() => {
-    const axis = ['0', '1', '2'].includes(view) ? +view : 0, pal = PALETTES[$('palette').value], size = 2048;
-    const phases = Uint8Array.from({ length: n * n }, (_, i) => (p.cycle ? cycleIndex(w.s[0][i], w.s[1][i]) % p.cycle : w.s[axis][i]));
-    const data = poster(phases, n, p.cycle ? wheel(pal, p.cycle) : pal, { size, gradient: $('poster-style').value === 'gradient', folds: +$('fold').value, shaded: $('relief').checked, lead: $('lead').checked, wall: p.wall });
-    const c = document.createElement('canvas'); c.width = c.height = size;
-    c.getContext('2d').putImageData(new ImageData(data, size, size), 0, 0);
-    print = { c, name: `subit-trit-poster-${w.t}.png` };
+    print = { c: picture(2048, +$('fold').value, p.wall), name: `subit-trit-poster-${w.t}.png` };
     $('poster').textContent = 'Зробити постер'; $('poster-save').hidden = false;
   }, 30);
 };
