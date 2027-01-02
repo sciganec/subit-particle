@@ -52,6 +52,7 @@
   <div class="tabs" id="tabs" role="tablist">
     <button type="button" role="tab" data-t="presets" aria-selected="true">Пресети</button>
     <button type="button" role="tab" data-t="ornament" aria-selected="false">Орнамент</button>
+    <button type="button" role="tab" data-t="mandala" aria-selected="false">Мандала</button>
     <button type="button" role="tab" data-t="print" aria-selected="false">Експорт</button>
     <button type="button" role="tab" data-t="search" aria-selected="false">Пошук</button>
     <button type="button" role="tab" data-t="rule" aria-selected="false">Правило</button>
@@ -96,9 +97,18 @@
     <p class="note">Плитка 1024×1024 стикується сама з собою без швів. Перелив кольорів береться зі стилю постера на вкладці «Поле».</p>
   </section>
 
+  <section id="tab-mandala" role="tabpanel" hidden>
+    <p class="note">Натисніть «Чисте поле» і ведіть пальцем по ньому: мазок повторюється дзеркально і росте.</p>
+    <label class="row">Як росте <select id="mandala-kind"><option value="waves">хвилі</option><option value="crystal">кристал</option><option value="flower">квітка</option></select></label>
+    <label class="row">Симетрія <select id="mandala-sym"><option value="2">2 частини</option><option value="4">4 частини</option><option value="8" selected>8 частин</option></select></label>
+    <label class="row">Товщина мазка <select id="mandala-brush"><option value="1">тонкий</option><option value="2" selected>середній</option><option value="4">широкий</option></select></label>
+    <div class="ctl"><button id="mandala-new" type="button" class="primary">Чисте поле</button></div>
+    <p class="note">Поки відкрита ця вкладка, дотик до поля малює. Два пальці, як і раніше, збільшують.</p>
+  </section>
+
   <section id="tab-print" role="tabpanel" hidden>
     <p class="note">Друкується поточне поле з його палітрою та симетрією.</p>
-    <label class="row">Стиль <select id="poster-style"><option value="lines">чіткі криві</option><option value="gradient">градієнт</option></select></label>
+    <label class="row">Стиль <select id="poster-style"><option value="lines">чіткі криві</option><option value="gradient">градієнт</option><option value="ink">туш</option><option value="water">акварель</option><option value="gold">золоті лінії</option></select></label>
     <label class="row">Розмір постера <select id="poster-size"><option value="2048">2048 × 2048</option><option value="4096">4096 × 4096</option></select></label>
     <div class="ctl">
       <button id="poster" type="button" class="primary">Зробити постер</button>
@@ -116,7 +126,7 @@
     </div>
     <p id="print-status" class="note" role="status"></p>
     <canvas id="print-preview" width="720" height="720" aria-label="Перегляд друку" hidden></canvas>
-    <p class="note">У векторі немає рельєфу: лише кольорові плями та контури.</p>
+    <p class="note">Туш, акварель і золоті лінії діють на постер, серію та плитку орнаменту; рельєфу й контурів у них немає. У векторі є лише кольорові плями та контури.</p>
     <h2>Живі шпалери</h2>
     <label class="row">Формат <select id="loop-format"><option value="1080x1920">9:16, телефон</option><option value="1920x1080">16:9, екран</option><option value="1080x1080">квадрат</option></select></label>
     <label class="row">Довжина петлі <select id="loop-length"><option value="6">6 с</option><option value="10" selected>10 с</option><option value="20">20 с</option></select></label>
