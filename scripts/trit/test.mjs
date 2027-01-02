@@ -362,3 +362,26 @@ console.log('TRIT звук: у ладу');
   assert.ok(volume > 100 * 100 * 2 && volume < 100 * 100 * 6, `обʼєм ${volume}`);
 }
 console.log('TRIT рукоділля: схема та замкнена модель');
+// соти: шість сусідів, відома сніжинка і точна симетрія
+{
+  const { HEX_RULES, board, createHex, tickHex, orbit, pixelMap } = await import('../../src/trit/hex.mjs');
+  const b = board(5);
+  assert.equal(b.cells.length, 91);
+  assert.equal([...b.near.slice(b.at(0, 0) * 6, b.at(0, 0) * 6 + 6)].filter((j) => j >= 0).length, 6);
+  const flake = createHex(8, HEX_RULES.snow, 1), frozen = () => flake.s.reduce((a, v) => a + v, 0);
+  tickHex(flake, HEX_RULES.snow); assert.equal(frozen(), 7);
+  tickHex(flake, HEX_RULES.snow); assert.equal(frozen(), 13);
+  for (const rule of Object.values(HEX_RULES)) for (const sym of [6, 12]) {
+    const w = createHex(16, rule, 5, sym);
+    for (let t = 0; t < 40; t++) tickHex(w, rule);
+    w.cells.forEach(([q, r], i) => { for (const [x, y] of orbit(q, r, sym)) assert.equal(w.s[w.at(x, y)], w.s[i]); });
+    const again = createHex(16, rule, 5, sym);
+    for (let t = 0; t < 40; t++) tickHex(again, rule);
+    assert.deepEqual(again.s, w.s);
+  }
+  const map = pixelMap(board(5), 110);
+  assert.equal(map[55 * 110 + 55], b.at(0, 0));
+  assert.equal(map[0], -1);
+  assert.equal(new Set(map).size, 92, 'кожну клітину видно');
+}
+console.log('TRIT соти: симетрія точна');

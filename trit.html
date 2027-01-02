@@ -53,6 +53,7 @@
     <button type="button" role="tab" data-t="presets" aria-selected="true">Пресети</button>
     <button type="button" role="tab" data-t="ornament" aria-selected="false">Орнамент</button>
     <button type="button" role="tab" data-t="mandala" aria-selected="false">Мандала</button>
+    <button type="button" role="tab" data-t="hex" aria-selected="false">Соти</button>
     <button type="button" role="tab" data-t="print" aria-selected="false">Експорт</button>
     <button type="button" role="tab" data-t="search" aria-selected="false">Пошук</button>
     <button type="button" role="tab" data-t="rule" aria-selected="false">Правило</button>
@@ -106,6 +107,19 @@
     <label class="row">Товщина мазка <select id="mandala-brush"><option value="1">тонкий</option><option value="2" selected>середній</option><option value="4">широкий</option></select></label>
     <div class="ctl"><button id="mandala-new" type="button" class="primary">Чисте поле</button></div>
     <p class="note">Поки відкрита ця вкладка, дотик до поля малює. Два пальці, як і раніше, збільшують.</p>
+  </section>
+
+  <section id="tab-hex" role="tabpanel" hidden>
+    <p class="note">Окреме поле із шестикутних клітин: сніжинки та шестипроменеві візерунки. Палітра — та, що вибрана для головного поля.</p>
+    <canvas id="hex-view" width="720" height="720" aria-label="Шестикутний візерунок"></canvas>
+    <label class="row">Візерунок <select id="hex-kind"></select></label>
+    <label class="row">Симетрія <select id="hex-sym"><option value="12" selected>6 променів із дзеркалами</option><option value="6">6 променів закручені</option></select></label>
+    <div class="ctl">
+      <button id="hex-new" type="button" class="primary">Новий</button>
+      <button id="hex-play" type="button">❚❚ Пауза</button>
+      <button id="hex-save" type="button">Зберегти</button>
+    </div>
+    <p id="hex-status" class="note" role="status"></p>
   </section>
 
   <section id="tab-print" role="tabpanel" hidden>

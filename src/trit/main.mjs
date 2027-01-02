@@ -3,6 +3,7 @@ import { BITS, NAMES, code, createCycle, createWorld, cycleIndex, tick, tritOf }
 import { PALETTES, effectiveRate, foldMap, piece, leadMap, lightMap, poster, wheel } from './look.mjs';
 import { SIZE, TICKS, ruleOf } from './evolve.mjs';
 import { ambient, notes } from './sound.mjs';
+import { HEX_RULES, createHex, pixelMap, tickHex } from './hex.mjs';
 import { SYMBOLS, chart, stl } from './craft.mjs';
 import { MANDALA, mirrored } from './art.mjs';
 import { hourPalette, loopPlan } from './loop.mjs';
@@ -298,6 +299,9 @@ $('tabs').onclick = (e) => {
   for (const b of $('tabs').children) { b.setAttribute('aria-selected', b.dataset.t === t); $(`tab-${b.dataset.t}`).hidden = b.dataset.t !== t; }
   if (t === 'ornament' && !warming) renderTile();
   stroke = null; place();
+  // нижня панель керує головним полем, тому на «Сотах» її сховано
+  document.body.classList.toggle('hex', t === 'hex');
+  hexShow(t === 'hex');
 };
 $('mode').onchange = (e) => {
   if (e.target.value === 'table') p = { ...tableRule(randomTable()), noise: p.noise, on: p.on, wall: p.wall };
@@ -911,6 +915,64 @@ $('stl').onclick = () => {
 };
 $('stl-save').onclick = () => saveFile(ready.stl);
 
+// Соти: власне поле й полотно; живуть, лише поки відкрита вкладка. Темп сталий, 6 тактів за секунду.
+const HEX_RADIUS = 60;
+let hex = null, hexPixels = null, hexTimer = 0, hexSeed = 1, hexRunning = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const hexRule = () => HEX_RULES[$('hex-kind').value];
+function hexDraw() {
+  const cv_ = $('hex-view'), x = cv_.getContext('2d'), rule = hexRule(), pal = PALETTES[$('palette').value];
+  hexPixels ??= pixelMap(hex, cv_.width);
+  // колір клітини: фаза циклу або час замерзання, плавно по колу палітри
+  const ring = wheel(pal, 16);
+  const color = (i) => (rule.kind === 'snow' ? (hex.s[i] ? ring[(hex.age[i] >> 0) % 16] : [16, 18, 36]) : ring[(hex.s[i] * 16) / rule.L | 0]);
+  const colors = hex.cells.map((_, i) => color(i)), img = x.createImageData(cv_.width, cv_.height);
+  for (let k = 0; k < hexPixels.length; k++) {
+    const i = hexPixels[k], c = i < 0 ? [6, 8, 12] : colors[i];
+    img.data[k * 4] = c[0]; img.data[k * 4 + 1] = c[1]; img.data[k * 4 + 2] = c[2]; img.data[k * 4 + 3] = 255;
+  }
+  x.putImageData(img, 0, 0);
+}
+function hexStop() { clearInterval(hexTimer); hexTimer = 0; }
+function hexRun() {
+  hexStop();
+  $('hex-play').textContent = hexRunning ? '❚❚ Пауза' : '▶ Пуск';
+  if (!hexRunning) return;
+  hexTimer = setInterval(() => {
+    if (document.hidden) return;
+    const changed = tickHex(hex, hexRule());
+    hexDraw();
+    $('hex-status').textContent = `Такт ${hex.t}`;
+    if (!changed) { hexRunning = false; hexRun(); $('hex-status').textContent = `Готово на такті ${hex.t - 1}. «Новий» почне інший.`; }
+  }, 1000 / 6);
+}
+function hexNew(seed) {
+  // деякі насіння циклу завмирають у кілька плям: тоді береться наступне
+  for (let tries = 0; tries < 30; tries++) {
+    hexSeed = seed + tries;
+    hex = createHex(HEX_RADIUS, hexRule(), hexSeed, +$('hex-sym').value);
+    if (hexRule().kind !== 'cycle') break;
+    // на старті лише плями: прокручуємо, доки не зʼявиться візерунок
+    let changed = 0;
+    for (let t = 0; t < 60; t++) changed = tickHex(hex, hexRule());
+    if (changed > hex.cells.length / 20) break;
+  }
+  $('hex-status').textContent = `Такт ${hex.t}`;
+  hexDraw(); hexRun();
+}
+function hexShow(on) {
+  if (!on) return hexStop();
+  if (!hex) return hexNew(1);
+  hexDraw(); hexRun();
+}
+$('hex-kind').replaceChildren(...Object.entries(HEX_RULES).map(([id, r]) => new Option(r.name, id)));
+const randomSeed = () => 2 + Math.floor(Math.random() * 99998);
+$('hex-kind').onchange = () => { hexRunning = true; hexNew(hexRule().kind === 'snow' ? 1 : randomSeed()); };
+$('hex-sym').onchange = () => { hexRunning = true; hexNew(hexSeed); };
+$('hex-new').onclick = () => { hexRunning = true; hexNew(randomSeed()); };
+$('hex-play').onclick = () => { hexRunning = !hexRunning; hexRun(); };
+$('hex-save').onclick = () => savePicture($('hex-view'), `subit-trit-hex-${$('hex-kind').value}-${hexSeed}-${hex.t}.png`);
+$('palette').addEventListener('change', () => { if (hex && !$('tab-hex').hidden) hexDraw(); });
+
 // Пошук: фоновий потік дає чотири живі кандидати; вибраний стає батьком наступних чотирьох.
 let worker = null, parent = null;
 function thumb(g, frame) {
@@ -1025,4 +1087,4 @@ requestAnimationFrame(function loop(ts) {
 });
 // У вбудованому режимі шапка зайва; при закритті модуля зупиняємося.
 if (window.parent !== window) document.querySelector('body > header').hidden = true;
-addEventListener('message', (e) => { if (e.origin === location.origin && e.data === 'mod-close') { stopSearch(); setSound(false); film?.recorder.stop(); setCalm(false); setPlay(false); setFull(false); clearInterval(show); $('slideshow').value = '0'; } });
+addEventListener('message', (e) => { if (e.origin === location.origin && e.data === 'mod-close') { stopSearch(); hexStop(); setSound(false); film?.recorder.stop(); setCalm(false); setPlay(false); setFull(false); clearInterval(show); $('slideshow').value = '0'; } });

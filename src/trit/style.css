@@ -145,3 +145,5 @@ body.calm #caption { display: block; position: absolute; left: 0; right: 0; bott
 body.calm #caption.on { opacity: 0.85; }
 #chart-preview { display: block; width: 100%; max-width: 420px; height: auto; margin: 0.6rem auto; border-radius: 8px; }
 #chart-preview[hidden] { display: none; }
+#hex-view { display: block; width: 100%; max-width: 420px; height: auto; margin: 0 auto 0.6rem; border-radius: 8px; }
+body.hex .bar { display: none; }
