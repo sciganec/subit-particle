@@ -230,3 +230,25 @@ console.log('TRIT калейдоскоп, рельєф і постер: на м�
   assert.ok(leadMap(Uint8Array.from({ length: 64 }, (_, i) => i % 4), 8, 16).every((v) => v === 1));
 }
 console.log('TRIT контури вітража: на межах');
+// орнамент: плитка без швів і те саме слово дає той самий візерунок
+{
+  const { poster, wheel, PALETTES } = await import('../../src/trit/look.mjs');
+  const { fromWord, WORD_PRESETS } = await import('../../src/trit/ornament.mjs');
+  const { PRESETS } = await import('../../src/trit/presets.mjs');
+  const n = 16, size = 64, k = size / n, colors = wheel(PALETTES.jewel, 8), opts = { size, shaded: true, lead: true, gradient: true };
+  const field = Uint8Array.from({ length: n * n }, (_, i) => ((i * 7 + ((i / n) | 0) * 3) ^ (i >> 2)) % 8);
+  const rolled = Uint8Array.from({ length: n * n }, (_, i) => field[((((i / n) | 0) + 5) % n) * n + ((i % n) + 3) % n]);
+  const base = poster(field, n, colors, opts), moved = poster(rolled, n, colors, opts);
+  // зсув поля по тору лише зсуває плитку: на її краях немає нічого особливого
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) for (let c = 0; c < 3; c++)
+    assert.ok(Math.abs(moved[(y * size + x) * 4 + c] - base[(((y + 5 * k) % size) * size + ((x + 3 * k) % size)) * 4 + c]) <= 1, 'шов у плитці');
+  // дзеркальні симетрії: протилежні краї однакові (без контурів і рельєфу, що мають напрям)
+  for (const folds of [2, 4, 8]) {
+    const m = poster(field, n, colors, { size, folds });
+    for (let y = 0; y < size; y++) assert.deepEqual([...m.slice(y * size * 4, y * size * 4 + 3)], [...m.slice((y * size + size - 1) * 4, (y * size + size) * 4 - 1)]);
+  }
+  assert.deepEqual(fromWord('Оксана'), fromWord('  оКСАНА '));
+  assert.notDeepEqual(fromWord('Оксана'), fromWord('Олег'));
+  for (const id of WORD_PRESETS) assert.ok(PRESETS[id][5].warm && ['random', 'blocks'].includes(PRESETS[id][3]), id);
+}
+console.log('TRIT орнамент: без швів, слово відтворюване');
