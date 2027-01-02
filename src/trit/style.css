@@ -149,3 +149,5 @@ body.calm #caption.on { opacity: 0.85; }
 #chart-preview[hidden] { display: none; }
 #hex-view { display: block; width: 100%; max-width: 420px; height: auto; margin: 0 auto 0.6rem; border-radius: 8px; }
 body.hex .bar { display: none; }
+#illusion-view { display: block; width: 100%; max-width: 420px; height: auto; margin: 0 auto 0.6rem; border-radius: 8px; }
+.row[hidden] { display: none; }
