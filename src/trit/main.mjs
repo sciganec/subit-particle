@@ -2,6 +2,7 @@ import './style.css';
 import { BITS, NAMES, code, createCycle, createWorld, cycleIndex, tick, tritOf } from './core.mjs';
 import { PALETTES, effectiveRate, foldMap, leadMap, lightMap, poster, wheel } from './look.mjs';
 import { SIZE, TICKS, ruleOf } from './evolve.mjs';
+import { hourPalette, loopPlan } from './loop.mjs';
 import { fromWord, normalWord } from './ornament.mjs';
 import { BASE, BEAUTY, GROUPS, KALEIDO, PRESETS } from './presets.mjs';
 const THUMBS = import.meta.glob('./thumbs/*.png', { eager: true, query: '?url', import: 'default' });
@@ -438,6 +439,13 @@ $('slideshow').onchange = (e) => {
   if (+e.target.value) { setPlay(true); show = setInterval(() => { if (playing && !document.hidden) shift(1); }, +e.target.value * 1000); }
 };
 
+let captionTimer = 0;
+function caption(text) {
+  clearTimeout(captionTimer);
+  const on = !!text && $('captions').checked;
+  $('caption').textContent = on ? text : $('caption').textContent; $('caption').classList.toggle('on', on);
+  if (on) captionTimer = setTimeout(() => $('caption').classList.remove('on'), 6000);
+}
 // Споглядання: лише поле, картини «Краси» змінюють одна одну через розчинення.
 let calm = 0, wasPlaying = true;
 const inCalm = () => document.body.classList.contains('calm');
@@ -448,11 +456,17 @@ function setCalm(on) {
     wasPlaying = playing; clearInterval(show); $('slideshow').value = '0';
     document.body.classList.add('calm'); setFull(true); setView('0');
     const set = { beauty: BEAUTY, kaleido: KALEIDO, all: [...BEAUTY, ...KALEIDO] }[$('calm-set').value];
-    if (!set.includes(chosen)) apply(set[0], true);
+    // палітра за часом доби не змінює вибір користувача: вона лише накладається на картину
+    const hang = (id) => {
+      apply(id, true);
+      if ($('daytime').checked) { $('palette').value = hourPalette(new Date().getHours()); legend(); draw(true); }
+      caption(PRESETS[id][0]);
+    };
+    if (!set.includes(chosen) || $('daytime').checked) hang(set.includes(chosen) ? chosen : set[0]); else caption(PRESETS[chosen][0]);
     setPlay(true);
     const every = +$('calm-every').value;
-    if (every) calm = setInterval(() => { if (!document.hidden) apply(set[(set.indexOf(chosen) + 1) % set.length], true); }, every * 1000);
-  } else { document.body.classList.remove('calm'); setFull(false); setPlay(wasPlaying); }
+    if (every) calm = setInterval(() => { if (!document.hidden) hang(set[(set.indexOf(chosen) + 1) % set.length]); }, every * 1000);
+  } else { document.body.classList.remove('calm'); setFull(false); setPlay(wasPlaying); caption(''); }
   keepAwake();
 }
 $('contemplate').onclick = () => setCalm(true);
@@ -721,6 +735,76 @@ $('svg').onclick = () => {
 };
 $('svg-save').onclick = () => saveFile(ready.svg);
 
+const MIME = window.MediaRecorder && HTMLCanvasElement.prototype.captureStream
+  ? ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find((t) => MediaRecorder.isTypeSupported(t)) : null;
+let film = null, clip = null;
+// Петля: спершу поле проживає потрібні такти (кадри запамʼятовуються), тоді вони програються в реальному часі на окреме полотно.
+let looping = false, loopFile = null;
+const hash = (bytes, h = 0x811c9dc5) => { for (let i = 0; i < bytes.length; i++) h = Math.imul(h ^ bytes[i], 16777619); return h >>> 0; };
+const nextFrame = () => new Promise(requestAnimationFrame);
+async function makeLoop() {
+  if (looping) return;
+  if (film) film.recorder.stop();
+  const speed = rate(), seconds = +$('loop-length').value, want = Math.round(speed * seconds), fade = Math.round(want / 4), longest = Math.round(speed * 30);
+  const [W, H] = $('loop-format').value.split('x').map(Number), size = n;
+  looping = true; setPlay(false); sel = -1; warming = null;
+  $('loop').disabled = true; $('loop-save').hidden = true; $('loop-preview').hidden = true;
+  try {
+    const frames = [], keys = [], total = Math.max(want + fade, longest + 1);
+    let plan = null;
+    while (frames.length < total && !plan) {
+      draw();
+      if (n !== size) throw new Error('поле змінилося');
+      frames.push(target.slice());
+      keys.push(`${w.s.reduce((h, s) => hash(s, h), 0x811c9dc5)}.${hash(target)}`);
+      advance(1, false);
+      if (frames.length % 8 === 0) {
+        $('loop-status').textContent = `Поле живе: ${Math.round((100 * frames.length) / total)}%…`;
+        if (p.noise === 0) { const found = loopPlan(keys, { want, fade, longest }); if (found.period) plan = found; }
+        await nextFrame();
+      }
+    }
+    plan ??= loopPlan(p.noise === 0 ? keys : keys.map((_, i) => i), { want, fade, longest });
+    if (plan.period === 1) throw new Error('поле нерухоме, петля вийшла б однією картинкою');
+    const entry = ({ a, b, mix }) => (b === undefined ? frames[a] : frames[a].map((v, i) => v + (frames[b][i] - v) * mix));
+    const cycle = plan.frames.map(entry), length = cycle.length / speed;
+    const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = W; c.height = H;
+    const small = document.createElement('canvas'), sx = small.getContext('2d'); small.width = small.height = n;
+    const pixels = sx.createImageData(n, n), side = Math.min(W, H);
+    const paint = (time) => {
+      const pos = (time * speed) % cycle.length, i = Math.floor(pos), t = $('fade').value === 'sharp' ? 0 : pos - i, a = cycle[i], b = cycle[(i + 1) % cycle.length];
+      for (let k = 0; k < a.length; k++) pixels.data[k] = a[k] + (b[k] - a[k]) * t;
+      sx.putImageData(pixels, 0, 0);
+      x.imageSmoothingEnabled = $('smooth').checked;
+      // поле замкнене в тор, тож повтор по довгій стороні не дає швів
+      for (let dy = ((H - side) / 2) % side - side; dy < H; dy += side) for (let dx = ((W - side) / 2) % side - side; dx < W; dx += side) x.drawImage(small, dx, dy, side, side);
+    };
+    paint(0);
+    const chunks = [], recorder = new MediaRecorder(c.captureStream(30), { mimeType: MIME, videoBitsPerSecond: 12e6 });
+    recorder.ondataavailable = (e) => chunks.push(e.data);
+    const stopped = new Promise((ok) => { recorder.onstop = ok; });
+    recorder.start();
+    const start = performance.now();
+    for (let time = 0; time < length; time = (await nextFrame() - start) / 1000) {
+      paint(Math.max(0, time));
+      $('loop-status').textContent = `Записується: ${Math.max(0, Math.floor(time))} з ${Math.round(length)} с…`;
+    }
+    // останній кадр перед стиком: інакше запис обривається трохи раніше за кінець петлі
+    paint(length - 1 / 60); await nextFrame(); await nextFrame();
+    recorder.stop(); await stopped;
+    const type = MIME.split(';')[0];
+    loopFile = new File(chunks, `subit-trit-loop-${$('seed').value}.${type.split('/')[1]}`, { type });
+    if ($('loop-preview').src) URL.revokeObjectURL($('loop-preview').src);
+    $('loop-preview').src = URL.createObjectURL(loopFile); $('loop-preview').hidden = false; $('loop-preview').play().catch(() => {});
+    $('loop-save').hidden = false;
+    $('loop-status').textContent = `Готово: ${Math.round(length)} с, ${plan.period ? `точний період ${plan.period} тактів` : 'кінець плавно перетікає в початок'}.`;
+  } catch (e) { $('loop-status').textContent = `Петля не вийшла: ${e.message}.`; }
+  looping = false; $('loop').disabled = false; draw();
+}
+$('loop').onclick = makeLoop;
+$('loop-save').onclick = () => saveFile(loopFile);
+if (!MIME) { $('loop').disabled = true; $('loop-status').textContent = 'Цей браузер не вміє записувати відео.'; }
+
 // Пошук: фоновий потік дає чотири живі кандидати; вибраний стає батьком наступних чотирьох.
 let worker = null, parent = null;
 function thumb(g, frame) {
@@ -785,9 +869,7 @@ $('keep').onclick = () => {
 };
 
 // Запис відео: кадри поля збільшуються на окреме полотно, яке читає MediaRecorder.
-const MIME = window.MediaRecorder && HTMLCanvasElement.prototype.captureStream
-  ? ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find((t) => MediaRecorder.isTypeSupported(t)) : null;
-let film = null, clip = null;
+
 $('record-row').hidden = !MIME;
 function filmFrame() {
   if (!film) return;

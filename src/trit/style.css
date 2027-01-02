@@ -138,3 +138,8 @@ body.calm #viewport{width:min(100vw,100dvh)}
 #tile-preview { display: block; width: 100%; max-width: 420px; height: auto; margin: 0.6rem auto; border-radius: 8px; }
 #print-preview { display: block; width: 100%; max-width: 420px; height: auto; margin: 0.6rem auto; border-radius: 8px; }
 #print-preview[hidden] { display: none; }
+#loop-preview { display: block; max-width: 100%; max-height: 420px; margin: 0.6rem auto; border-radius: 8px; }
+#loop-preview[hidden] { display: none; }
+#caption { display: none; }
+body.calm #caption { display: block; position: absolute; left: 0; right: 0; bottom: calc(14px + env(safe-area-inset-bottom)); text-align: center; color: #fff; font: 500 15px/1.4 inherit; letter-spacing: 0.04em; text-shadow: 0 1px 6px #000; opacity: 0; transition: opacity 1.2s; pointer-events: none; }
+body.calm #caption.on { opacity: 0.85; }
