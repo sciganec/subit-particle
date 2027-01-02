@@ -60,6 +60,8 @@
   <section id="tab-presets" role="tabpanel">
     <p id="preset-note" class="note" role="status"></p>
     <div class="ctl"><button id="contemplate" type="button" class="primary">✦ Споглядати</button></div>
+    <div class="ctl"><button id="kaleido-new" type="button">❖ Новий калейдоскоп</button></div>
+    <label class="row">Колекція для споглядання <select id="calm-set"><option value="all" selected>усе</option><option value="beauty">краса</option><option value="kaleido">калейдоскопи</option></select></label>
     <label class="row">Картини в спогляданні <select id="calm-every"><option value="15">що 15 с</option><option value="30" selected>що 30 с</option><option value="60">щохвилини</option><option value="300">що 5 хв</option><option value="0">не змінювати</option></select></label>
     <div id="presets"></div>
     <div class="ctl">
@@ -145,9 +147,10 @@
     <label class="row">Насіння <input id="seed" type="number" inputmode="numeric" value="99"></label>
     <div class="ctl"><button id="reseed" type="button">Нове насіння</button></div>
     <label class="row">Швидкість, тактів за секунду <select id="speed"><option>1</option><option>2</option><option>4</option><option>6</option><option>8</option><option selected>12</option><option>20</option><option>30</option><option>60</option><option>120</option><option>240</option></select></label>
-    <label class="row">Палітра <select id="palette"><option value="calm" selected>мʼяка, рівнояскрава</option><option value="lagoon">лагуна, рівнояскрава</option><option value="ember">жар, рівнояскрава</option><option value="twilight">сутінкова</option><option value="night">нічна</option><option value="phase">фази</option><option value="mono">сіра</option><option value="contrast">контрастна</option><option value="dusk">вечірня</option><option value="ocean">океан</option></select></label>
+    <label class="row">Палітра <select id="palette"><option value="calm" selected>мʼяка, рівнояскрава</option><option value="lagoon">лагуна, рівнояскрава</option><option value="ember">жар, рівнояскрава</option><option value="twilight">сутінкова</option><option value="night">нічна</option><option value="jewel">самоцвіти</option><option value="frost">мороз</option><option value="autumn">осінь</option><option value="phase">фази</option><option value="mono">сіра</option><option value="contrast">контрастна</option><option value="dusk">вечірня</option><option value="ocean">океан</option></select></label>
     <label class="row">Калейдоскоп <select id="fold"><option value="1">ні</option><option value="2">2 частини</option><option value="4">4 частини</option><option value="8">8 частин</option></select></label>
     <label class="row">Рельєф (бічне світло) <input id="relief" type="checkbox"></label>
+    <label class="row">Контури вітража <input id="lead" type="checkbox"></label>
     <label class="row">Перехід між тактами <select id="fade"><option value="sharp">різкий</option><option value="smooth" selected>плавний</option><option value="glow">з післясвітінням</option></select></label>
     <label class="row">Обмежувати блимання <input id="limit" type="checkbox" checked></label>
     <p class="note">Для яскравих палітр і видів «Разом», «Трити», «Сліди» швидкість не перевищує 6 тактів за секунду. Мʼяка палітра не обмежується.</p>

@@ -5,6 +5,9 @@ export const PALETTES = {
   ember: [[218, 123, 170], [228, 125, 109], [213, 140, 59], [177, 160, 46]],
   twilight: [[226, 217, 226], [98, 118, 186], [47, 20, 54], [178, 86, 82]],
   night: [[16, 18, 36], [255, 214, 140], [224, 96, 110], [106, 62, 140]],
+  jewel: [[168, 22, 60], [236, 172, 40], [16, 122, 94], [30, 62, 148]],
+  frost: [[236, 244, 250], [134, 188, 224], [52, 104, 172], [22, 38, 86]],
+  autumn: [[245, 214, 150], [214, 112, 44], [140, 40, 36], [58, 66, 40]],
   phase: [[92, 200, 192], [230, 180, 85], [180, 140, 255], [28, 36, 52]],
   mono: [[235, 235, 235], [165, 165, 165], [95, 95, 95], [20, 20, 20]],
   contrast: [[230, 60, 60], [240, 220, 60], [50, 120, 240], [10, 10, 10]],
@@ -67,9 +70,21 @@ export function lightMap(phases, n, L, wall = false) {
   return light;
 }
 
+// Свинцеві контури вітража: темна лінія там, де сусід праворуч або знизу належить до іншого скельця.
+// Скелець завжди чотири: довгий цикл ділиться на чверті, інакше ліній було б стільки, що не видно кольору.
+export const piece = (v, L) => Math.floor((v * 4) / L) & 3;
+export function leadMap(phases, n, L, wall = false) {
+  const edge = (i) => (wall ? Math.min(n - 1, i) : i % n), light = new Float32Array(n * n).fill(1);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const v = piece(phases[y * n + x], L);
+    if (piece(phases[y * n + edge(x + 1)], L) !== v || piece(phases[edge(y + 1) * n + x], L) !== v) light[y * n + x] = 0.22;
+  }
+  return light;
+}
+
 // Постер: фази поля збільшуються по колу (через вектори на колі), тож межі стають кривими, а не сходинками.
 // colors — L кольорів по колу; gradient: кольори переливаються між фазами, інакше кожна точка має колір найближчої фази.
-export function poster(phases, n, colors, { size, gradient = false, folds = 1, shaded = false, wall = false }) {
+export function poster(phases, n, colors, { size, gradient = false, folds = 1, shaded = false, lead = false, wall = false }) {
   const L = colors.length, out = new Uint8ClampedArray(size * size * 4);
   const cos = Float64Array.from(phases, (v) => Math.cos((2 * Math.PI * v) / L)), sin = Float64Array.from(phases, (v) => Math.sin((2 * Math.PI * v) / L));
   const edge = (i) => (wall ? Math.max(0, Math.min(n - 1, i)) : (i + n) % n);
@@ -96,7 +111,10 @@ export function poster(phases, n, colors, { size, gradient = false, folds = 1, s
   for (let py = 0; py < size; py++) for (let px = 0; px < size; px++) {
     const [x, y] = fold(((px + 0.5) * n) / size, ((py + 0.5) * n) / size, n, folds), v = at(x, y);
     const i = (py * size + px) * 4, base = gradient ? v | 0 : Math.round(v) % L, t = gradient ? v - base : 0;
-    const a = colors[base % L], b = colors[(base + 1) % L], light = lights ? lightAt(x, y) : 1;
+    const a = colors[base % L], b = colors[(base + 1) % L];
+    let light = lights ? lightAt(x, y) : 1;
+    // контур у постері тонкий і плавний: порівнюються точки неперервного поля по два боки
+    if (lead && (piece(at(x - 0.3, y), L) !== piece(at(x + 0.3, y), L) || piece(at(x, y - 0.3), L) !== piece(at(x, y + 0.3), L))) light *= 0.22;
     for (let k = 0; k < 3; k++) out[i + k] = (a[k] + (b[k] - a[k]) * t) * light;
     out[i + 3] = 255;
   }
