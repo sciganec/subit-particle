@@ -3,7 +3,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { crc32, deflateSync } from 'node:zlib';
 import { createCycle, createWorld, cycleIndex, tick } from '../../src/trit/core.mjs';
-import { PALETTES, wheel } from '../../src/trit/look.mjs';
+import { PALETTES, foldMap, lightMap, wheel } from '../../src/trit/look.mjs';
 import { BASE, BEAUTY, PRESETS } from '../../src/trit/presets.mjs';
 
 const OUT = new URL('../../src/trit/thumbs/', import.meta.url), SIDE = 96;
@@ -26,8 +26,10 @@ for (const id of BEAUTY) {
   // пресети без прогону показуються так, як виглядають через кілька секунд
   for (let t = 0; t < (look.warm || 60); t++) tick(w, p);
   const pal = PALETTES[look.palette], colors = p.cycle ? wheel(pal, p.cycle) : pal, sum = new Float64Array(SIDE * SIDE * 3), hits = new Uint16Array(SIDE * SIDE);
+  const map = foldMap(n, +look.fold), L = p.cycle || 4, phase = (i) => (p.cycle ? cycleIndex(w.s[0][i], w.s[1][i]) % p.cycle : w.s[0][i]);
+  const light = look.relief ? lightMap(Uint8Array.from({ length: n * n }, (_, i) => phase(i)), n, L, p.wall) : null;
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    const i = y * n + x, c = colors[p.cycle ? cycleIndex(w.s[0][i], w.s[1][i]) % p.cycle : w.s[0][i]];
+    const i = map[y * n + x], c = colors[phase(i)].map((v) => Math.min(255, v * (light ? light[i] : 1)));
     const j = ((y * SIDE / n) | 0) * SIDE + ((x * SIDE / n) | 0);
     hits[j]++; for (let k = 0; k < 3; k++) sum[j * 3 + k] += c[k];
   }

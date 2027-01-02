@@ -194,3 +194,29 @@ console.log('TRIT порогове правило: збігається з оз�
   for (const id of BEAUTY) assert.ok(readFileSync(new URL(`../../src/trit/thumbs/${id}.png`, import.meta.url)).length > 100, id);
 }
 console.log('TRIT пресети та мініатюри: на місці');
+// калейдоскоп, рельєф і постер
+{
+  const { PALETTES, effectiveRate, foldMap, lightMap, poster, wheel } = await import('../../src/trit/look.mjs');
+  const n = 16;
+  for (const folds of [2, 4, 8]) {
+    const m = foldMap(n, folds), at = (x, y) => m[y * n + x];
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      assert.equal(at(x, y), at(n - 1 - x, y));
+      if (folds >= 4) assert.equal(at(x, y), at(x, n - 1 - y));
+      if (folds === 8) assert.equal(at(x, y), at(y, x));
+      assert.equal(at(m[y * n + x] % n, (m[y * n + x] / n) | 0), at(x, y));
+    }
+  }
+  assert.ok(lightMap(new Uint8Array(256).fill(3), 16, 16).every((v) => Math.abs(v - 1) < 1e-6));
+  // фази ростуть управо (світліше ліворуч згори) або вліво (темніше)
+  const ramp = Uint8Array.from({ length: 256 }, (_, i) => i % 16);
+  assert.ok(lightMap(ramp, 16, 16)[8 * 16 + 8] < 1 && lightMap(ramp.map((v) => 15 - v), 16, 16)[8 * 16 + 8] > 1);
+  assert.equal(effectiveRate(12, 'calm', '0', true, true), 6);
+  // однорідне поле дає однорідний постер; межа двох фаз лежить посередині
+  const colors = wheel(PALETTES.calm, 4), flat = poster(new Uint8Array(64).fill(2), 8, colors, { size: 32 });
+  for (let i = 0; i < flat.length; i += 4) assert.deepEqual([...flat.slice(i, i + 3)], colors[2]);
+  const half = poster(Uint8Array.from({ length: 64 }, (_, i) => (i % 8 < 4 ? 0 : 1)), 8, colors, { size: 64, wall: true });
+  assert.deepEqual([...half.slice(30 * 4, 30 * 4 + 3)], colors[0]);
+  assert.deepEqual([...half.slice(33 * 4, 33 * 4 + 3)], colors[1]);
+}
+console.log('TRIT калейдоскоп, рельєф і постер: на місці');
