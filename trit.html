@@ -51,6 +51,7 @@
   <div class="tabs" id="tabs" role="tablist">
     <button type="button" role="tab" data-t="presets" aria-selected="true">Пресети</button>
     <button type="button" role="tab" data-t="ornament" aria-selected="false">Орнамент</button>
+    <button type="button" role="tab" data-t="print" aria-selected="false">Друк</button>
     <button type="button" role="tab" data-t="search" aria-selected="false">Пошук</button>
     <button type="button" role="tab" data-t="rule" aria-selected="false">Правило</button>
     <button type="button" role="tab" data-t="field" aria-selected="false">Поле</button>
@@ -90,6 +91,29 @@
       <button id="tile-save" type="button">Зберегти плитку</button>
     </div>
     <p class="note">Плитка 1024×1024 стикується сама з собою без швів. Перелив кольорів береться зі стилю постера на вкладці «Поле».</p>
+  </section>
+
+  <section id="tab-print" role="tabpanel" hidden>
+    <p class="note">Друкується поточне поле з його палітрою та симетрією.</p>
+    <label class="row">Стиль <select id="poster-style"><option value="lines">чіткі криві</option><option value="gradient">градієнт</option></select></label>
+    <label class="row">Розмір постера <select id="poster-size"><option value="2048">2048 × 2048</option><option value="4096">4096 × 4096</option></select></label>
+    <div class="ctl">
+      <button id="poster" type="button" class="primary">Зробити постер</button>
+      <button id="poster-save" type="button" hidden>Зберегти постер</button>
+    </div>
+    <label class="row">Серія за насінням <select id="series-k"><option value="2">4 варіанти</option><option value="3" selected>9 варіантів</option></select></label>
+    <div class="ctl">
+      <button id="series" type="button">Зробити серію</button>
+      <button id="series-save" type="button" hidden>Зберегти серію</button>
+    </div>
+    <label class="row">Вектор SVG <select id="svg-kind"><option value="fill">кольоровий</option><option value="lines">лише лінії (плотер, лазер)</option></select></label>
+    <div class="ctl">
+      <button id="svg" type="button">Зробити SVG</button>
+      <button id="svg-save" type="button" hidden>Зберегти SVG</button>
+    </div>
+    <p id="print-status" class="note" role="status"></p>
+    <canvas id="print-preview" width="720" height="720" aria-label="Перегляд друку" hidden></canvas>
+    <p class="note">У векторі немає рельєфу: лише кольорові плями та контури.</p>
   </section>
 
   <section id="tab-search" role="tabpanel" hidden>
@@ -179,11 +203,6 @@
     <div class="ctl">
       <button id="link" type="button">Поділитися посиланням</button>
       <button id="png" type="button">Зберегти PNG</button>
-    </div>
-    <label class="row">Постер 2048 × 2048 <select id="poster-style"><option value="lines">чіткі криві</option><option value="gradient">градієнт</option></select></label>
-    <div class="ctl">
-      <button id="poster" type="button">Зробити постер</button>
-      <button id="poster-save" type="button" hidden>Зберегти постер</button>
     </div>
     <div class="ctl" id="record-row" hidden>
       <button id="record" type="button">● Записати 10 с</button>

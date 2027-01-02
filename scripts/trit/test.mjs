@@ -252,3 +252,28 @@ console.log('TRIT контури вітража: на межах');
   for (const id of WORD_PRESETS) assert.ok(PRESETS[id][5].warm && ['random', 'blocks'].includes(PRESETS[id][3]), id);
 }
 console.log('TRIT орнамент: без швів, слово відтворюване');
+// вектор: петлі покривають рівно свої точки, а кожна межа проведена один раз
+{
+  const { loops, chains, svg } = await import('../../src/trit/vector.mjs');
+  const S = 24;
+  for (let seed = 1; seed <= 20; seed++) {
+    let r = seed; const cls = Uint8Array.from({ length: S * S }, () => { r = (Math.imul(r, 48271) >>> 0) % 2147483647; return (r >>> 7) % 3; });
+    for (const [k, list] of loops(cls, S)) {
+      let area = 0;
+      for (const l of list) l.forEach(([x, y], i) => { const [u, v] = l[(i + 1) % l.length]; assert.equal(Math.abs(u - x) + Math.abs(v - y), 1); area += (x * v - u * y) / 2; });
+      assert.equal(area, cls.filter((c) => c === k).length, 'площа класу');
+    }
+    let borders = 0;
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) borders += (x && cls[y * S + x] !== cls[y * S + x - 1] ? 1 : 0) + (y && cls[y * S + x] !== cls[(y - 1) * S + x] ? 1 : 0);
+    const seen = new Set();
+    let steps = 0;
+    for (const { points } of chains(cls, S)) for (let i = 1; i < points.length; i++) { seen.add([points[i - 1], points[i]].map(String).sort().join()); steps++; }
+    assert.equal(steps, borders); assert.equal(seen.size, borders);
+  }
+  const half = Uint8Array.from({ length: S * S }, (_, i) => (i % S < 12 ? 0 : 1)), colors = [[1, 2, 3], [4, 5, 6]];
+  const out = svg({ cls: half, lines: half, S, colors, fill: false });
+  assert.match(out, /^<\?xml[\s\S]*<path fill="none"[\s\S]*<\/svg>\n$/);
+  assert.ok(!out.includes('NaN') && !out.includes('rgb('));
+  assert.ok(svg({ cls: half, lines: half, S, colors }).includes('rgb(4,5,6)'));
+}
+console.log('TRIT вектор: площі та межі сходяться');

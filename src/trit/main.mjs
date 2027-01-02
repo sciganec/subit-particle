@@ -586,15 +586,17 @@ $('link').onclick = async () => {
     else { await navigator.clipboard.writeText(url); flash('link', 'Скопійовано'); }
   } catch (e) { if (e.name !== 'AbortError') flash('link', 'Посилання в адресному рядку'); }
 };
-// на iPhone та iPad меню «Поділитися» дає зберегти у Фото
-async function savePicture(canvas, name) {
-  const blob = await new Promise((ok) => canvas.toBlob(ok, 'image/png'));
-  const file = new File([blob], name, { type: 'image/png' });
+async function saveFile(file) {
   if (navigator.canShare?.({ files: [file] }) && matchMedia('(pointer: coarse)').matches) {
     try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+// на iPhone та iPad меню «Поділитися» дає зберегти у Фото
+async function savePicture(canvas, name) {
+  const blob = await new Promise((ok) => canvas.toBlob(ok, 'image/png'));
+  await saveFile(new File([blob], name, { type: 'image/png' }));
 }
 $('png').onclick = () => {
   snap();
@@ -602,10 +604,10 @@ $('png').onclick = () => {
   const b = big.getContext('2d'); b.imageSmoothingEnabled = false; b.drawImage(cv, 0, 0, big.width, big.height);
   return savePicture(big, `subit-trit-${w.t}.png`);
 };
+const phasesFor = (axis) => Uint8Array.from({ length: n * n }, (_, i) => (p.cycle ? cycleIndex(w.s[0][i], w.s[1][i]) % p.cycle : w.s[axis][i]));
 function picture(size, folds, wall) {
   const axis = ['0', '1', '2'].includes(view) ? +view : 0, pal = PALETTES[$('palette').value];
-  const phases = Uint8Array.from({ length: n * n }, (_, i) => (p.cycle ? cycleIndex(w.s[0][i], w.s[1][i]) % p.cycle : w.s[axis][i]));
-  const data = poster(phases, n, p.cycle ? wheel(pal, p.cycle) : pal, { size, gradient: $('poster-style').value === 'gradient', folds, shaded: $('relief').checked, lead: $('lead').checked, wall });
+  const data = poster(phasesFor(axis), n, p.cycle ? wheel(pal, p.cycle) : pal, { size, gradient: $('poster-style').value === 'gradient', folds, shaded: $('relief').checked, lead: $('lead').checked, wall });
   const c = document.createElement('canvas'); c.width = c.height = size;
   c.getContext('2d').putImageData(new ImageData(data, size, size), 0, 0);
   return c;
@@ -655,16 +657,69 @@ function makeWord() {
 }
 $('word-make').onclick = makeWord;
 $('word').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); $('word').blur(); makeWord(); } };
-// Постер рахується окремо від екрана; друга кнопка потрібна, бо «Поділитися» приймає лише свіжий дотик.
-let print = null;
-$('poster').onclick = () => {
-  $('poster').textContent = 'Малюється…'; $('poster-save').hidden = true;
-  setTimeout(() => {
-    print = { c: picture(2048, +$('fold').value, p.wall), name: `subit-trit-poster-${w.t}.png` };
-    $('poster').textContent = 'Зробити постер'; $('poster-save').hidden = false;
-  }, 30);
+// Друк рахується у фоновому потоці; окрема кнопка збереження потрібна, бо «Поділитися» приймає лише свіжий дотик.
+let press = null;
+const ready = {};
+const printButtons = ['poster', 'series', 'svg'];
+function runPress(job, status, onmessage) {
+  press?.terminate();
+  for (const id of printButtons) $(id).disabled = true;
+  $('print-status').textContent = status;
+  const done = (text) => { press.terminate(); press = null; for (const id of printButtons) $(id).disabled = false; $('print-status').textContent = text; };
+  try { press = new Worker(new URL('./print.worker.mjs', import.meta.url), { type: 'module' }); }
+  catch { for (const id of printButtons) $(id).disabled = false; $('print-status').textContent = 'Браузер не дозволяє фонову роботу.'; return; }
+  press.onmessage = ({ data }) => onmessage(data, done);
+  press.onerror = () => done('Не вдалося. Спробуйте менший розмір.');
+  press.postMessage(job);
+}
+const printJob = () => {
+  const axis = ['0', '1', '2'].includes(view) ? +view : 0, pal = PALETTES[$('palette').value];
+  return { n, axis, phases: phasesFor(axis), colors: p.cycle ? wheel(pal, p.cycle) : pal };
 };
-$('poster-save').onclick = () => savePicture(print.c, print.name);
+const printOpts = (size) => ({ size, gradient: $('poster-style').value === 'gradient', folds: +$('fold').value, shaded: $('relief').checked, lead: $('lead').checked, wall: p.wall });
+function preview(canvas) {
+  const c = $('print-preview');
+  c.getContext('2d').clearRect(0, 0, c.width, c.height); c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height); c.hidden = false;
+}
+$('poster').onclick = () => {
+  const size = +$('poster-size').value, name = `subit-trit-poster-${$('seed').value}-${w.t}.png`;
+  $('poster-save').hidden = true;
+  runPress({ kind: 'poster', ...printJob(), opts: printOpts(size) }, size > 2048 ? 'Малюється… великий постер може тривати хвилину.' : 'Малюється…', ({ data }, done) => {
+    const c = document.createElement('canvas'); c.width = c.height = size;
+    c.getContext('2d').putImageData(new ImageData(data, size, size), 0, 0);
+    ready.poster = { c, name }; preview(c); $('poster-save').hidden = false; done('Постер готовий.');
+  });
+};
+$('poster-save').onclick = () => savePicture(ready.poster.c, ready.poster.name);
+// Серія: той самий пресет і правило, різні насіння; перше — поточне.
+$('series').onclick = () => {
+  const k = +$('series-k').value, side = 4096, gap = 96, label = 64, cell = Math.floor((side - gap * (k + 1) - label * k) / k);
+  const first = +$('seed').value || 99, seeds = Array.from({ length: k * k }, (_, i) => ((first - 1 + i * 7919) % 99999) + 1);
+  const sheet = document.createElement('canvas'), x = sheet.getContext('2d'), tmp = document.createElement('canvas');
+  sheet.width = sheet.height = side; tmp.width = tmp.height = cell;
+  x.fillStyle = '#f4f1ea'; x.fillRect(0, 0, side, side); x.fillStyle = '#333'; x.font = '36px system-ui, sans-serif'; x.textAlign = 'center';
+  const left = (side - k * cell - (k - 1) * gap) / 2, name = `subit-trit-series-${first}.png`;
+  $('series-save').hidden = true;
+  const job = { kind: 'series', ...printJob(), phases: null, p: structuredClone(p), init: $('init').value, ticks: Math.min(1000, w.t), seeds, opts: printOpts(cell) };
+  runPress(job, `Малюється 1 з ${k * k}…`, (m, done) => {
+    if (m.done) { ready.series = { c: sheet, name }; preview(sheet); $('series-save').hidden = false; return done('Серія готова.'); }
+    const px = left + (m.i % k) * (cell + gap), py = gap + ((m.i / k) | 0) * (cell + label + gap);
+    tmp.getContext('2d').putImageData(new ImageData(m.data, cell, cell), 0, 0);
+    x.drawImage(tmp, px, py); x.fillText(`№ ${m.seed}`, px + cell / 2, py + cell + 46);
+    preview(sheet); $('print-status').textContent = `Малюється ${Math.min(k * k, m.i + 2)} з ${k * k}…`;
+  });
+};
+$('series-save').onclick = () => savePicture(ready.series.c, ready.series.name);
+$('svg').onclick = () => {
+  const name = `subit-trit-${$('seed').value}-${w.t}.svg`;
+  $('svg-save').hidden = true;
+  runPress({ kind: 'svg', ...printJob(), fill: $('svg-kind').value === 'fill', opts: { ...printOpts(0), S: 4 * Math.min(n, 192) } }, 'Обводяться контури…', (m, done) => {
+    ready.svg = new File([m.svg], name, { type: 'image/svg+xml' });
+    const img = new Image(); img.onload = () => { preview(img); URL.revokeObjectURL(img.src); }; img.src = URL.createObjectURL(ready.svg);
+    $('svg-save').hidden = false; done(`SVG готовий, ${Math.round(ready.svg.size / 1024)} КБ.`);
+  });
+};
+$('svg-save').onclick = () => saveFile(ready.svg);
 
 // Пошук: фоновий потік дає чотири живі кандидати; вибраний стає батьком наступних чотирьох.
 let worker = null, parent = null;
@@ -758,13 +813,7 @@ $('record').onclick = () => {
   } catch { film = null; flash('record', 'Запис недоступний'); }
 };
 // окрема кнопка: меню «Поділитися» відкривається лише зі свіжого дотику
-$('clip').onclick = async () => {
-  if (navigator.canShare?.({ files: [clip] }) && matchMedia('(pointer: coarse)').matches) {
-    try { await navigator.share({ files: [clip] }); return; } catch (e) { if (e.name === 'AbortError') return; }
-  }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(clip); a.download = clip.name; a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-};
+$('clip').onclick = () => saveFile(clip);
 
 fromHash(); remember(); soften(); setView(view); sync(); restore(); setPlay(playing); drawSaved();
 if (location.hash.length < 2) apply(BEAUTY[0]); else mark('');

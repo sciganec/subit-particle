@@ -82,10 +82,8 @@ export function leadMap(phases, n, L, wall = false) {
   return light;
 }
 
-// Постер: фази поля збільшуються по колу (через вектори на колі), тож межі стають кривими, а не сходинками.
-// colors — L кольорів по колу; gradient: кольори переливаються між фазами, інакше кожна точка має колір найближчої фази.
-export function poster(phases, n, colors, { size, gradient = false, folds = 1, shaded = false, lead = false, wall = false }) {
-  const L = colors.length, out = new Uint8ClampedArray(size * size * 4);
+// Неперервна фаза поля: at(x, y) у клітинах. Спільна для постера та вектора.
+export function sampler(phases, n, L, wall = false) {
   const cos = Float64Array.from(phases, (v) => Math.cos((2 * Math.PI * v) / L)), sin = Float64Array.from(phases, (v) => Math.sin((2 * Math.PI * v) / L));
   const edge = (i) => (wall ? Math.max(0, Math.min(n - 1, i)) : (i + n) % n);
   // неперервна фаза в точці (x, y), виміряній у клітинах
@@ -102,6 +100,13 @@ export function poster(phases, n, colors, { size, gradient = false, folds = 1, s
     if (c * c + s * s < 1e-6) return phases[edge(Math.floor(y)) * n + edge(Math.floor(x))];
     return ((Math.atan2(s, c) * L) / (2 * Math.PI) + L) % L;
   };
+  return { at, edge };
+}
+
+// Постер: фази поля збільшуються по колу (через вектори на колі), тож межі стають кривими, а не сходинками.
+// colors — L кольорів по колу; gradient: кольори переливаються між фазами, інакше кожна точка має колір найближчої фази.
+export function poster(phases, n, colors, { size, gradient = false, folds = 1, shaded = false, lead = false, wall = false }) {
+  const L = colors.length, out = new Uint8ClampedArray(size * size * 4), { at, edge } = sampler(phases, n, L, wall);
   const lights = shaded ? lightMap(phases, n, L, wall) : null;
   const lightAt = (x, y) => {
     const x0 = Math.floor(x - 0.5), y0 = Math.floor(y - 0.5), fx = x - 0.5 - x0, fy = y - 0.5 - y0;
@@ -119,4 +124,14 @@ export function poster(phases, n, colors, { size, gradient = false, folds = 1, s
     out[i + 3] = 255;
   }
   return out;
+}
+
+// Класи точок для вектора: color — колір (фаза), piece — скельце вітража.
+export function classGrid(phases, n, L, { S = 512, folds = 1, wall = false } = {}) {
+  const { at } = sampler(phases, n, L, wall), color = new Uint8Array(S * S), pieces = new Uint8Array(S * S);
+  for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) {
+    const [x, y] = fold(((px + 0.5) * n) / S, ((py + 0.5) * n) / S, n, folds), v = at(x, y);
+    color[py * S + px] = Math.round(v) % L; pieces[py * S + px] = piece(v, L);
+  }
+  return { color, pieces };
 }
