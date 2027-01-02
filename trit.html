@@ -129,6 +129,19 @@
     <p id="print-status" class="note" role="status"></p>
     <canvas id="print-preview" width="720" height="720" aria-label="Перегляд друку" hidden></canvas>
     <p class="note">Туш, акварель і золоті лінії діють на постер, серію та плитку орнаменту; рельєфу й контурів у них немає. У векторі є лише кольорові плями та контури.</p>
+    <h2>Рукоділля та 3D</h2>
+    <label class="row">Схема вишивки <select id="chart-size"><option value="64" selected>64 × 64</option><option value="96">96 × 96</option><option value="128">128 × 128</option></select></label>
+    <div class="ctl">
+      <button id="chart" type="button">Зробити схему</button>
+      <button id="chart-save" type="button" hidden>Зберегти схему</button>
+    </div>
+    <div class="ctl">
+      <button id="stl" type="button">Рельєф для 3D-друку</button>
+      <button id="stl-save" type="button" hidden>Зберегти STL</button>
+    </div>
+    <p id="craft-status" class="note" role="status">Схема в чотирьох кольорах палітри (хрестик, бісер чи мозаїка). STL — плитка 100 × 100 мм із рельєфом 4 мм на основі 2 мм.</p>
+    <canvas id="chart-preview" hidden aria-label="Перегляд схеми"></canvas>
+
     <h2>Живі шпалери</h2>
     <label class="row">Формат <select id="loop-format"><option value="1080x1920">9:16, телефон</option><option value="1920x1080">16:9, екран</option><option value="1080x1080">квадрат</option></select></label>
     <label class="row">Довжина петлі <select id="loop-length"><option value="6">6 с</option><option value="10" selected>10 с</option><option value="20">20 с</option></select></label>

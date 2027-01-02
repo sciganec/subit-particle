@@ -341,3 +341,24 @@ console.log('TRIT контури: хибних ліній немає');
   }
 }
 console.log('TRIT звук: у ладу');
+// рукоділля: лічба хрестиків і замкнена 3D-модель
+{
+  const { chart, stl } = await import('../../src/trit/craft.mjs');
+  const n = 12, pieces = Uint8Array.from({ length: n * n }, (_, i) => (i % n < 6 ? 1 : 2));
+  assert.deepEqual(chart(pieces, n, n).counts, [0, 72, 72, 0]);
+  assert.deepEqual(chart(pieces, n, 6).counts, [0, 18, 18, 0]);
+  const phases = Uint8Array.from({ length: n * n }, (_, i) => (i * 5) % 8), bytes = stl(phases, n, 8), view = new DataView(bytes.buffer), count = view.getUint32(80, true);
+  assert.equal(bytes.length, 84 + 50 * count);
+  // кожне напрямлене ребро має рівно одне зустрічне, а обʼєм додатний: тіло замкнене і нормалі назовні
+  const edges = new Map();
+  let volume = 0;
+  for (let t = 0; t < count; t++) {
+    const p = [0, 1, 2].map((k) => [0, 1, 2].map((j) => view.getFloat32(84 + 50 * t + 12 + 12 * k + 4 * j, true)));
+    for (let k = 0; k < 3; k++) { const key = `${p[k]}>${p[(k + 1) % 3]}`; edges.set(key, (edges.get(key) || 0) + 1); }
+    const [a, b, c] = p;
+    volume += (a[0] * (b[1] * c[2] - b[2] * c[1]) + a[1] * (b[2] * c[0] - b[0] * c[2]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6;
+  }
+  for (const [key, c] of edges) { assert.equal(c, 1); assert.equal(edges.get(key.split('>').reverse().join('>')), 1, 'дірка в моделі'); }
+  assert.ok(volume > 100 * 100 * 2 && volume < 100 * 100 * 6, `обʼєм ${volume}`);
+}
+console.log('TRIT рукоділля: схема та замкнена модель');

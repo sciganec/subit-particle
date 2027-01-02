@@ -1,8 +1,9 @@
 import './style.css';
 import { BITS, NAMES, code, createCycle, createWorld, cycleIndex, tick, tritOf } from './core.mjs';
-import { PALETTES, effectiveRate, foldMap, leadMap, lightMap, poster, wheel } from './look.mjs';
+import { PALETTES, effectiveRate, foldMap, piece, leadMap, lightMap, poster, wheel } from './look.mjs';
 import { SIZE, TICKS, ruleOf } from './evolve.mjs';
 import { ambient, notes } from './sound.mjs';
+import { SYMBOLS, chart, stl } from './craft.mjs';
 import { MANDALA, mirrored } from './art.mjs';
 import { hourPalette, loopPlan } from './loop.mjs';
 import { WORD_LOOK, fromWord, normalWord } from './ornament.mjs';
@@ -864,6 +865,51 @@ function setSound(on) {
 $('sound').onchange = (e) => setSound(e.target.checked);
 $('volume').oninput = (e) => { e.target.nextElementSibling.textContent = e.target.value; player?.volume(loudness()); };
 document.addEventListener('visibilitychange', () => player?.volume(loudness()));
+
+// Схема: те, що видно на екрані (з калейдоскопом), у чотирьох кольорах, із символами, сіткою по 10 і лічбою.
+$('chart').onclick = () => {
+  const S = +$('chart-size').value, map = mirrorMap(), L = p.cycle || 4, pal = PALETTES[$('palette').value], colors = p.cycle ? wheel(pal, L) : pal;
+  const pieces = Uint8Array.from({ length: n * n }, (_, i) => piece(phaseOf(map ? map[i] : i), L));
+  const { cells, counts } = chart(pieces, n, S), four = [0, 1, 2, 3].map((q) => colors[(q * L) / 4]);
+  const cell = Math.floor(3072 / S), side = cell * S, edge = 96, c = document.createElement('canvas'), x = c.getContext('2d');
+  c.width = side + 2 * edge; c.height = side + edge + 520;
+  x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.textAlign = 'center'; x.textBaseline = 'middle';
+  const ink = (rgb) => (0.3 * rgb[0] + 0.59 * rgb[1] + 0.11 * rgb[2] > 130 ? '#000' : '#fff');
+  x.font = `${Math.round(cell * 0.7)}px system-ui, sans-serif`;
+  for (let i = 0; i < S * S; i++) {
+    const q = cells[i], px = edge + (i % S) * cell, py = edge + ((i / S) | 0) * cell;
+    x.fillStyle = `rgb(${four[q]})`; x.fillRect(px, py, cell, cell);
+    x.fillStyle = ink(four[q]); x.fillText(SYMBOLS[q], px + cell / 2, py + cell / 2);
+  }
+  for (let i = 0; i <= S; i++) {
+    const bold = i % 10 === 0 || i === S, at = edge + i * cell;
+    x.fillStyle = bold ? '#000' : 'rgba(0,0,0,.35)';
+    const w1 = bold ? 4 : 1;
+    x.fillRect(at - w1 / 2, edge, w1, side); x.fillRect(edge, at - w1 / 2, side, w1);
+    if (i && i % 10 === 0) { x.fillStyle = '#000'; x.font = '30px system-ui, sans-serif'; x.fillText(i, at, edge - 30); x.fillText(i, edge - 40, at); }
+  }
+  x.textAlign = 'left'; x.font = '52px system-ui, sans-serif';
+  counts.forEach((count, q) => {
+    const py = side + edge + 60 + q * 80;
+    x.fillStyle = `rgb(${four[q]})`; x.fillRect(edge, py, 60, 60);
+    x.strokeStyle = '#000'; x.strokeRect(edge, py, 60, 60);
+    x.fillStyle = ink(four[q]); x.fillText(SYMBOLS[q], edge + 14, py + 32);
+    x.fillStyle = '#000'; x.fillText(`#${four[q].map((v) => v.toString(16).padStart(2, '0')).join('')} — ${count} хрестиків`, edge + 90, py + 32);
+  });
+  const cm = (count) => ((S / count) * 2.54).toFixed(0);
+  x.fillText(`${S} × ${S}; на канві 14 ct близько ${cm(14)} × ${cm(14)} см`, edge, side + edge + 420);
+  ready.chart = { c, name: `subit-trit-chart-${S}-${$('seed').value}.png` };
+  const shown_ = $('chart-preview'); shown_.width = c.width; shown_.height = c.height; shown_.getContext('2d').drawImage(c, 0, 0); shown_.hidden = false;
+  $('chart-save').hidden = false; $('craft-status').textContent = 'Схема готова. Кольори ниток доберіть за зразками: коди тут екранні.';
+};
+$('chart-save').onclick = () => savePicture(ready.chart.c, ready.chart.name);
+$('stl').onclick = () => {
+  const map = mirrorMap(), phases = Uint8Array.from({ length: n * n }, (_, i) => phaseOf(map ? map[i] : i));
+  const bytes = stl(phases, n, p.cycle || 4);
+  ready.stl = new File([bytes], `subit-trit-relief-${$('seed').value}.stl`, { type: 'model/stl' });
+  $('stl-save').hidden = false; $('craft-status').textContent = `Модель готова: 100 × 100 мм, ${(bytes.length / 1048576).toFixed(1)} МБ.`;
+};
+$('stl-save').onclick = () => saveFile(ready.stl);
 
 // Пошук: фоновий потік дає чотири живі кандидати; вибраний стає батьком наступних чотирьох.
 let worker = null, parent = null;
