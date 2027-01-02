@@ -28,6 +28,7 @@
     <div id="viewport">
       <canvas id="stage" width="128" height="128" aria-label="Поле клітинного автомата. Торкніться клітини, двома пальцями збільшуйте."></canvas>
       <button id="unzoom" type="button" hidden>1×</button>
+      <div id="caption" aria-hidden="true"></div>
       <button id="full" type="button" aria-label="На весь екран" aria-pressed="false">⛶</button>
     </div>
     <div class="nav">
@@ -51,7 +52,7 @@
   <div class="tabs" id="tabs" role="tablist">
     <button type="button" role="tab" data-t="presets" aria-selected="true">Пресети</button>
     <button type="button" role="tab" data-t="ornament" aria-selected="false">Орнамент</button>
-    <button type="button" role="tab" data-t="print" aria-selected="false">Друк</button>
+    <button type="button" role="tab" data-t="print" aria-selected="false">Експорт</button>
     <button type="button" role="tab" data-t="search" aria-selected="false">Пошук</button>
     <button type="button" role="tab" data-t="rule" aria-selected="false">Правило</button>
     <button type="button" role="tab" data-t="field" aria-selected="false">Поле</button>
@@ -65,6 +66,8 @@
     <div class="ctl"><button id="kaleido-new" type="button">❖ Новий калейдоскоп</button></div>
     <label class="row">Колекція для споглядання <select id="calm-set"><option value="all" selected>усе</option><option value="beauty">краса</option><option value="kaleido">калейдоскопи</option></select></label>
     <label class="row">Картини в спогляданні <select id="calm-every"><option value="15">що 15 с</option><option value="30" selected>що 30 с</option><option value="60">щохвилини</option><option value="300">що 5 хв</option><option value="0">не змінювати</option></select></label>
+    <label class="row">Підписи в спогляданні <input id="captions" type="checkbox" checked></label>
+    <label class="row">Палітра за часом доби <input id="daytime" type="checkbox"></label>
     <div id="presets"></div>
     <div class="ctl">
       <button id="random" type="button">Випадкові пороги</button>
@@ -114,6 +117,15 @@
     <p id="print-status" class="note" role="status"></p>
     <canvas id="print-preview" width="720" height="720" aria-label="Перегляд друку" hidden></canvas>
     <p class="note">У векторі немає рельєфу: лише кольорові плями та контури.</p>
+    <h2>Живі шпалери</h2>
+    <label class="row">Формат <select id="loop-format"><option value="1080x1920">9:16, телефон</option><option value="1920x1080">16:9, екран</option><option value="1080x1080">квадрат</option></select></label>
+    <label class="row">Довжина петлі <select id="loop-length"><option value="6">6 с</option><option value="10" selected>10 с</option><option value="20">20 с</option></select></label>
+    <div class="ctl">
+      <button id="loop" type="button">Зробити петлю</button>
+      <button id="loop-save" type="button" hidden>Зберегти відео</button>
+    </div>
+    <p id="loop-status" class="note" role="status">Поле проживе ще кілька секунд, і з них складеться відео, що повторюється без стрибка. Запис триває стільки ж, скільки відео; не згортайте вкладку.</p>
+    <video id="loop-preview" loop muted playsinline controls hidden></video>
   </section>
 
   <section id="tab-search" role="tabpanel" hidden>

@@ -277,3 +277,22 @@ console.log('TRIT орнамент: без швів, слово відтворю
   assert.ok(svg({ cls: half, lines: half, S, colors }).includes('rgb(4,5,6)'));
 }
 console.log('TRIT вектор: площі та межі сходяться');
+// петля відео: точний період або плавний перехід без стрибка
+{
+  const { loopPlan, hourPalette } = await import('../../src/trit/loop.mjs');
+  const { PALETTES } = await import('../../src/trit/look.mjs');
+  const opts = { want: 60, fade: 12, longest: 180 };
+  const exact = loopPlan(Array.from({ length: 100 }, (_, i) => (i < 5 ? `p${i}` : `c${(i - 5) % 8}`)), opts);
+  assert.equal(exact.period, 8);
+  assert.equal(exact.frames.length % 8, 0);
+  assert.ok(exact.frames.every((f, t) => f.a === 5 + (t % 8)));
+  const none = loopPlan(Array.from({ length: 100 }, (_, i) => `x${i}`), opts);
+  assert.equal(none.period, 0);
+  assert.equal(none.frames.length, 60);
+  // після останнього кадру (59) іде той, що справді за ним (60), а далі суміш повертається на початок
+  assert.deepEqual(none.frames[59], { a: 59 });
+  assert.deepEqual(none.frames[0], { a: 60, b: 0, mix: 0 });
+  assert.deepEqual(none.frames[12], { a: 12 });
+  for (let h = 0; h < 24; h++) assert.ok(PALETTES[hourPalette(h)]);
+}
+console.log('TRIT петля відео: без стрибка');
