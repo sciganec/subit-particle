@@ -1,6 +1,6 @@
 import './style.css';
 import { BITS, NAMES, code, createCycle, createWorld, cycleIndex, tick, tritOf } from './core.mjs';
-import { PALETTES, effectiveRate, wheel } from './look.mjs';
+import { PALETTES, effectiveRate, foldMap, lightMap, poster, wheel } from './look.mjs';
 import { SIZE, TICKS, ruleOf } from './evolve.mjs';
 import { BASE, BEAUTY, GROUPS, PRESETS } from './presets.mjs';
 const THUMBS = import.meta.glob('./thumbs/*.png', { eager: true, query: '?url', import: 'default' });
@@ -51,7 +51,22 @@ function advance(times, paint = true) {
   if (paint) draw(true);
 }
 
-const rate = () => effectiveRate(+$('speed').value, $('palette').value, view, $('limit').checked);
+const shaded = () => $('relief').checked && ['0', '1', '2'].includes(view);
+const rate = () => effectiveRate(+$('speed').value, $('palette').value, view, $('limit').checked, shaded());
+// калейдоскоп: яка клітина поля видна в кожній клітині екрана
+let folded = { key: '', map: null };
+function mirrorMap() {
+  const folds = +$('fold').value, key = `${n}:${folds}`;
+  if (folds === 1) return null;
+  if (folded.key !== key) folded = { key, map: foldMap(n, folds) };
+  return folded.map;
+}
+// фаза клітини в поточному вигляді (довгий цикл спільний для всіх трьох)
+const phaseAt = (i) => (p.cycle ? cycleIndex(w.s[0][i], w.s[1][i]) % p.cycle : w.s[+view][i]);
+function shade(d) {
+  const light = lightMap(Uint8Array.from({ length: n * n }, (_, i) => phaseAt(i)), n, p.cycle || 4, p.wall);
+  for (let i = 0; i < light.length; i++) { d[i * 4] *= light[i]; d[i * 4 + 1] *= light[i]; d[i * 4 + 2] *= light[i]; }
+}
 function fadeTime() {
   if (dissolve > performance.now()) return 700;
   const mode = $('fade').value, step = 1000 / Math.min(rate(), 30);
@@ -81,7 +96,13 @@ function draw(soft = false) {
     else rgb = pal[(w.s[+view][i] - [u, v, z][+view]) & 3];
     d.set(rgb, i * 4); d[i * 4 + 3] = 255;
   }
+  if (shaded()) shade(d);
   if (sel >= 0) d.set([255, 255, 255, 255], sel * 4);
+  const map = mirrorMap();
+  if (map) {
+    const pixels = new Uint32Array(d.buffer), plain = pixels.slice();
+    for (let i = 0; i < pixels.length; i++) pixels[i] = plain[map[i]];
+  }
   if (soft && fadeTime()) settle = 0; else snap();
   const present = new Set();
   for (let i = 0; i < n * n; i++) present.add(a[i] * 16 + b[i] * 4 + c[i]);
@@ -212,12 +233,12 @@ function reset(soft = false, hold = false) {
 const setPlay = (v) => { playing = v; $('play').textContent = v ? '❚❚ Пауза' : '▶ Пуск'; };
 
 // Налаштування в адресі: тільки відомі поля в дозволених межах.
-const SELECTS = ['size', 'init', 'seed', 'speed', 'palette', 'trail', 'brush', 'fade', 'calm-every'];
+const SELECTS = ['size', 'init', 'seed', 'speed', 'palette', 'trail', 'brush', 'fade', 'calm-every', 'fold'];
 const packed = () => (p.tables ? { ...p, table: undefined, tables: p.tables.map(tableString).join('') } : p.table ? { ...p, table: tableString(p.table) } : p);
 const MAX_RESTORE = 3000;
 let restoreTicks = 0;
 function toHash() {
-  return '#' + encodeURIComponent(JSON.stringify({ p: packed(), t: Math.min(w.t, MAX_RESTORE), view, corotate: $('corotate').checked, ui: Object.fromEntries(SELECTS.map((id) => [id, $(id).value])) }));
+  return '#' + encodeURIComponent(JSON.stringify({ p: packed(), relief: $('relief').checked, t: Math.min(w.t, MAX_RESTORE), view, corotate: $('corotate').checked, ui: Object.fromEntries(SELECTS.map((id) => [id, $(id).value])) }));
 }
 function fromHash(hash = location.hash) {
   if (hash.length < 2) return;
@@ -227,6 +248,7 @@ function fromHash(hash = location.hash) {
     const three = (v, f, def) => (Array.isArray(v) && v.length === 3 ? v.map((x, i) => f(x, def[i])) : def);
     const q = h.p || {};
     restoreTicks = Math.round(num(h.t, 0, MAX_RESTORE, 0));
+    $('relief').checked = !!h.relief;
     p = {
       r: Math.round(num(q.r, 1, 3, BASE.r)), moore: !!q.moore, wall: !!q.wall,
       threshold: three(q.threshold, (x, d) => Math.round(num(x, 1, 15, d)), BASE.threshold),
@@ -324,12 +346,14 @@ for (const [title, ids] of GROUPS) {
   $('presets').append(h, box);
 }
 // Пресет «Краси» задає вигляд; інші повертають те, що вибрав користувач.
-const LOOK = ['palette', 'speed', 'size'];
+const LOOK = ['palette', 'speed', 'size', 'fold', 'relief'];
 let own = {};
-const remember = () => { own = Object.fromEntries(LOOK.map((id) => [id, $(id).value])); };
+const read = (id) => ($(id).type === 'checkbox' ? ($(id).checked ? '1' : '') : $(id).value);
+const write = (id, v) => { if ($(id).type === 'checkbox') $(id).checked = !!v; else $(id).value = v; };
+const remember = () => { own = Object.fromEntries(LOOK.map((id) => [id, read(id)])); };
 function apply(id, soft = false) {
   const [, note, change, init = 'random', corotate = false, style = {}] = PRESETS[id];
-  for (const key of LOOK) $(key).value = style[key] ?? own[key];
+  for (const key of LOOK) write(key, style[key] ?? own[key]);
   legend();
   $('corotate').checked = corotate;
   p = ruleFrom(change);
@@ -457,6 +481,7 @@ $('axis').onchange = (e) => { axis = e.target.value; sync(); };
 $('palette').onchange = () => { remember(); legend(); draw(); };
 for (const id of ['speed', 'size']) $(id).addEventListener('change', remember);
 $('limit').onchange = () => draw();
+for (const id of ['fold', 'relief']) $(id).onchange = () => { remember(); draw(); };
 for (const [id, key] of SLIDERS) $(id).oninput = (e) => {
   const v = key === 'noise' ? +e.target.value / 100 : +e.target.value;
   if (!Array.isArray(p[key])) p[key] = v;
@@ -485,7 +510,8 @@ function zoomAt(next, x, y) { const k = Math.min(8, Math.max(1, next)) / zoom; t
 const local = (e) => { const r = cv.parentElement.getBoundingClientRect(); return [e.clientX - r.left - cv.offsetLeft, e.clientY - r.top - cv.offsetTop]; };
 function cellAt(e) {
   const r = cv.getBoundingClientRect(), pos = (v, len) => Math.max(0, Math.min(n - 1, Math.floor((v / len) * n)));
-  return [pos(e.clientX - r.left, r.width), pos(e.clientY - r.top, r.height)];
+  const x = pos(e.clientX - r.left, r.width), y = pos(e.clientY - r.top, r.height), map = mirrorMap();
+  return map ? [map[y * n + x] % n, (map[y * n + x] / n) | 0] : [x, y];
 }
 function paintAt(e) {
   const [x, y] = cellAt(e), tool = $('tool').value;
@@ -551,19 +577,37 @@ $('link').onclick = async () => {
     else { await navigator.clipboard.writeText(url); flash('link', 'Скопійовано'); }
   } catch (e) { if (e.name !== 'AbortError') flash('link', 'Посилання в адресному рядку'); }
 };
-$('png').onclick = async () => {
-  snap();
-  const big = document.createElement('canvas'); big.width = big.height = n * Math.max(6, Math.ceil(1024 / n));
-  const b = big.getContext('2d'); b.imageSmoothingEnabled = false; b.drawImage(cv, 0, 0, big.width, big.height);
-  const name = `subit-trit-${w.t}.png`, blob = await new Promise((ok) => big.toBlob(ok, 'image/png'));
+// на iPhone та iPad меню «Поділитися» дає зберегти у Фото
+async function savePicture(canvas, name) {
+  const blob = await new Promise((ok) => canvas.toBlob(ok, 'image/png'));
   const file = new File([blob], name, { type: 'image/png' });
-  // на iPhone та iPad меню «Поділитися» дає зберегти у Фото
   if (navigator.canShare?.({ files: [file] }) && matchMedia('(pointer: coarse)').matches) {
     try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+$('png').onclick = () => {
+  snap();
+  const big = document.createElement('canvas'); big.width = big.height = n * Math.max(6, Math.ceil(1024 / n));
+  const b = big.getContext('2d'); b.imageSmoothingEnabled = false; b.drawImage(cv, 0, 0, big.width, big.height);
+  return savePicture(big, `subit-trit-${w.t}.png`);
 };
+// Постер рахується окремо від екрана; друга кнопка потрібна, бо «Поділитися» приймає лише свіжий дотик.
+let print = null;
+$('poster').onclick = () => {
+  $('poster').textContent = 'Малюється…'; $('poster-save').hidden = true;
+  setTimeout(() => {
+    const axis = ['0', '1', '2'].includes(view) ? +view : 0, pal = PALETTES[$('palette').value], size = 2048;
+    const phases = Uint8Array.from({ length: n * n }, (_, i) => (p.cycle ? cycleIndex(w.s[0][i], w.s[1][i]) % p.cycle : w.s[axis][i]));
+    const data = poster(phases, n, p.cycle ? wheel(pal, p.cycle) : pal, { size, gradient: $('poster-style').value === 'gradient', folds: +$('fold').value, shaded: $('relief').checked, wall: p.wall });
+    const c = document.createElement('canvas'); c.width = c.height = size;
+    c.getContext('2d').putImageData(new ImageData(data, size, size), 0, 0);
+    print = { c, name: `subit-trit-poster-${w.t}.png` };
+    $('poster').textContent = 'Зробити постер'; $('poster-save').hidden = false;
+  }, 30);
+};
+$('poster-save').onclick = () => savePicture(print.c, print.name);
 
 // Пошук: фоновий потік дає чотири живі кандидати; вибраний стає батьком наступних чотирьох.
 let worker = null, parent = null;
@@ -605,7 +649,7 @@ function search(from = null) {
 function openFind(g) {
   p = ruleFrom(ruleOf(g));
   $('corotate').checked = false; $('size').value = SIZE; $('init').value = g.init; $('seed').value = g.seed;
-  $('palette').value = g.palette; $('speed').value = g.kind === 'gen' ? '6' : '12';
+  $('fold').value = '1'; $('relief').checked = false; $('palette').value = g.palette; $('speed').value = g.kind === 'gen' ? '6' : '12';
   undo = []; setView('0'); sync(); reset(); mark(''); $('current').textContent = 'Знахідка';
   warmUp(TICKS); $('preset-note').textContent = `Знахідка: ${describe(g)}.`;
 }
