@@ -329,3 +329,15 @@ console.log('TRIT стилі та мандала: симетрія зберіг�
   }
 }
 console.log('TRIT контури: хибних ліній немає');
+// звук: лише ноти ладу, тиша без змін
+{
+  const { SCALE, notes } = await import('../../src/trit/sound.mjs');
+  const n = 24, still = new Uint8Array(n * n);
+  assert.deepEqual(notes(still, still.slice(), n), []);
+  for (let seed = 1; seed < 30; seed++) {
+    const next = Uint8Array.from(still, (_, i) => ((i * seed) % 7 === 0 ? 1 : 0)), list = notes(still, next, n);
+    assert.ok(list.length && list.length <= 3);
+    assert.ok(list.every((v) => SCALE.includes(v.freq) && v.gain <= 0.12 && Math.abs(v.pan) <= 1));
+  }
+}
+console.log('TRIT звук: у ладу');

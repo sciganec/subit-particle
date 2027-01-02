@@ -1,6 +1,8 @@
 // Орнамент: слово дає візерунок. Чисті функції, щоб їх перевіряв scripts/trit/test.mjs.
 // Список закріплений: зміна його складу чи порядку змінила б візерунки тих самих слів.
 export const WORD_PRESETS = ['stained', 'wfrost', 'gems', 'peacock', 'leaves', 'carving'];
+// Вигляд для слів теж закріплений: він не залежить від того, як налаштовані самі пресети.
+export const WORD_LOOK = { stained: { warm: 60, relief: true, lead: true }, wfrost: { warm: 60, relief: false, lead: true }, gems: { warm: 150, relief: true, lead: true }, peacock: { warm: 150, relief: false, lead: true }, leaves: { warm: 60, relief: true, lead: true }, carving: { warm: 150, relief: false, lead: true } };
 export const WORD_PALETTES = ['jewel', 'frost', 'autumn', 'twilight'];
 // Регістр і зайві пропуски не впливають.
 export const normalWord = (text) => text.normalize('NFC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('uk');

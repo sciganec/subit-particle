@@ -9,7 +9,7 @@ const look = (palette, speed, seed = 99, warm = 0, fx = {}) => ({ palette, speed
 const ALL = { fold: '8', relief: '1', lead: '1' }, LEAD = { fold: '8', lead: '1' };
 const K = (palette, seed, warm, fx) => look(palette, 6, seed, warm, fx);
 export const PRESETS = {
-  stained: ['Вітраж', 'Завитки в калейдоскопі: кольорові скельця в темній оправі.', { r: 1, moore: true, threshold: [3, 3, 3] }, 'blocks', false, K('jewel', 99, 60, ALL)],
+  stained: ['Вітраж', 'Завитки в калейдоскопі: кольорові скельця в темній оправі.', { r: 1, moore: true, threshold: [3, 3, 3] }, 'blocks', false, K('twilight', 23, 300, LEAD)],
   windowrose: ['Вікно-роза', 'Шестикутні хвилі сходяться в готичну розетку.', {}, 'vortex', false, K('jewel', 99, 100, ALL)],
   wfrost: ['Морозне вікно', 'Крижані завитки в синьо-білому склі.', { r: 1, moore: true, threshold: [3, 3, 3] }, 'blocks', false, K('frost', 7, 60, LEAD)],
   leaves: ['Осіннє листя', 'Теплі скельця, що повільно перетікають.', { r: 1, moore: true, threshold: [3, 3, 3] }, 'random', false, K('autumn', 5, 60, ALL)],
@@ -26,7 +26,6 @@ export const PRESETS = {
   enamel: ['Емаль', 'Восьмифазні квадрати в чистих кольорах.', { cycle: 8, r: 1, moore: true, threshold: [2, 2, 2] }, 'blocks', false, K('jewel', 3, 100, ALL)],
   lotus: ['Лотос', 'Вісім відображень восьмиколірних вирів.', { cycle: 8, moore: true, threshold: [3, 3, 3] }, 'random', false, look('ember', 12, 5, 150, { fold: '8' })],
   polar: ['Полярна мандала', 'Сяйво, віддзеркалене по двох осях.', { cycle: 16, moore: true, threshold: [2, 2, 2] }, 'random', false, look('lagoon', 12, 7, 150, { fold: '4' })],
-  drape: ['Драпірування', 'Шістнадцять фаз під бічним світлом.', { cycle: 16, moore: true, threshold: [3, 3, 3] }, 'vortex', false, look('ember', 6, 99, 100, { relief: '1' })],
   whirl: ['Великий вир', 'Одна спіраль на все поле.', { cycle: 16, moore: true, threshold: [3, 3, 3], wall: true }, 'giant', false, look('lagoon', 12, 99, 100)],
   shell: ['Мушля', 'Тугий шестикутний сувій від центру.', { threshold: [3, 3, 3], wall: true }, 'giant', false, look('ember', 8, 99, 100)],
   galaxy: ['Галактика', 'Три широкі рукави навколо спільного ядра.', { cycle: 16, moore: true, threshold: [3, 3, 3], wall: true }, 'galaxy', false, look('calm', 12, 99, 120)],
@@ -77,11 +76,11 @@ export const PRESETS = {
   gate: ['Звʼязок осей', 'Одна вісь підвищує поріг наступної: рух майже згасає.', { gate: 1 }],
   chiral: ['Хіральність', 'Орієнтація осей обернена.', { dir: [-1, 1, -1] }],
 };
-export const BEAUTY = ['nebula', 'drape', 'rosette', 'whirl', 'scrolls', 'snow', 'meander', 'galaxy', 'eight', 'ornament', 'sparks', 'shell', 'aurora', 'woven', 'wings', 'curly', 'twin', 'carpet', 'towers', 'curls', 'labyrinth', 'continents', 'silk'];
+export const BEAUTY = ['nebula', 'rosette', 'whirl', 'scrolls', 'snow', 'meander', 'galaxy', 'eight', 'ornament', 'sparks', 'shell', 'aurora', 'woven', 'wings', 'curly', 'twin', 'carpet', 'towers', 'curls', 'labyrinth', 'continents', 'silk'];
 export const KALEIDO = ['stained', 'windowrose', 'wfrost', 'gems', 'peacock', 'leaves', 'star', 'braid', 'ceramic', 'grille', 'dome', 'carving', 'enamel', 'lotus', 'arctic', 'mosaic', 'polar'];
 export const GROUPS = [
-  ['Краса', BEAUTY],
   ['Калейдоскопи', KALEIDO],
+  ['Краса', BEAUTY],
   ['Хвилі й спіралі', ['spiral', 'duo', 'vortex', 'swirls', 'front', 'wall', 'noisy', 'weave', 'seed']],
   ['Осі й кольори', ['layers', 'shores', 'clouds', 'patches']],
   ['Тривалі (знайдені пошуком)', ['fronts', 'wander', 'coast', 'islands', 'tides', 'boil', 'lace', 'twill']],
