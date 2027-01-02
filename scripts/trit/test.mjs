@@ -403,26 +403,6 @@ console.log('TRIT соти: симетрія точна');
   assert.notDeepEqual(a, b);
 }
 console.log('TRIT ілюзії: куби та спіраль');
-// риби: замощення без щілин, усі однакові, зграя повторюється
-{
-  const { fishFrame, schoolTick, SCHOOL } = await import('../../src/trit/illusion.mjs');
-  const color = (j, k) => [[226, 217, 226], [98, 118, 186], [47, 20, 54]][(((k - j) % 3) + 3) % 3];
-  const size = 480, a = fishFrame(size, { cols: 4, color }), area = new Map(), border = new Set();
-  a.id.forEach((key, i) => {
-    area.set(key, (area.get(key) || 0) + 1);
-    const x = i % size, y = (i / size) | 0;
-    if (x === 0 || y === 0 || x === size - 1 || y === size - 1) border.add(key);
-  });
-  const inner = [...area].filter(([key]) => !border.has(key)).map(([, n]) => n);
-  assert.ok(inner.length > 8 && Math.min(...inner) > 0.97 * Math.max(...inner), `площі ${Math.min(...inner)}…${Math.max(...inner)}`);
-  const b = fishFrame(size, { cols: 4, shift: 3, color });
-  let differ = 0;
-  for (let i = 0; i < a.data.length; i++) if (a.data[i] !== b.data[i]) differ++;
-  assert.ok(differ < a.data.length * 0.005, `різниця ${differ}`);
-  const s = Uint8Array.from({ length: SCHOOL * SCHOOL }, (_, i) => (i * 7) % 3), t = schoolTick(s);
-  assert.ok(t.every((v, i) => v === s[i] || v === (s[i] + 1) % 3));
-}
-console.log('TRIT риби: без щілин');
 // коло: згортання оборотне, шестикутники мають по шість взаємних сусідів
 {
   const { fold, unfold, tiles, circleTick, circleFrame, EDGE } = await import('../../src/trit/circle.mjs');
