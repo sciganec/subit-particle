@@ -2,6 +2,7 @@ import './style.css';
 import { BITS, NAMES, code, createCycle, createWorld, cycleIndex, tick, tritOf } from './core.mjs';
 import { PALETTES, effectiveRate, foldMap, leadMap, lightMap, poster, wheel } from './look.mjs';
 import { SIZE, TICKS, ruleOf } from './evolve.mjs';
+import { MANDALA, mirrored } from './art.mjs';
 import { hourPalette, loopPlan } from './loop.mjs';
 import { fromWord, normalWord } from './ornament.mjs';
 import { BASE, BEAUTY, GROUPS, KALEIDO, PRESETS } from './presets.mjs';
@@ -294,6 +295,7 @@ $('tabs').onclick = (e) => {
   if (!t) return;
   for (const b of $('tabs').children) { b.setAttribute('aria-selected', b.dataset.t === t); $(`tab-${b.dataset.t}`).hidden = b.dataset.t !== t; }
   if (t === 'ornament' && !warming) renderTile();
+  stroke = null; place();
 };
 $('mode').onchange = (e) => {
   if (e.target.value === 'table') p = { ...tableRule(randomTable()), noise: p.noise, on: p.on, wall: p.wall };
@@ -520,13 +522,45 @@ for (const [id, key] of [['dirs', 'dir'], ['ons', 'on']]) $(id).onclick = (e) =>
 // Жести на полі: дотик, малювання, два пальці (масштаб і зсув), подвійний дотик.
 const port = $('viewport'), fingers = new Map();
 let zoom = 1, tx = 0, ty = 0, pinch = null, moved = 0, lastTap = 0;
+// Мандала: поки відкрита її вкладка, палець малює симетричний мазок.
+const drawing = () => !$('tab-mandala').hidden && !inCalm();
+let stroke = null;
+function dab(x, y) {
+  const R = +$('mandala-brush').value, sym = +$('mandala-sym').value, shiftOf = $('corotate').checked ? drift : [0, 0, 0];
+  stroke.length++;
+  // значення міняється вздовж мазка: саме перепади й породжують хвилі
+  const value = p.gen ? (stroke.length % 9 < 6 ? 1 : 2) : ((stroke.length >> 2) % 3) + 1;
+  for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) for (const [u, v] of mirrored((x + dx + n) % n, (y + dy + n) % n, n, sym)) {
+    const i = v * n + u;
+    for (let a = 0; a < 3; a++) w.s[a][i] = (value + shiftOf[a]) & 3;
+    // у довгому циклі фазу задає пара WHO, WHERE
+    if (p.cycle) { w.s[0][i] = value; w.s[1][i] = 0; }
+  }
+}
+function strokeTo(e) {
+  const [x, y] = cellAt(e), [fx, fy] = stroke.last ?? [x, y], steps = Math.max(1, Math.abs(x - fx), Math.abs(y - fy));
+  for (let s = stroke.last ? 1 : 0; s <= steps; s++) dab(Math.round(fx + ((x - fx) * s) / steps), Math.round(fy + ((y - fy) * s) / steps));
+  stroke.last = [x, y]; signature = ''; sel = -1; draw();
+}
+$('mandala-new').onclick = () => {
+  const { name, rule } = MANDALA[$('mandala-kind').value];
+  p = ruleFrom(rule); undo = []; editAxis = 0;
+  $('size').value = '128'; $('fold').value = '1'; $('corotate').checked = false; $('lead').checked = false; $('relief').checked = true; $('speed').value = '12';
+  if (!['jewel', 'frost', 'autumn', 'twilight', 'night'].includes($('palette').value)) $('palette').value = 'jewel';
+  setView('0'); sync(); reset();
+  for (const s of w.s) s.fill(0);
+  for (const d of w.d2) d.fill(0);
+  draw(); mark(''); $('current').textContent = `Мандала: ${name.toLowerCase()}`; setPlay(true);
+  $('viewport').scrollIntoView({ block: 'start', behavior: 'smooth' });
+};
+$('mandala-kind').onchange = () => $('mandala-new').click();
 function place() {
   const size = cv.offsetWidth;
   zoom = Math.min(8, Math.max(1, zoom));
   tx = Math.min(0, Math.max(size * (1 - zoom), tx)); ty = Math.min(0, Math.max(size * (1 - zoom), ty));
   cv.style.transform = zoom === 1 ? '' : `translate(${tx}px,${ty}px) scale(${zoom})`;
   $('unzoom').hidden = zoom === 1; $('unzoom').textContent = `${zoom.toFixed(1)}× ✕`;
-  port.classList.toggle('grab', zoom > 1 || $('tool').value !== 'inspect');
+  port.classList.toggle('grab', zoom > 1 || $('tool').value !== 'inspect' || drawing());
 }
 function unzoom() { zoom = 1; tx = ty = 0; place(); }
 function zoomAt(next, x, y) { const k = Math.min(8, Math.max(1, next)) / zoom; tx = x - (x - tx) * k; ty = y - (y - ty) * k; zoom *= k; place(); }
@@ -552,6 +586,7 @@ port.addEventListener('pointerdown', (e) => {
   if (e.target !== cv) return;
   if (inCalm()) { fingers.set(e.pointerId, local(e)); moved = 0; return; }
   fingers.set(e.pointerId, local(e)); cv.setPointerCapture(e.pointerId);
+  if (fingers.size === 1 && drawing()) { moved = 0; stroke = { length: stroke?.length ?? 0, last: null }; strokeTo(e); return; }
   if (fingers.size === 1) { moved = 0; if ($('tool').value !== 'inspect') paintAt(e); }
   else { const [a, b] = [...fingers.values()]; pinch = { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; moved = 99; }
 });
@@ -563,14 +598,15 @@ port.addEventListener('pointermove', (e) => {
   if (fingers.size > 1 && pinch) {
     const [a, b] = [...fingers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
     tx += mid[0] - pinch.mid[0]; ty += mid[1] - pinch.mid[1]; zoomAt(zoom * (d / pinch.d), ...mid); pinch = { d, mid };
-  } else if ($('tool').value !== 'inspect') paintAt(e);
+  } else if (drawing()) { if (stroke) strokeTo(e); }
+  else if ($('tool').value !== 'inspect') paintAt(e);
   else if (zoom > 1) { tx += now[0] - was[0]; ty += now[1] - was[1]; place(); }
 });
 function lift(e, cancelled) {
   if (!fingers.delete(e.pointerId)) return;
   if (fingers.size < 2) pinch = null;
   if (inCalm()) { if (!cancelled && !fingers.size && moved <= 8) setCalm(false); return; }
-  if (cancelled || fingers.size || moved > 8 || $('tool').value !== 'inspect') return;
+  if (cancelled || fingers.size || moved > 8 || $('tool').value !== 'inspect' || drawing()) return;
   if (e.timeStamp - lastTap < 300) { zoomAt(zoom > 1 ? 1 : 3, ...local(e)); lastTap = 0; return; }
   lastTap = e.timeStamp;
   const [x, y] = cellAt(e); sel = y * n + x; draw();
@@ -621,7 +657,7 @@ $('png').onclick = () => {
 const phasesFor = (axis) => Uint8Array.from({ length: n * n }, (_, i) => (p.cycle ? cycleIndex(w.s[0][i], w.s[1][i]) % p.cycle : w.s[axis][i]));
 function picture(size, folds, wall) {
   const axis = ['0', '1', '2'].includes(view) ? +view : 0, pal = PALETTES[$('palette').value];
-  const data = poster(phasesFor(axis), n, p.cycle ? wheel(pal, p.cycle) : pal, { size, gradient: $('poster-style').value === 'gradient', folds, shaded: $('relief').checked, lead: $('lead').checked, wall });
+  const data = poster(phasesFor(axis), n, p.cycle ? wheel(pal, p.cycle) : pal, { size, gradient: $('poster-style').value === 'gradient', style: $('poster-style').value, folds, shaded: $('relief').checked, lead: $('lead').checked, wall });
   const c = document.createElement('canvas'); c.width = c.height = size;
   c.getContext('2d').putImageData(new ImageData(data, size, size), 0, 0);
   return c;
@@ -690,7 +726,7 @@ const printJob = () => {
   const axis = ['0', '1', '2'].includes(view) ? +view : 0, pal = PALETTES[$('palette').value];
   return { n, axis, phases: phasesFor(axis), colors: p.cycle ? wheel(pal, p.cycle) : pal };
 };
-const printOpts = (size) => ({ size, gradient: $('poster-style').value === 'gradient', folds: +$('fold').value, shaded: $('relief').checked, lead: $('lead').checked, wall: p.wall });
+const printOpts = (size) => ({ size, gradient: $('poster-style').value === 'gradient', style: $('poster-style').value, folds: +$('fold').value, shaded: $('relief').checked, lead: $('lead').checked, wall: p.wall });
 function preview(canvas) {
   const c = $('print-preview');
   c.getContext('2d').clearRect(0, 0, c.width, c.height); c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height); c.hidden = false;

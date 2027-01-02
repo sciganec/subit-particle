@@ -1,4 +1,5 @@
 // Палітри та безпека показу. Чисті функції, щоб їх перевіряв scripts/trit/test.mjs.
+import { ART, grainAt, paint } from './art.mjs';
 export const PALETTES = {
   calm: [[214, 128, 156], [185, 155, 70], [59, 181, 161], [132, 155, 227]],
   lagoon: [[74, 180, 148], [53, 175, 201], [118, 159, 227], [179, 139, 210]],
@@ -105,7 +106,7 @@ export function sampler(phases, n, L, wall = false) {
 
 // Постер: фази поля збільшуються по колу (через вектори на колі), тож межі стають кривими, а не сходинками.
 // colors — L кольорів по колу; gradient: кольори переливаються між фазами, інакше кожна точка має колір найближчої фази.
-export function poster(phases, n, colors, { size, gradient = false, folds = 1, shaded = false, lead = false, wall = false }) {
+export function poster(phases, n, colors, { size, gradient = false, style = '', folds = 1, shaded = false, lead = false, wall = false }) {
   const L = colors.length, out = new Uint8ClampedArray(size * size * 4), { at, edge } = sampler(phases, n, L, wall);
   const lights = shaded ? lightMap(phases, n, L, wall) : null;
   const lightAt = (x, y) => {
@@ -115,11 +116,18 @@ export function poster(phases, n, colors, { size, gradient = false, folds = 1, s
   };
   for (let py = 0; py < size; py++) for (let px = 0; px < size; px++) {
     const [x, y] = fold(((px + 0.5) * n) / size, ((py + 0.5) * n) / size, n, folds), v = at(x, y);
+    if (ART.includes(style)) {
+      const i = (py * size + px) * 4;
+      out.set(paint(style, { x, y, n, at, piece: (q) => piece(q + 0.5, L), colors, grain: grainAt(px, py) }), i); out[i + 3] = 255;
+      continue;
+    }
     const i = (py * size + px) * 4, base = gradient ? v | 0 : Math.round(v) % L, t = gradient ? v - base : 0;
     const a = colors[base % L], b = colors[(base + 1) % L];
     let light = lights ? lightAt(x, y) : 1;
     // контур у постері тонкий і плавний: порівнюються точки неперервного поля по два боки
-    if (lead && (piece(at(x - 0.3, y), L) !== piece(at(x + 0.3, y), L) || piece(at(x, y - 0.3), L) !== piece(at(x, y + 0.3), L))) light *= 0.22;
+    // зсув на пів фази: інакше в рівній плямі похибка обчислення давала б хибні лінії
+    const cut = (u, v) => piece(at(u, v) + 0.5, L);
+    if (lead && (cut(x - 0.3, y) !== cut(x + 0.3, y) || cut(x, y - 0.3) !== cut(x, y + 0.3))) light *= 0.22;
     for (let k = 0; k < 3; k++) out[i + k] = (a[k] + (b[k] - a[k]) * t) * light;
     out[i + 3] = 255;
   }
@@ -131,7 +139,7 @@ export function classGrid(phases, n, L, { S = 512, folds = 1, wall = false } = {
   const { at } = sampler(phases, n, L, wall), color = new Uint8Array(S * S), pieces = new Uint8Array(S * S);
   for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) {
     const [x, y] = fold(((px + 0.5) * n) / S, ((py + 0.5) * n) / S, n, folds), v = at(x, y);
-    color[py * S + px] = Math.round(v) % L; pieces[py * S + px] = piece(v, L);
+    color[py * S + px] = Math.round(v) % L; pieces[py * S + px] = piece(v + 0.5, L);
   }
   return { color, pieces };
 }

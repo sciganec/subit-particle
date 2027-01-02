@@ -296,3 +296,36 @@ console.log('TRIT вектор: площі та межі сходяться');
   for (let h = 0; h < 24; h++) assert.ok(PALETTES[hourPalette(h)]);
 }
 console.log('TRIT петля відео: без стрибка');
+// стилі та мандала
+{
+  const { mirrored, MANDALA, noise } = await import('../../src/trit/art.mjs');
+  const { poster, wheel, PALETTES } = await import('../../src/trit/look.mjs');
+  const { createWorld, tick } = await import('../../src/trit/core.mjs');
+  const { BASE } = await import('../../src/trit/presets.mjs');
+  const n = 16, field = Uint8Array.from({ length: n * n }, (_, i) => ((i % n) >> 2) + (((i / n) | 0) >> 2)), colors = wheel(PALETTES.jewel, 8);
+  const pics = ['lines', 'ink', 'water', 'gold'].map((style) => poster(field, n, colors, { size: 48, style, folds: 4 }).join());
+  assert.equal(new Set(pics).size, 4);
+  assert.equal(poster(field, n, colors, { size: 48, style: 'water', folds: 4 }).join(), pics[2]);
+  assert.ok(Math.abs(noise(0.3, 2, n, 8, 1) - noise(0.3 + n, 2 - n, n, 8, 1)) < 1e-9);
+  // усі правила мандали зберігають 8-кратну симетрію мазка
+  for (const { rule } of Object.values(MANDALA)) {
+    const p = { ...structuredClone(BASE), ...rule }, w = createWorld(32, 1, 'random');
+    for (const s of w.s) s.fill(0);
+    for (const [x, y] of mirrored(9, 13, 32, 8)) for (const s of w.s) s[y * 32 + x] = 1;
+    for (const [x, y] of mirrored(10, 13, 32, 8)) for (const s of w.s) s[y * 32 + x] = 1;
+    for (let t = 0; t < 30; t++) tick(w, p);
+    for (const s of w.s) for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) for (const [u, v] of mirrored(x, y, 32, 8)) assert.equal(s[v * 32 + u], s[y * 32 + x]);
+  }
+}
+console.log('TRIT стилі та мандала: симетрія зберігається');
+// у рівній плямі контурів немає, якою б не була фаза
+{
+  const { poster, wheel, classGrid, PALETTES } = await import('../../src/trit/look.mjs');
+  for (const L of [4, 8, 16]) for (let v = 0; v < L; v++) {
+    const field = new Uint8Array(64).fill(v), colors = wheel(PALETTES.jewel, L);
+    assert.equal(new Set(classGrid(field, 8, L, { S: 32 }).pieces).size, 1);
+    const pic = poster(field, 8, colors, { size: 32, lead: true });
+    for (let i = 0; i < pic.length; i += 4) assert.deepEqual([...pic.slice(i, i + 3)], colors[v]);
+  }
+}
+console.log('TRIT контури: хибних ліній немає');
