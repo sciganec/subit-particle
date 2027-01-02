@@ -861,12 +861,14 @@ const phaseOf = (i) => (p.cycle ? cycleIndex(w.s[0][i], w.s[1][i]) % p.cycle : w
 function setSound(on) {
   clearInterval(soundTimer); player?.stop(); audio?.close(); audio = player = heard = null;
   $('sound').checked = on; $('volume-row').hidden = !on;
+  $('sound-btn').textContent = on ? '🔊' : '🔇'; $('sound-btn').setAttribute('aria-pressed', on);
   if (!on) return;
   const Context = window.AudioContext || window.webkitAudioContext;
   try { audio = new Context(); audio.resume(); player = ambient(audio); player.volume(loudness()); soundTimer = setInterval(listen, 1100); }
   catch { setSound(false); $('preset-note').textContent = 'Цей браузер не відтворює звук.'; }
 }
 $('sound').onchange = (e) => setSound(e.target.checked);
+$('sound-btn').onclick = () => setSound(!$('sound').checked);
 $('volume').oninput = (e) => { e.target.nextElementSibling.textContent = e.target.value; player?.volume(loudness()); };
 document.addEventListener('visibilitychange', () => player?.volume(loudness()));
 

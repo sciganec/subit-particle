@@ -6,6 +6,9 @@
 
 ## [Unreleased]
 
+### Changed
+- SUBIT-TRIT: кнопка звуку винесена на поле.
+
 ## [0.21.0] - 2027-01-02
 
 ### Changed
