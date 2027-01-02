@@ -1,8 +1,8 @@
 import './style.css';
 import { BITS, NAMES, code, createCycle, createWorld, cycleIndex, tick, tritOf } from './core.mjs';
-import { PALETTES, effectiveRate, foldMap, lightMap, poster, wheel } from './look.mjs';
+import { PALETTES, effectiveRate, foldMap, leadMap, lightMap, poster, wheel } from './look.mjs';
 import { SIZE, TICKS, ruleOf } from './evolve.mjs';
-import { BASE, BEAUTY, GROUPS, PRESETS } from './presets.mjs';
+import { BASE, BEAUTY, GROUPS, KALEIDO, PRESETS } from './presets.mjs';
 const THUMBS = import.meta.glob('./thumbs/*.png', { eager: true, query: '?url', import: 'default' });
 
 const $ = (id) => document.getElementById(id);
@@ -51,7 +51,7 @@ function advance(times, paint = true) {
   if (paint) draw(true);
 }
 
-const shaded = () => $('relief').checked && ['0', '1', '2'].includes(view);
+const shaded = () => ($('relief').checked || $('lead').checked) && ['0', '1', '2'].includes(view);
 const rate = () => effectiveRate(+$('speed').value, $('palette').value, view, $('limit').checked, shaded());
 // калейдоскоп: яка клітина поля видна в кожній клітині екрана
 let folded = { key: '', map: null };
@@ -64,8 +64,12 @@ function mirrorMap() {
 // фаза клітини в поточному вигляді (довгий цикл спільний для всіх трьох)
 const phaseAt = (i) => (p.cycle ? cycleIndex(w.s[0][i], w.s[1][i]) % p.cycle : w.s[+view][i]);
 function shade(d) {
-  const light = lightMap(Uint8Array.from({ length: n * n }, (_, i) => phaseAt(i)), n, p.cycle || 4, p.wall);
-  for (let i = 0; i < light.length; i++) { d[i * 4] *= light[i]; d[i * 4 + 1] *= light[i]; d[i * 4 + 2] *= light[i]; }
+  const phases = Uint8Array.from({ length: n * n }, (_, i) => phaseAt(i)), L = p.cycle || 4;
+  for (const [on, map] of [['relief', lightMap], ['lead', leadMap]]) {
+    if (!$(on).checked) continue;
+    const light = map(phases, n, L, p.wall);
+    for (let i = 0; i < light.length; i++) { d[i * 4] *= light[i]; d[i * 4 + 1] *= light[i]; d[i * 4 + 2] *= light[i]; }
+  }
 }
 function fadeTime() {
   if (dissolve > performance.now()) return 700;
@@ -233,12 +237,12 @@ function reset(soft = false, hold = false) {
 const setPlay = (v) => { playing = v; $('play').textContent = v ? '❚❚ Пауза' : '▶ Пуск'; };
 
 // Налаштування в адресі: тільки відомі поля в дозволених межах.
-const SELECTS = ['size', 'init', 'seed', 'speed', 'palette', 'trail', 'brush', 'fade', 'calm-every', 'fold'];
+const SELECTS = ['size', 'init', 'seed', 'speed', 'palette', 'trail', 'brush', 'fade', 'calm-every', 'calm-set', 'fold'];
 const packed = () => (p.tables ? { ...p, table: undefined, tables: p.tables.map(tableString).join('') } : p.table ? { ...p, table: tableString(p.table) } : p);
 const MAX_RESTORE = 3000;
 let restoreTicks = 0;
 function toHash() {
-  return '#' + encodeURIComponent(JSON.stringify({ p: packed(), relief: $('relief').checked, t: Math.min(w.t, MAX_RESTORE), view, corotate: $('corotate').checked, ui: Object.fromEntries(SELECTS.map((id) => [id, $(id).value])) }));
+  return '#' + encodeURIComponent(JSON.stringify({ p: packed(), relief: $('relief').checked, lead: $('lead').checked, t: Math.min(w.t, MAX_RESTORE), view, corotate: $('corotate').checked, ui: Object.fromEntries(SELECTS.map((id) => [id, $(id).value])) }));
 }
 function fromHash(hash = location.hash) {
   if (hash.length < 2) return;
@@ -249,6 +253,7 @@ function fromHash(hash = location.hash) {
     const q = h.p || {};
     restoreTicks = Math.round(num(h.t, 0, MAX_RESTORE, 0));
     $('relief').checked = !!h.relief;
+    $('lead').checked = !!h.lead;
     p = {
       r: Math.round(num(q.r, 1, 3, BASE.r)), moore: !!q.moore, wall: !!q.wall,
       threshold: three(q.threshold, (x, d) => Math.round(num(x, 1, 15, d)), BASE.threshold),
@@ -338,7 +343,7 @@ for (const [title, ids] of GROUPS) {
     const el = document.createElement('button'); el.type = 'button'; el.dataset.p = id; el.setAttribute('aria-pressed', 'false');
     const head = document.createElement('b'), text = document.createElement('span'); head.textContent = name; text.textContent = note;
     const src = THUMBS[`./thumbs/${id}.png`];
-    if (src && ids === BEAUTY) {
+    if (src && (ids === BEAUTY || ids === KALEIDO)) {
       const pic = new Image(96, 96); pic.src = src; pic.alt = ''; pic.loading = 'lazy'; el.append(pic); box.classList.add('gallery');
     }
     el.append(head, text); box.append(el);
@@ -346,7 +351,7 @@ for (const [title, ids] of GROUPS) {
   $('presets').append(h, box);
 }
 // Пресет «Краси» задає вигляд; інші повертають те, що вибрав користувач.
-const LOOK = ['palette', 'speed', 'size', 'fold', 'relief'];
+const LOOK = ['palette', 'speed', 'size', 'fold', 'relief', 'lead'];
 let own = {};
 const read = (id) => ($(id).type === 'checkbox' ? ($(id).checked ? '1' : '') : $(id).value);
 const write = (id, v) => { if ($(id).type === 'checkbox') $(id).checked = !!v; else $(id).value = v; };
@@ -439,10 +444,11 @@ function setCalm(on) {
   if (on) {
     wasPlaying = playing; clearInterval(show); $('slideshow').value = '0';
     document.body.classList.add('calm'); setFull(true); setView('0');
-    if (!BEAUTY.includes(chosen)) apply(BEAUTY[0], true);
+    const set = { beauty: BEAUTY, kaleido: KALEIDO, all: [...BEAUTY, ...KALEIDO] }[$('calm-set').value];
+    if (!set.includes(chosen)) apply(set[0], true);
     setPlay(true);
     const every = +$('calm-every').value;
-    if (every) calm = setInterval(() => { if (!document.hidden) apply(BEAUTY[(BEAUTY.indexOf(chosen) + 1) % BEAUTY.length], true); }, every * 1000);
+    if (every) calm = setInterval(() => { if (!document.hidden) apply(set[(set.indexOf(chosen) + 1) % set.length], true); }, every * 1000);
   } else { document.body.classList.remove('calm'); setFull(false); setPlay(wasPlaying); }
   keepAwake();
 }
@@ -481,7 +487,7 @@ $('axis').onchange = (e) => { axis = e.target.value; sync(); };
 $('palette').onchange = () => { remember(); legend(); draw(); };
 for (const id of ['speed', 'size']) $(id).addEventListener('change', remember);
 $('limit').onchange = () => draw();
-for (const id of ['fold', 'relief']) $(id).onchange = () => { remember(); draw(); };
+for (const id of ['fold', 'relief', 'lead']) $(id).onchange = () => { remember(); draw(); };
 for (const [id, key] of SLIDERS) $(id).oninput = (e) => {
   const v = key === 'noise' ? +e.target.value / 100 : +e.target.value;
   if (!Array.isArray(p[key])) p[key] = v;
@@ -600,7 +606,7 @@ $('poster').onclick = () => {
   setTimeout(() => {
     const axis = ['0', '1', '2'].includes(view) ? +view : 0, pal = PALETTES[$('palette').value], size = 2048;
     const phases = Uint8Array.from({ length: n * n }, (_, i) => (p.cycle ? cycleIndex(w.s[0][i], w.s[1][i]) % p.cycle : w.s[axis][i]));
-    const data = poster(phases, n, p.cycle ? wheel(pal, p.cycle) : pal, { size, gradient: $('poster-style').value === 'gradient', folds: +$('fold').value, shaded: $('relief').checked, wall: p.wall });
+    const data = poster(phases, n, p.cycle ? wheel(pal, p.cycle) : pal, { size, gradient: $('poster-style').value === 'gradient', folds: +$('fold').value, shaded: $('relief').checked, lead: $('lead').checked, wall: p.wall });
     const c = document.createElement('canvas'); c.width = c.height = size;
     c.getContext('2d').putImageData(new ImageData(data, size, size), 0, 0);
     print = { c, name: `subit-trit-poster-${w.t}.png` };
@@ -649,10 +655,20 @@ function search(from = null) {
 function openFind(g) {
   p = ruleFrom(ruleOf(g));
   $('corotate').checked = false; $('size').value = SIZE; $('init').value = g.init; $('seed').value = g.seed;
-  $('fold').value = '1'; $('relief').checked = false; $('palette').value = g.palette; $('speed').value = g.kind === 'gen' ? '6' : '12';
+  $('fold').value = '1'; $('relief').checked = false; $('lead').checked = false; $('palette').value = g.palette; $('speed').value = g.kind === 'gen' ? '6' : '12';
   undo = []; setView('0'); sync(); reset(); mark(''); $('current').textContent = 'Знахідка';
   warmUp(TICKS); $('preset-note').textContent = `Знахідка: ${describe(g)}.`;
 }
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+$('kaleido-new').onclick = () => {
+  // лише пресети, де насіння міняє картину
+  apply(pick(KALEIDO.filter((id) => ['random', 'blocks'].includes(PRESETS[id][3]))), true);
+  $('seed').value = 1 + Math.floor(Math.random() * 99999);
+  $('palette').value = pick(['jewel', 'frost', 'autumn', 'twilight']);
+  legend(); reset(false, true); warmUp(PRESETS[chosen][5].warm);
+  $('current').textContent = 'Новий калейдоскоп';
+  $('preset-note').textContent = `Новий калейдоскоп: ${PRESETS[chosen][0]}, насіння ${$('seed').value}. Сподобався — збережіть.`;
+};
 $('search-new').onclick = () => search();
 $('search-more').onclick = () => search(parent);
 $('keep').onclick = () => {

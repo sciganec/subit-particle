@@ -3,8 +3,8 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { crc32, deflateSync } from 'node:zlib';
 import { createCycle, createWorld, cycleIndex, tick } from '../../src/trit/core.mjs';
-import { PALETTES, foldMap, lightMap, wheel } from '../../src/trit/look.mjs';
-import { BASE, BEAUTY, PRESETS } from '../../src/trit/presets.mjs';
+import { PALETTES, foldMap, leadMap, lightMap, wheel } from '../../src/trit/look.mjs';
+import { BASE, BEAUTY, KALEIDO, PRESETS } from '../../src/trit/presets.mjs';
 
 const OUT = new URL('../../src/trit/thumbs/', import.meta.url), SIDE = 96;
 const chunk = (type, data) => {
@@ -20,7 +20,7 @@ function png(rgb) {
 }
 
 mkdirSync(OUT, { recursive: true });
-for (const id of BEAUTY) {
+for (const id of [...BEAUTY, ...KALEIDO]) {
   const [, , change, init = 'random', , look] = PRESETS[id], p = { ...BASE, ...change }, n = +look.size;
   const w = p.cycle ? createCycle(n, look.seed, init, p.cycle) : createWorld(n, look.seed, init);
   // пресети без прогону показуються так, як виглядають через кілька секунд
@@ -28,11 +28,12 @@ for (const id of BEAUTY) {
   const pal = PALETTES[look.palette], colors = p.cycle ? wheel(pal, p.cycle) : pal, sum = new Float64Array(SIDE * SIDE * 3), hits = new Uint16Array(SIDE * SIDE);
   const map = foldMap(n, +look.fold), L = p.cycle || 4, phase = (i) => (p.cycle ? cycleIndex(w.s[0][i], w.s[1][i]) % p.cycle : w.s[0][i]);
   const light = look.relief ? lightMap(Uint8Array.from({ length: n * n }, (_, i) => phase(i)), n, L, p.wall) : null;
+  const lead = look.lead ? leadMap(Uint8Array.from({ length: n * n }, (_, i) => phase(i)), n, L, p.wall) : null;
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    const i = map[y * n + x], c = colors[phase(i)].map((v) => Math.min(255, v * (light ? light[i] : 1)));
+    const i = map[y * n + x], k = (light ? light[i] : 1) * (lead ? lead[i] : 1), c = colors[phase(i)].map((v) => Math.min(255, v * k));
     const j = ((y * SIDE / n) | 0) * SIDE + ((x * SIDE / n) | 0);
     hits[j]++; for (let k = 0; k < 3; k++) sum[j * 3 + k] += c[k];
   }
   writeFileSync(new URL(`${id}.png`, OUT), png(Buffer.from(sum.map((v, i) => Math.round(v / hits[(i / 3) | 0])))));
 }
-console.log(`мініатюр: ${BEAUTY.length}`);
+console.log(`мініатюр: ${BEAUTY.length + KALEIDO.length}`);

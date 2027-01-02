@@ -189,9 +189,9 @@ for (const wall of [false, true]) {
 console.log('TRIT порогове правило: збігається з означенням');
 // пресети: кожен пресет у групі існує, а кожен пресет «Краси» має мініатюру
 {
-  const { BEAUTY, GROUPS, PRESETS } = await import('../../src/trit/presets.mjs');
+  const { BEAUTY, GROUPS, KALEIDO, PRESETS } = await import('../../src/trit/presets.mjs');
   for (const id of GROUPS.flatMap((g) => g[1])) assert.ok(PRESETS[id], id);
-  for (const id of BEAUTY) assert.ok(readFileSync(new URL(`../../src/trit/thumbs/${id}.png`, import.meta.url)).length > 100, id);
+  for (const id of [...BEAUTY, ...KALEIDO]) assert.ok(readFileSync(new URL(`../../src/trit/thumbs/${id}.png`, import.meta.url)).length > 100, id);
 }
 console.log('TRIT пресети та мініатюри: на місці');
 // калейдоскоп, рельєф і постер
@@ -220,3 +220,13 @@ console.log('TRIT пресети та мініатюри: на місці');
   assert.deepEqual([...half.slice(33 * 4, 33 * 4 + 3)], colors[1]);
 }
 console.log('TRIT калейдоскоп, рельєф і постер: на місці');
+// контури вітража: лінії лише на межах скелець; палітри калейдоскопів є в меню
+{
+  const { leadMap, piece } = await import('../../src/trit/look.mjs');
+  assert.ok(leadMap(new Uint8Array(64).fill(2), 8, 4).every((v) => v === 1));
+  const half = leadMap(Uint8Array.from({ length: 64 }, (_, i) => (i % 8 < 4 ? 0 : 1)), 8, 4, true);
+  assert.ok(half.every((v, i) => (i % 8 === 3 ? v < 1 : v === 1)));
+  assert.equal(piece(7, 16), 1);
+  assert.ok(leadMap(Uint8Array.from({ length: 64 }, (_, i) => i % 4), 8, 16).every((v) => v === 1));
+}
+console.log('TRIT контури вітража: на межах');
