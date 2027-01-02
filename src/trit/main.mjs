@@ -2,9 +2,10 @@ import './style.css';
 import { BITS, NAMES, code, createCycle, createWorld, cycleIndex, tick, tritOf } from './core.mjs';
 import { PALETTES, effectiveRate, foldMap, leadMap, lightMap, poster, wheel } from './look.mjs';
 import { SIZE, TICKS, ruleOf } from './evolve.mjs';
+import { ambient, notes } from './sound.mjs';
 import { MANDALA, mirrored } from './art.mjs';
 import { hourPalette, loopPlan } from './loop.mjs';
-import { fromWord, normalWord } from './ornament.mjs';
+import { WORD_LOOK, fromWord, normalWord } from './ornament.mjs';
 import { BASE, BEAUTY, GROUPS, KALEIDO, PRESETS } from './presets.mjs';
 const THUMBS = import.meta.glob('./thumbs/*.png', { eager: true, query: '?url', import: 'default' });
 
@@ -457,7 +458,7 @@ function setCalm(on) {
   if (on) {
     wasPlaying = playing; clearInterval(show); $('slideshow').value = '0';
     document.body.classList.add('calm'); setFull(true); setView('0');
-    const set = { beauty: BEAUTY, kaleido: KALEIDO, all: [...BEAUTY, ...KALEIDO] }[$('calm-set').value];
+    const set = { beauty: BEAUTY, kaleido: KALEIDO, all: [...KALEIDO, ...BEAUTY] }[$('calm-set').value];
     // палітра за часом доби не змінює вибір користувача: вона лише накладається на картину
     const hang = (id) => {
       apply(id, true);
@@ -699,8 +700,9 @@ function makeWord() {
   if (!normalWord(text)) { $('word-note').textContent = 'Введіть слово чи дату.'; return; }
   const { preset, seed, palette } = fromWord(text);
   apply(preset);
-  $('seed').value = seed; $('palette').value = palette; legend();
-  reset(false, true); warmUp(PRESETS[preset][5].warm);
+  const look = WORD_LOOK[preset];
+  $('seed').value = seed; $('palette').value = palette; $('relief').checked = look.relief; $('lead').checked = look.lead; legend();
+  reset(false, true); warmUp(look.warm);
   setPlay(false);
   $('current').textContent = text.trim();
   $('word-note').textContent = `«${text.trim()}»: ${PRESETS[preset][0]}, насіння ${seed}. Пуск покаже, як візерунок живе далі.`;
@@ -841,6 +843,28 @@ $('loop').onclick = makeLoop;
 $('loop-save').onclick = () => saveFile(loopFile);
 if (!MIME) { $('loop').disabled = true; $('loop-status').textContent = 'Цей браузер не вміє записувати відео.'; }
 
+// Ембієнт: вимкнений, доки його не ввімкнули; мовчить на паузі та у схованій вкладці.
+let audio = null, player = null, soundTimer = 0, heard = null;
+const loudness = () => (playing && !document.hidden ? +$('volume').value / 100 : 0);
+function listen() {
+  player.volume(loudness());
+  const now = Uint8Array.from({ length: n * n }, (_, i) => phaseOf(i));
+  if (loudness() && heard?.length === now.length) player.play(notes(heard, now, n));
+  heard = now;
+}
+const phaseOf = (i) => (p.cycle ? cycleIndex(w.s[0][i], w.s[1][i]) % p.cycle : w.s[['0', '1', '2'].includes(view) ? +view : 0][i]);
+function setSound(on) {
+  clearInterval(soundTimer); player?.stop(); audio?.close(); audio = player = heard = null;
+  $('sound').checked = on; $('volume-row').hidden = !on;
+  if (!on) return;
+  const Context = window.AudioContext || window.webkitAudioContext;
+  try { audio = new Context(); audio.resume(); player = ambient(audio); player.volume(loudness()); soundTimer = setInterval(listen, 1100); }
+  catch { setSound(false); $('preset-note').textContent = 'Цей браузер не відтворює звук.'; }
+}
+$('sound').onchange = (e) => setSound(e.target.checked);
+$('volume').oninput = (e) => { e.target.nextElementSibling.textContent = e.target.value; player?.volume(loudness()); };
+document.addEventListener('visibilitychange', () => player?.volume(loudness()));
+
 // Пошук: фоновий потік дає чотири живі кандидати; вибраний стає батьком наступних чотирьох.
 let worker = null, parent = null;
 function thumb(g, frame) {
@@ -934,7 +958,7 @@ $('record').onclick = () => {
 $('clip').onclick = () => saveFile(clip);
 
 fromHash(); remember(); soften(); setView(view); sync(); restore(); setPlay(playing); drawSaved();
-if (location.hash.length < 2) apply(BEAUTY[0]); else mark('');
+if (location.hash.length < 2) apply(KALEIDO[0]); else mark('');
 for (const id of ['trail', 'brush']) $(id).nextElementSibling.textContent = $(id).value;
 requestAnimationFrame(function loop(ts) {
   const speed = rate(), frame = 1000 / Math.min(speed, 30), dt = Math.min(100, ts - before);
@@ -955,4 +979,4 @@ requestAnimationFrame(function loop(ts) {
 });
 // У вбудованому режимі шапка зайва; при закритті модуля зупиняємося.
 if (window.parent !== window) document.querySelector('body > header').hidden = true;
-addEventListener('message', (e) => { if (e.origin === location.origin && e.data === 'mod-close') { stopSearch(); film?.recorder.stop(); setCalm(false); setPlay(false); setFull(false); clearInterval(show); $('slideshow').value = '0'; } });
+addEventListener('message', (e) => { if (e.origin === location.origin && e.data === 'mod-close') { stopSearch(); setSound(false); film?.recorder.stop(); setCalm(false); setPlay(false); setFull(false); clearInterval(show); $('slideshow').value = '0'; } });
