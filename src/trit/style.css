@@ -74,6 +74,8 @@ header{padding-top:calc(14px + env(safe-area-inset-top,0px))}
 #viewport.grab canvas#stage{touch-action:none}
 #viewport button{position:absolute;top:8px;min-width:44px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:rgba(6,8,12,.72);color:var(--text);font:600 15px inherit;cursor:pointer}
 #full{right:8px}
+#sound-btn{right:60px}
+#viewport #sound-btn[aria-pressed="true"]{border-color:#5cc8c0}
 #unzoom{left:8px;padding:0 10px}
 .nav{display:flex;align-items:center;gap:8px;margin-top:8px}
 .nav button{width:52px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--text);font-size:22px;cursor:pointer}
@@ -123,7 +125,7 @@ body.full header,body.full #panel,body.full .seg,body.full .legend,body.full #st
 body.full #scene{position:fixed;inset:0;z-index:10;max-height:none;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;background:var(--bg);padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 body.full #viewport{margin:0;border:0;border-radius:0;width:min(100vw,calc(100dvh - 130px));max-width:none}
 body.full .nav,body.full .bar{position:static;width:min(100%,520px);max-width:none;margin:0 auto;padding:0 10px;background:none;border:0}
-body.calm .nav,body.calm .bar,body.calm #full,body.calm #unzoom{display:none!important}
+body.calm .nav,body.calm .bar,body.calm #full,body.calm #sound-btn,body.calm #unzoom{display:none!important}
 body.calm #viewport{width:min(100vw,100dvh)}
 #contemplate{width:100%}
 #found{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
