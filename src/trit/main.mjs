@@ -4,6 +4,7 @@ import { PALETTES, effectiveRate, foldMap, piece, leadMap, lightMap, poster, whe
 import { SIZE, TICKS, ruleOf } from './evolve.mjs';
 import { ambient, notes } from './sound.mjs';
 import { HEX_RULES, createHex, pixelMap, tickHex } from './hex.mjs';
+import { tiles, circleTick, circleMap, circlePaint } from './circle.mjs';
 import { SCHOOL, fishFrame, schoolTick, cubeMap, spiralFrame, spiralMap } from './illusion.mjs';
 import { SYMBOLS, chart, stl } from './craft.mjs';
 import { MANDALA, mirrored } from './art.mjs';
@@ -1007,8 +1008,43 @@ function drawFish(size, img, mix_) {
   const meta = $('illusion-kind').value === 'meta', cols = { 4: 3, 6: 4, 10: 6 }[$('illusion-size').value];
   fishFrame(size, { cols, shift: illusion.zoom, meta, color }, img.data);
 }
+// Коло: повільна розмітка рахується раз і повертається полотном; «пливуть» перераховує її щокадру в меншому розмірі.
+const ring = { grid: null, s: null, before: null, seed: 0, map: null, canvas: null, img: null, spin: 0, glide: 0 };
+function newRing() {
+  ring.grid ??= tiles();
+  let r = illusion.seed;
+  ring.seed = illusion.seed;
+  ring.s = ring.before = Uint8Array.from(ring.grid.list, () => { r = (r * 48271) % 2147483647; return r % 3; });
+}
+function ringTick() {
+  const next = circleTick(ring.grid, ring.s);
+  if (next.every((v, i) => v === ring.s[i])) { illusion.seed = randomSeed(); newRing(); return; }
+  ring.before = ring.s; ring.s = next;
+}
+const mix = (p, q, t) => p.map((v, i) => v + (q[i] - v) * t);
+function drawCircle(x, size, mix_) {
+  if (ring.seed !== illusion.seed) newRing();
+  const glide = $('illusion-motion').value === 'glide', n = glide ? 360 : size;
+  if (ring.canvas?.width !== n) {
+    ring.canvas = document.createElement('canvas'); ring.canvas.width = ring.canvas.height = n;
+    ring.img = ring.canvas.getContext('2d').createImageData(n, n); ring.map = null;
+  }
+  if (glide || !ring.map) ring.map = circleMap(n, ring.grid, glide ? { shift: 0.9 * Math.sin(ring.glide), spin: ring.spin } : {});
+  const [light, a, b, dark] = [...PALETTES[$('palette').value]].sort((p, q) => luma(q) - luma(p));
+  circlePaint(ring.map, (i, depth, sector) => {
+    const bg = depth % 2 ? dark : light, other = depth % 2 ? light : dark;
+    if (sector % 2) return [bg, other];
+    const tones = depth % 2 ? [a, b, light] : [a, b, dark];
+    return [bg, mix(tones[ring.before[i] ?? 0], tones[ring.s[i] ?? 0], mix_)];
+  }, ring.img.data);
+  ring.canvas.getContext('2d').putImageData(ring.img, 0, 0);
+  x.fillStyle = 'rgb(6,8,12)'; x.fillRect(0, 0, size, size);
+  x.save(); x.translate(size / 2, size / 2); if (!glide) x.rotate(ring.spin);
+  x.drawImage(ring.canvas, -size / 2, -size / 2, size, size); x.restore();
+}
 function drawIllusion(mix_ = 1) {
   const cv_ = $('illusion-view'), x = cv_.getContext('2d'), size = cv_.width, img = x.createImageData(size, size);
+  if ($('illusion-kind').value === 'circle') { drawCircle(x, size, mix_); return; }
   if ($('illusion-kind').value === 'spiral') {
     const key = $('illusion-twist').value;
     if (illusion.spiralKey !== key) { illusion.spiralKey = key; illusion.spiral = spiralMap(size, ...key.split(',').map(Number)); }
@@ -1040,6 +1076,12 @@ function illusionFrame(now) {
   const dt = Math.min(0.1, step / 1000);
   if ($('illusion-kind').value === 'spiral') { illusion.zoom += dt * 0.25; drawIllusion(); return; }
   illusion.since += dt;
+  if ($('illusion-kind').value === 'circle') {
+    ring.spin += dt * 0.07; ring.glide += dt * 0.22;
+    if (ring.s && illusion.since >= 2) { ringTick(); illusion.since = 0; }
+    drawIllusion(Math.min(1, illusion.since / 1.2));
+    return;
+  }
   if (isFish()) {
     illusion.zoom += dt * 0.12;
     if (school.s && illusion.since >= 2) { school.before = school.s; school.s = schoolTick(school.s); illusion.since = 0; }
@@ -1064,12 +1106,13 @@ function illusionRun() {
 }
 function illusionShow(on) { if (on) illusionRun(); else illusionStop(); }
 function illusionRows() {
-  const spiral = $('illusion-kind').value === 'spiral';
-  $('illusion-size-row').hidden = spiral; $('illusion-twist-row').hidden = !spiral; $('illusion-new').hidden = spiral;
-  $('illusion-new').textContent = isFish() ? 'Нові кольори' : 'Новий';
+  const spiral = $('illusion-kind').value === 'spiral', circle = $('illusion-kind').value === 'circle';
+  $('illusion-motion-row').hidden = !circle;
+  $('illusion-size-row').hidden = spiral || circle; $('illusion-twist-row').hidden = !spiral; $('illusion-new').hidden = spiral;
+  $('illusion-new').textContent = isFish() || circle ? 'Нові кольори' : 'Новий';
 }
 $('illusion-kind').onchange = () => { illusionRows(); illusion.playing = true; illusionRun(); };
-$('illusion-size').onchange = $('illusion-twist').onchange = illusionRun;
+$('illusion-size').onchange = $('illusion-twist').onchange = $('illusion-motion').onchange = illusionRun;
 $('illusion-new').onclick = () => { illusion.seed = randomSeed(); illusion.playing = true; illusionRun(); };
 $('illusion-play').onclick = () => { illusion.playing = !illusion.playing; illusionRun(); };
 $('illusion-save').onclick = () => savePicture($('illusion-view'), `subit-trit-illusion-${$('illusion-kind').value}.png`);

@@ -423,3 +423,23 @@ console.log('TRIT ілюзії: куби та спіраль');
   assert.ok(t.every((v, i) => v === s[i] || v === (s[i] + 1) % 3));
 }
 console.log('TRIT риби: без щілин');
+// коло: згортання оборотне, шестикутники мають по шість взаємних сусідів
+{
+  const { fold, unfold, tiles, circleTick, circleFrame, EDGE } = await import('../../src/trit/circle.mjs');
+  for (let i = 0; i < 300; i++) {
+    const r = 0.98 * Math.sqrt(((i * 97) % 300) / 300), a = i * 2.4, x = r * Math.cos(a), y = r * Math.sin(a), ops = [];
+    const f = fold(x, y, ops), [u, v] = unfold(f.x, f.y, ops);
+    assert.ok(Math.hypot(u - x, v - y) < 1e-6);
+    assert.ok(f.y >= 0 && Math.atan2(f.y, f.x) <= Math.PI / 6 + 1e-6);
+  }
+  const grid = tiles(0.97);
+  assert.ok(grid.list.length > 50);
+  grid.list.forEach((t, i) => { for (const j of t.near) assert.ok(grid.list[j].near.includes(i), 'сусідство взаємне'); });
+  grid.list.filter((t) => Math.hypot(t.x, t.y) < 0.7).forEach((t) => assert.equal(new Set(t.near).size, 6));
+  assert.ok(EDGE > 0 && EDGE < 1);
+  const s = Uint8Array.from(grid.list, (_, i) => i % 3);
+  assert.ok(circleTick(grid, s).every((v, i) => v === s[i] || v === (s[i] + 1) % 3));
+  const color = (i, depth) => (depth % 2 ? [[200, 0, 0], [0, 200, 0]] : [[0, 0, 200], [200, 200, 0]]);
+  assert.equal(circleFrame(64, grid, { color }).length, 64 * 64 * 4);
+}
+console.log('TRIT коло: замощення замкнене');
