@@ -5,7 +5,7 @@ import { SIZE, TICKS, ruleOf } from './evolve.mjs';
 import { ambient, notes } from './sound.mjs';
 import { HEX_RULES, createHex, pixelMap, tickHex } from './hex.mjs';
 import { tiles, circleTick, circleMap, circlePaint } from './circle.mjs';
-import { SCHOOL, fishFrame, schoolTick, cubeMap, spiralFrame, spiralMap } from './illusion.mjs';
+import { cubeMap, spiralFrame, spiralMap } from './illusion.mjs';
 import { SYMBOLS, chart, stl } from './craft.mjs';
 import { MANDALA, mirrored } from './art.mjs';
 import { hourPalette, loopPlan } from './loop.mjs';
@@ -988,26 +988,6 @@ function newCubes() {
   illusion.cubes = { ...cubeMap(R, view_.width), w: createHex(R, CUBE_RULE, illusion.seed, 12) };
   illusion.before = illusion.cubes.w.s; illusion.since = 0;
 }
-// Зграя: три тони так, що сусіди різні; автомат іноді підфарбовує рибу четвертим.
-const school = { s: null, before: null, seed: 0 };
-function newSchool() {
-  let r = illusion.seed;
-  school.seed = illusion.seed;
-  school.s = school.before = Uint8Array.from({ length: SCHOOL * SCHOOL }, () => { r = (r * 48271) % 2147483647; return r % 3; });
-}
-const isFish = () => ['fish', 'meta'].includes($('illusion-kind').value);
-function drawFish(size, img, mix_) {
-  if (school.seed !== illusion.seed) newSchool();
-  const pal = [...PALETTES[$('palette').value]].sort((a, b) => luma(b) - luma(a)), tones = [pal[0], pal[1], pal[pal.length - 1]], accent = pal[2];
-  const wrap = (v) => ((v % SCHOOL) + SCHOOL) % SCHOOL;
-  const color = (j, k) => {
-    const i = wrap(j) * SCHOOL + wrap(k), base = tones[(((k - j) % 3) + 3) % 3];
-    const share = 0.55 * ((school.before[i] === 0 ? 1 - mix_ : 0) + (school.s[i] === 0 ? mix_ : 0));
-    return base.map((v, c) => v + (accent[c] - v) * share);
-  };
-  const meta = $('illusion-kind').value === 'meta', cols = { 4: 3, 6: 4, 10: 6 }[$('illusion-size').value];
-  fishFrame(size, { cols, shift: illusion.zoom, meta, color }, img.data);
-}
 // Коло: повільна розмітка рахується раз і повертається полотном; «пливуть» перераховує її щокадру в меншому розмірі.
 const ring = { grid: null, s: null, before: null, seed: 0, map: null, canvas: null, img: null, spin: 0, glide: 0 };
 function newRing() {
@@ -1049,8 +1029,6 @@ function drawIllusion(mix_ = 1) {
     const key = $('illusion-twist').value;
     if (illusion.spiralKey !== key) { illusion.spiralKey = key; illusion.spiral = spiralMap(size, ...key.split(',').map(Number)); }
     spiralFrame(illusion.spiral, target, n, illusion.zoom, img.data);
-  } else if (isFish()) {
-    drawFish(size, img, mix_);
   } else {
     if (illusion.cubeKey !== `${$('illusion-size').value}:${illusion.seed}`) newCubes();
     const { cell, face, edge, w: c } = illusion.cubes, pal = [...PALETTES[$('palette').value]].sort((a, b) => luma(b) - luma(a));
@@ -1082,12 +1060,6 @@ function illusionFrame(now) {
     drawIllusion(Math.min(1, illusion.since / 1.2));
     return;
   }
-  if (isFish()) {
-    illusion.zoom += dt * 0.12;
-    if (school.s && illusion.since >= 2) { school.before = school.s; school.s = schoolTick(school.s); illusion.since = 0; }
-    drawIllusion(Math.min(1, illusion.since / 1.2));
-    return;
-  }
   if (!illusion.cubes) newCubes();
   if (illusion.since >= 1.4) {
     const c = illusion.cubes.w;
@@ -1109,7 +1081,7 @@ function illusionRows() {
   const spiral = $('illusion-kind').value === 'spiral', circle = $('illusion-kind').value === 'circle';
   $('illusion-motion-row').hidden = !circle;
   $('illusion-size-row').hidden = spiral || circle; $('illusion-twist-row').hidden = !spiral; $('illusion-new').hidden = spiral;
-  $('illusion-new').textContent = isFish() || circle ? 'Нові кольори' : 'Новий';
+  $('illusion-new').textContent = circle ? 'Нові кольори' : 'Новий';
 }
 $('illusion-kind').onchange = () => { illusionRows(); illusion.playing = true; illusionRun(); };
 $('illusion-size').onchange = $('illusion-twist').onchange = $('illusion-motion').onchange = illusionRun;

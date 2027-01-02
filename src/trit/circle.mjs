@@ -1,5 +1,5 @@
 // Коло без краю: замощення {6,4} гіперболічної площини в диску Пуанкаре — шестикутники по чотири біля вершини.
-// У кожному шість власних риб головами назовні. Чисті функції, перевіряє scripts/trit/test.mjs.
+// У кожному шестипроменева зірка з подвійних ромбів. Чисті функції, перевіряє scripts/trit/test.mjs.
 const P = 6, Q = 4, SECTOR = (2 * Math.PI) / P;
 const D = Math.sqrt(Math.cos(Math.PI / Q) ** 2 - Math.sin(Math.PI / P) ** 2);
 // сторона центрального шестикутника: дуга з центром (C, 0) радіуса RR, перпендикулярна до краю диска
@@ -53,15 +53,11 @@ export function tiles(limit = 0.985) {
 // Триколірна хвиля по шестикутниках.
 export const circleTick = ({ list }, s) => s.map((v, i) => (list[i].near.some((j) => s[j] === (v + 1) % 3) ? (v + 1) % 3 : v));
 
-// Половина ширини риби (частка пів сектора) уздовж осі: 0 — центр шестикутника, 1 — середина сторони.
-const BODY = [[0, 0], [0.04, 0.5], [0.16, 0.62], [0.22, 0.2], [0.3, 0.16], [0.48, 0.52], [0.68, 0.74], [0.84, 0.56], [1.01, 0]];
-function width(t) {
-  for (let i = 1; i < BODY.length; i++) if (t <= BODY[i][0]) { const [a, u] = BODY[i - 1], [b, v] = BODY[i], f = (t - a) / (b - a); return u + (v - u) * f * f * (3 - 2 * f); }
-  return 0;
-}
-
+// Абстрактна фігура в кожному секторі: ромб уздовж осі й менший ромб у ньому. t: 0 — центр, 1 — середина сторони.
+const PEAK = 0.62, INNER = 0.45;
+const width = (t) => (t <= 0 || t >= 1 ? 0 : 0.78 * (t < PEAK ? t / PEAK : (1 - t) / (1 - PEAK)));
 // Розмітка кадру: shift — зсув площини (гіперболічне перенесення), spin — поворот.
-// kind: 0 тло, 1 риба, 2 контур, 3 поза диском; cell — номер у pairs [шестикутник, глибина, сектор].
+// kind: 0 тло, 1 фігура, 2 контур, 3 поза диском; cell — номер у pairs [шестикутник, глибина, сектор].
 export function circleMap(size, grid, { shift = 0, spin = 0 } = {}) {
   const a = Math.tanh(shift / 2), cs = Math.cos(spin), sn = Math.sin(spin), known = new Map(), ops = [], pairs = [];
   const kind = new Uint8Array(size * size).fill(3), cell = new Uint16Array(size * size), fade = new Float32Array(size * size);
@@ -76,16 +72,16 @@ export function circleMap(size, grid, { shift = 0, spin = 0 } = {}) {
     if (n === undefined) { const [cx, cy] = unfold(0, 0, ops); n = pairs.length; known.set(id, n); pairs.push([grid.index.get(key(cx, cy)) ?? -1, f.depth, f.sector]); }
     cell[o] = n;
     const t = Math.hypot(f.x, f.y) / EDGE, side = Math.atan2(f.y, f.x) / (SECTOR / 2), w = width(t);
-    const eye = (t - 0.74) ** 2 + ((side - 0.34) * 0.4) ** 2;
-    let c = side < w && !(eye < 0.0017 && eye > 0.00025) && !(t < 0.15 && side % 0.2 < 0.035) ? 1 : 0;
-    // контур риби та оправа шестикутника
-    if ((Math.abs(side - w) < 0.05 && t > 0.04 && t < 0.99) || Math.hypot(f.x - C, f.y) - RR < 0.006) c = 2;
+    const inner = INNER * width(PEAK + (t - PEAK) / INNER);
+    let c = side < w && side >= inner ? 1 : 0;
+    // контури ромбів та оправа шестикутника
+    if ((t > 0.04 && t < 0.99 && Math.abs(side - w) < 0.04) || (inner > 0 && Math.abs(side - inner) < 0.035) || Math.hypot(f.x - C, f.y) - RR < 0.006) c = 2;
     kind[o] = c; fade[o] = Math.min(1, (0.996 - rim) * 18);
   }
   return { size, kind, cell, fade, pairs };
 }
 const VOID = [6, 8, 12], INK = [10, 10, 16];
-// color(tile, depth, sector) → [тло, риба]
+// color(tile, depth, sector) → [тло, фігура]
 export function circlePaint({ size, kind, cell, fade, pairs }, color, out = new Uint8ClampedArray(size * size * 4)) {
   const tones = pairs.map((p) => color(...p));
   for (let i = 0; i < kind.length; i++) {
